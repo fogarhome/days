@@ -1,0 +1,13 @@
+# docs/specs
+
+Copia de trabajo de las specs. **La fuente de verdad está fuera del repo** (el vault del proyecto); si algo choca, manda el vault y se actualiza esta copia en un PR.
+
+| Archivo | Qué es |
+|---|---|
+| [producto.md](producto.md) | Resumen de producto: módulos, agente, datos, salida escalonada |
+| [mapa-v3.md](mapa-v3.md) | Navegación (5 pestañas), contenido de cada pestaña y elementos globales |
+| [decisiones.md](decisiones.md) | Decisiones de arquitectura, estructura y flujo de agentes |
+| [fase-2.md](fase-2.md) | Criterios de la fase en curso (andamiaje y bucle de agentes) |
+| [../../DESIGN.md](../../DESIGN.md) | Contrato de diseño: tokens, componentes, reglas por pantalla |
+
+Orden de prioridad si dos documentos chocan: `DESIGN.md` (aspecto) → `mapa-v3.md` (navegación y contenido) → `producto.md`.

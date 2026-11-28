@@ -1,0 +1,115 @@
+name: Days
+options:
+  bundleIdPrefix: com.fogarhome
+  deploymentTarget:
+    iOS: "26.0"
+    watchOS: "26.0"
+  createIntermediateGroups: true
+configs:
+  Debug: debug
+  Interna: release
+  Tienda: release
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Sin equipo en el repo público: la firma la pone la CI con los secretos.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+  configs:
+    Tienda:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: TIENDA
+packages:
+  DaysCore:
+    path: Packages/DaysCore
+  DaysApple:
+    path: Packages/DaysApple
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    from: 1.19.7
+targets:
+  Days:
+    type: application
+    platform: iOS
+    sources: [App]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: days
+        UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fogarhome.days
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - package: DaysCore
+        products: [AppCore, PlanKit, HealthScores, FogarClient]
+      - package: DaysApple
+        products: [DesignSystem, HealthKitBridge]
+      - target: DaysWidgets
+      - target: DaysWatch
+  DaysWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: days
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fogarhome.days.widgets
+  DaysWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch]
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: days
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.fogarhome.days
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fogarhome.days.watchkitapp
+    dependencies:
+      - package: DaysApple
+        products: [DesignSystem]
+  DaysTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AppTests]
+    dependencies:
+      - target: Days
+      - package: SnapshotTesting
+        product: SnapshotTesting
+schemes:
+  Days:
+    build:
+      targets:
+        Days: all
+    test:
+      config: Debug
+      targets: [DaysTests]
+    run:
+      config: Debug
+    archive:
+      config: Interna
+  DaysTienda:
+    build:
+      targets:
+        Days: all
+    run:
+      config: Tienda
+    archive:
+      config: Tienda
+  DaysWatch:
+    build:
+      targets:
+        DaysWatch: all

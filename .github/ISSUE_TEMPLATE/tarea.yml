@@ -1,0 +1,39 @@
+name: Tarea
+description: Trabajo para un agente o una persona, salido de una spec
+labels: ["tarea"]
+body:
+  - type: input
+    id: fase
+    attributes:
+      label: Fase
+      placeholder: "Fase 3 · Plan"
+    validations:
+      required: true
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué hay que hacer
+      description: El resultado, no el cómo.
+    validations:
+      required: true
+  - type: textarea
+    id: hecho
+    attributes:
+      label: Hecho cuando
+      description: Criterios comprobables, uno por línea.
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: Spec
+      placeholder: "docs/specs/mapa-v3.md §2, DESIGN.md §4 Hoy"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Dónde
+      options: [DaysCore (Linux), DaysApple, App, Watch, Widgets, CI, Otro]
+  - type: textarea
+    id: fuera
+    attributes:
+      label: Fuera de alcance

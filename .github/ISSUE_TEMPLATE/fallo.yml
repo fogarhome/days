@@ -1,0 +1,19 @@
+name: Fallo
+description: Algo que no funciona como dice la spec
+labels: ["fallo"]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué pasa y qué debería pasar
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Cómo reproducirlo
+  - type: input
+    id: build
+    attributes:
+      label: Build y dispositivo
+      placeholder: "Interna 0.1.0 (12), iPhone 16 Pro, iOS 26.2"

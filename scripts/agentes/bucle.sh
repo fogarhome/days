@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Bucle de agentes de days. Corre en el servidor (Linux) dentro de tmux o como servicio.
+# Coge una issue con la etiqueta `agente`, trabaja en un worktree, abre un PR,
+# espera la CI, pide la revisión a otro agente y aplica las reglas de merge.
+#
+# Configuración solo por entorno (nada privado en el repo):
+#   DAYS_REPO      repo de GitHub (por defecto fogarhome/days)
+#   DAYS_DIR       clon local (por defecto ~/proyectos/days)
+#   DAYS_ESPERA    segundos entre vueltas sin trabajo (por defecto 600)
+#   DAYS_UNA_VEZ   si vale 1, hace una sola vuelta y sale
+set -euo pipefail
+
+REPO="${DAYS_REPO:-fogarhome/days}"
+DIR="${DAYS_DIR:-$HOME/proyectos/days}"
+ESPERA="${DAYS_ESPERA:-600}"
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+LOG="$DIR/../days-bucle.log"
+
+log() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
+
+# Rutas que nunca se mezclan solas: contratos, CI, diseño y el propio bucle.
+PROTEGIDAS='^(Packages/DaysCore/Sources/AppCore/|\.github/|project\.yml|DESIGN\.md|CLAUDE\.md|scripts/agentes/)'
+
+HERRAMIENTAS='Read Edit Write Glob Grep Bash(git:*) Bash(gh:*) Bash(docker run:*) Bash(./scripts/agentes/test-linux.sh) Bash(ls:*) Bash(cat:*) Bash(mkdir:*)'
+
+preparar_clon() {
+  [ -d "$DIR/.git" ] || gh repo clone "$REPO" "$DIR"
+  git -C "$DIR" fetch --prune origin
+}
+
+siguiente_issue() {
+  gh issue list -R "$REPO" --state open --label agente \
+    --search '-label:en-curso -label:bloqueada sort:created-asc' \
+    --json number,title --limit 1 --jq '.[0] | "\(.number)\t\(.title)"'
+}
+
+trabajar() {
+  local n="$1" titulo="$2"
+  local slug rama wt
+  slug="$(echo "$titulo" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -c1-40 | sed 's/-$//')"
+  rama="agente/$n-$slug"
+  wt="$DIR/../days-wt/$n"
+
+  gh issue edit "$n" -R "$REPO" --add-label en-curso >/dev/null
+  log "issue #$n: empiezo en $rama"
+
+  rm -rf "$wt"
+  git -C "$DIR" worktree prune
+  git -C "$DIR" worktree add -B "$rama" "$wt" origin/main >/dev/null
+
+  # 1. El agente que trabaja: implementa, prueba en Linux, empuja y abre el PR.
+  (cd "$wt" && claude -p "$(sed "s/{{ISSUE}}/$n/g; s#{{REPO}}#$REPO#g; s#{{RAMA}}#$rama#g" "$AQUI/prompt-trabajo.md")" \
+      --allowedTools "$HERRAMIENTAS" --permission-mode acceptEdits >>"$LOG" 2>&1) || log "issue #$n: el agente terminó con error"
+
+  local pr
+  pr="$(gh pr list -R "$REPO" --head "$rama" --json number --jq '.[0].number // empty')"
+  if [ -z "$pr" ]; then
+    log "issue #$n: sin PR; la marco como bloqueada"
+    gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null
+    gh issue comment "$n" -R "$REPO" --body "El bucle no consiguió abrir un PR. Hace falta revisarla a mano." >/dev/null
+    return
+  fi
+
+  revisar_y_mezclar "$pr" "$n"
+}
+
+revisar_y_mezclar() {
+  local pr="$1" n="$2"
+  log "PR #$pr: espero la CI"
+  sleep 30
+  if ! gh pr checks "$pr" -R "$REPO" --watch --fail-fast >/dev/null 2>&1; then
+    log "PR #$pr: CI en rojo"
+    gh pr edit "$pr" -R "$REPO" --add-label revisar-sito >/dev/null
+    gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null
+    return
+  fi
+
+  # 2. Otro agente, sin el contexto del primero, revisa el diff contra las specs.
+  log "PR #$pr: CI en verde; pido revisión"
+  local veredicto
+  veredicto="$(cd "$DIR" && claude -p "$(sed "s/{{PR}}/$pr/g; s#{{REPO}}#$REPO#g" "$AQUI/prompt-revisor.md")" \
+      --allowedTools 'Read Glob Grep Bash(gh pr view:*) Bash(gh pr diff:*) Bash(gh pr comment:*) Bash(gh issue view:*) Bash(git show:*) Bash(git fetch:*)' \
+      2>>"$LOG" | tail -n 1)"
+  log "PR #$pr: veredicto «$veredicto»"
+
+  local tocadas
+  tocadas="$(gh pr diff "$pr" -R "$REPO" --name-only | grep -E "$PROTEGIDAS" || true)"
+
+  if [ "$veredicto" = "VEREDICTO: APROBADO" ] && [ -z "$tocadas" ]; then
+    gh pr merge "$pr" -R "$REPO" --squash --delete-branch >/dev/null
+    log "PR #$pr: mezclado"
+  else
+    gh pr edit "$pr" -R "$REPO" --add-label revisar-sito >/dev/null
+    [ -n "$tocadas" ] && gh pr comment "$pr" -R "$REPO" --body "Toca rutas protegidas, así que no se mezcla solo:
+$tocadas" >/dev/null
+    log "PR #$pr: queda para Sito"
+  fi
+  gh issue edit "$n" -R "$REPO" --remove-label en-curso >/dev/null || true
+}
+
+while true; do
+  preparar_clon
+  linea="$(siguiente_issue || true)"
+  if [ -n "$linea" ] && [ "$linea" != "null	null" ]; then
+    trabajar "${linea%%$'\t'*}" "${linea#*$'\t'}"
+  else
+    log "sin issues con la etiqueta agente"
+    [ "${DAYS_UNA_VEZ:-0}" = 1 ] && exit 0
+    sleep "$ESPERA"
+    continue
+  fi
+  [ "${DAYS_UNA_VEZ:-0}" = 1 ] && exit 0
+done

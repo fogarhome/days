@@ -1,0 +1,13 @@
+# Se genera con `xcodegen generate`
+*.xcodeproj
+build/
+DerivedData/
+.build/
+.swiftpm/
+*.xcresult
+.DS_Store
+# Secretos y estado local del bucle
+.env
+*.p8
+*.mobileprovision
+fastlane/report.xml

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  logica-linux:
+    name: Lógica (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.3-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+        working-directory: Packages/DaysCore
+
+  apple:
+    name: App, Watch y capturas (macOS)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Tests de la app (arranque por combinación y capturas)
+        run: |
+          xcodebuild -project Days.xcodeproj -scheme Days \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+            CODE_SIGNING_ALLOWED=NO test
+      - name: Build Tienda
+        run: |
+          xcodebuild -project Days.xcodeproj -scheme DaysTienda -configuration Tienda \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Build Watch
+        run: |
+          xcodebuild -project Days.xcodeproj -scheme DaysWatch \
+            -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Capturas que fallan
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: ~/Library/Developer/Xcode/DerivedData/**/Logs/Test/*.xcresult
+          if-no-files-found: ignore
