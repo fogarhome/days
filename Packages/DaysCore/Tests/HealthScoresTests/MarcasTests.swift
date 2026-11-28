@@ -9,3 +9,8 @@ func redondeaHaciaAbajo(puntuacion: Int, esperado: Int) {
 @Test func anilloPequenoDe30() {
     #expect(marcasEncendidas(puntuacion: 74, marcas: 30) == 22)
 }
+
+@Test(arguments: [(0, 0), (74, 22), (100, 30), (101, 30)])
+func marcasAnilloPequenoRedondeaHaciaAbajo(puntuacion: Int, esperado: Int) {
+    #expect(marcasAnilloPequeno(puntuacion: puntuacion) == esperado)
+}
