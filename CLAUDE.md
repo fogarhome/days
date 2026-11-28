@@ -22,7 +22,7 @@ scripts/agentes/            bucle de agentes del servidor
 ## Reglas
 - **Nada de SwiftUI, UIKit, HealthKit ni otros marcos de Apple en `DaysCore`.** Tiene que pasar `swift test` en Linux. Para red, `#if canImport(FoundationNetworking)`.
 - Los módulos hablan solo por contratos en `AppCore`. Cambiar un contrato es una decisión: dilo en el PR.
-- Configuraciones: `Debug` e `Interna` llevan todos los módulos; `Tienda` compila con `TIENDA` (sin Cuerpo, Comida ni Fogar, sin HealthKit).
+- Configuraciones: `Debug` e `Interna` llevan todos los módulos; `Tienda` compila con `TIENDA` y oculta Cuerpo, Comida y Fogar. **Ojo:** hoy `Tienda` todavía enlaza `HealthKitBridge`; antes de la primera subida a la tienda hay que quitarlo (target aparte o dependencia condicional).
 - Sin rojo de estado, sin cuentas atrás, sin metas que culpen (`DESIGN.md` §1 y §7).
 - Toda acción con SF Symbol y etiqueta de accesibilidad; Dynamic Type hasta AX5.
 - Tests con Swift Testing en los paquetes; en `AppTests`, XCTest + SnapshotTesting. Lógica nueva = test nuevo.

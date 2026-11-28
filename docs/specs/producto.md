@@ -29,7 +29,7 @@ Una app de iPhone y Watch (y iPad con diseño adaptable; el Mac queda fuera por 
 - Los módulos solo hablan por contratos (`EnergyProfile`, `DaySummary`, eventos de contexto). Los contratos se cierran antes de paralelizar.
 
 ## Salida escalonada
-- **Tienda:** Plan primero y sin HealthKit (configuración `Tienda`).
+- **Tienda:** Plan primero y sin HealthKit (configuración `Tienda`; hoy solo oculta las pestañas y aún enlaza HealthKitBridge).
 - **Interna (TestFlight):** todos los módulos (configuración `Interna`).
 - Cuerpo y Fogar llegan como actualizaciones. Si App Review objeta salud + IA de un particular, Cuerpo puede salir como app aparte con los mismos paquetes.
 

@@ -22,7 +22,8 @@ log() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
 # Rutas que nunca se mezclan solas: contratos, CI, diseño y el propio bucle.
 PROTEGIDAS='^(Packages/DaysCore/Sources/AppCore/|\.github/|project\.yml|DESIGN\.md|CLAUDE\.md|scripts/agentes/)'
 
-HERRAMIENTAS='Read Edit Write Glob Grep Bash(git:*) Bash(gh:*) Bash(docker run:*) Bash(./scripts/agentes/test-linux.sh) Bash(ls:*) Bash(cat:*) Bash(mkdir:*)'
+# El trabajador no puede mezclar ni empujar a main: solo a su rama (se añade en trabajar()).
+HERRAMIENTAS='Read Edit Write Glob Grep Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git diff:*) Bash(git log:*) Bash(git mv:*) Bash(git rm:*) Bash(gh issue view:*) Bash(gh issue comment:*) Bash(gh pr create:*) Bash(gh pr view:*) Bash(./scripts/agentes/test-linux.sh) Bash(ls:*) Bash(mkdir:*)'
 
 preparar_clon() {
   [ -d "$DIR/.git" ] || gh repo clone "$REPO" "$DIR"
@@ -51,7 +52,7 @@ trabajar() {
 
   # 1. El agente que trabaja: implementa, prueba en Linux, empuja y abre el PR.
   (cd "$wt" && claude -p "$(sed "s/{{ISSUE}}/$n/g; s#{{REPO}}#$REPO#g; s#{{RAMA}}#$rama#g" "$AQUI/prompt-trabajo.md")" \
-      --allowedTools "$HERRAMIENTAS" --permission-mode acceptEdits >>"$LOG" 2>&1) || log "issue #$n: el agente terminó con error"
+      --allowedTools "$HERRAMIENTAS Bash(git push -u origin $rama)" --permission-mode acceptEdits >>"$LOG" 2>&1) || log "issue #$n: el agente terminó con error"
 
   local pr
   pr="$(gh pr list -R "$REPO" --head "$rama" --json number --jq '.[0].number // empty')"
@@ -62,11 +63,11 @@ trabajar() {
     return
   fi
 
-  revisar_y_mezclar "$pr" "$n"
+  revisar_y_mezclar "$pr" "$n" "$wt"
 }
 
 revisar_y_mezclar() {
-  local pr="$1" n="$2"
+  local pr="$1" n="$2" wt="$3"
   log "PR #$pr: espero la CI"
   sleep 30
   if ! gh pr checks "$pr" -R "$REPO" --watch --fail-fast >/dev/null 2>&1; then
@@ -79,7 +80,7 @@ revisar_y_mezclar() {
   # 2. Otro agente, sin el contexto del primero, revisa el diff contra las specs.
   log "PR #$pr: CI en verde; pido revisión"
   local veredicto
-  veredicto="$(cd "$DIR" && claude -p "$(sed "s/{{PR}}/$pr/g; s#{{REPO}}#$REPO#g" "$AQUI/prompt-revisor.md")" \
+  veredicto="$(cd "$wt" && claude -p "$(sed "s/{{PR}}/$pr/g; s#{{REPO}}#$REPO#g" "$AQUI/prompt-revisor.md")" \
       --allowedTools 'Read Glob Grep Bash(gh pr view:*) Bash(gh pr diff:*) Bash(gh pr comment:*) Bash(gh issue view:*) Bash(git show:*) Bash(git fetch:*)' \
       2>>"$LOG" | tail -n 1)"
   log "PR #$pr: veredicto «$veredicto»"
