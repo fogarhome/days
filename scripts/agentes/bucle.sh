@@ -9,6 +9,7 @@
 #   DAYS_ESPERA    segundos entre vueltas sin trabajo (por defecto 600)
 #   DAYS_UNA_VEZ   si vale 1, hace una sola vuelta y sale
 set -euo pipefail
+export PATH="$HOME/.local/bin:$PATH" # claude se instala ahí y tmux/systemd no lo cargan
 
 REPO="${DAYS_REPO:-fogarhome/days}"
 DIR="${DAYS_DIR:-$HOME/proyectos/days}"
