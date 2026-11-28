@@ -3,3 +3,8 @@ public func marcasEncendidas(puntuacion: Int, marcas: Int = 50) -> Int {
     let p = min(max(puntuacion, 0), 100)
     return p * marcas / 100
 }
+
+/// Anillos pequeños de 30 marcas de Sueño y Esfuerzo (DESIGN.md §4, Cuerpo › Resumen).
+public func marcasAnilloPequeno(puntuacion: Int) -> Int {
+    marcasEncendidas(puntuacion: puntuacion, marcas: 30)
+}
