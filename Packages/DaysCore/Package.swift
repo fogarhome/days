@@ -10,15 +10,18 @@ let package = Package(
         .library(name: "PlanKit", targets: ["PlanKit"]),
         .library(name: "HealthScores", targets: ["HealthScores"]),
         .library(name: "FogarClient", targets: ["FogarClient"]),
+        .library(name: "WatchFalso", targets: ["WatchFalso"]),
     ],
     targets: [
         .target(name: "AppCore"),
         .target(name: "PlanKit", dependencies: ["AppCore"]),
         .target(name: "HealthScores", dependencies: ["AppCore"]),
         .target(name: "FogarClient", dependencies: ["AppCore"]),
+        .target(name: "WatchFalso", dependencies: ["AppCore"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore"]),
         .testTarget(name: "PlanKitTests", dependencies: ["PlanKit"]),
         .testTarget(name: "HealthScoresTests", dependencies: ["HealthScores"]),
         .testTarget(name: "FogarClientTests", dependencies: ["FogarClient"]),
+        .testTarget(name: "WatchFalsoTests", dependencies: ["WatchFalso"]),
     ]
 )
