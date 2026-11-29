@@ -93,6 +93,8 @@ revisar_y_mezclar() {
     log "PR #$pr: mezclado"
   else
     gh pr edit "$pr" -R "$REPO" --add-label revisar-sito >/dev/null
+    # Sin esto la issue sigue abierta y la vuelta siguiente la rehace.
+    gh issue edit "$n" -R "$REPO" --add-label bloqueada >/dev/null
     [ -n "$tocadas" ] && gh pr comment "$pr" -R "$REPO" --body "Toca rutas protegidas, así que no se mezcla solo:
 $tocadas" >/dev/null
     log "PR #$pr: queda para Sito"
