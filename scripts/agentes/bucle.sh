@@ -39,7 +39,8 @@ siguiente_issue() {
 trabajar() {
   local n="$1" titulo="$2"
   local slug rama wt
-  slug="$(echo "$titulo" | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -c1-40 | sed 's/-$//')"
+  # El iconv de macOS sale con 1 ante «ñ» o tildes; con pipefail eso tumbaba el bucle.
+  slug="$(echo "$titulo" | { iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null || true; } | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -c1-40 | sed 's/-$//')"
   rama="agente/$n-$slug"
   wt="$DIR/../days-wt/$n"
 
