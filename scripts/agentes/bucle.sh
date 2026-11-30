@@ -83,7 +83,7 @@ revisar_y_mezclar() {
   local veredicto
   veredicto="$(cd "$wt" && claude -p "$(sed "s/{{PR}}/$pr/g; s#{{REPO}}#$REPO#g" "$AQUI/prompt-revisor.md")" \
       --allowedTools 'Read Glob Grep Bash(gh pr view:*) Bash(gh pr diff:*) Bash(gh pr comment:*) Bash(gh issue view:*) Bash(git show:*) Bash(git fetch:*)' \
-      2>>"$LOG" | tail -n 1)"
+      2>>"$LOG" | tail -n 1)" || veredicto="" # si el revisor falla, el PR queda para Sito; antes tumbaba el bucle
   log "PR #$pr: veredicto «$veredicto»"
 
   local tocadas
@@ -105,6 +105,15 @@ $tocadas" >/dev/null
 
 while true; do
   preparar_clon
+  # Las tareas van en cadena: con una bloqueada, las siguientes también se bloquearían. Se espera a Sito.
+  # (`--label` no pasa por el índice de búsqueda, que tarda en ver la etiqueta recién puesta.)
+  bloqueadas="$(gh issue list -R "$REPO" --state open --label agente --label bloqueada --json number --jq '[.[].number] | join(",")')"
+  if [ -n "$bloqueadas" ]; then
+    log "issues bloqueadas ($bloqueadas): espero a que Sito las desbloquee"
+    [ "${DAYS_UNA_VEZ:-0}" = 1 ] && exit 0
+    sleep "$ESPERA"
+    continue
+  fi
   linea="$(siguiente_issue || true)"
   if [ -n "$linea" ] && [ "$linea" != "null	null" ]; then
     trabajar "${linea%%$'\t'*}" "${linea#*$'\t'}"
