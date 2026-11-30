@@ -84,7 +84,8 @@ revisar_y_mezclar() {
   veredicto="$(cd "$wt" && claude -p "$(sed "s/{{PR}}/$pr/g; s#{{REPO}}#$REPO#g" "$AQUI/prompt-revisor.md")" \
       --allowedTools 'Read Glob Grep Bash(gh pr view:*) Bash(gh pr diff:*) Bash(gh pr comment:*) Bash(gh issue view:*) Bash(git show:*) Bash(git fetch:*)' \
       2>>"$LOG" | tail -n 1)" || veredicto="" # si el revisor falla, el PR queda para Sito; antes tumbaba el bucle
-  log "PR #$pr: veredicto «$veredicto»"
+  # Llaves: con locale UTF-8, el bash 3.2 de macOS lee «» como parte del nombre y set -u tumba el bucle.
+  log "PR #$pr: veredicto «${veredicto}»"
 
   local tocadas
   tocadas="$(gh pr diff "$pr" -R "$REPO" --name-only | grep -E "$PROTEGIDAS" || true)"
@@ -117,6 +118,7 @@ while true; do
   linea="$(siguiente_issue || true)"
   if [ -n "$linea" ] && [ "$linea" != "null	null" ]; then
     trabajar "${linea%%$'\t'*}" "${linea#*$'\t'}"
+    sleep 60 # que GitHub vea la etiqueta `bloqueada` antes de la comprobación de la vuelta siguiente
   else
     log "sin issues con la etiqueta agente"
     [ "${DAYS_UNA_VEZ:-0}" = 1 ] && exit 0
