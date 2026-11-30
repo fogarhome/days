@@ -20,7 +20,7 @@ let package = Package(
         .target(name: "WatchFalso", dependencies: ["AppCore"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore"]),
         .testTarget(name: "PlanKitTests", dependencies: ["PlanKit"]),
-        .testTarget(name: "HealthScoresTests", dependencies: ["HealthScores"]),
+        .testTarget(name: "HealthScoresTests", dependencies: ["HealthScores", "AppCore"]),
         .testTarget(name: "FogarClientTests", dependencies: ["FogarClient"]),
         .testTarget(name: "WatchFalsoTests", dependencies: ["WatchFalso"]),
     ]
