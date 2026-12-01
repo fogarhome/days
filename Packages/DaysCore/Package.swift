@@ -11,6 +11,7 @@ let package = Package(
         .library(name: "HealthScores", targets: ["HealthScores"]),
         .library(name: "FogarClient", targets: ["FogarClient"]),
         .library(name: "WatchFalso", targets: ["WatchFalso"]),
+        .executable(name: "perfil-salud", targets: ["perfil-salud"]),
     ],
     targets: [
         .target(name: "AppCore"),
@@ -18,6 +19,7 @@ let package = Package(
         .target(name: "HealthScores", dependencies: ["AppCore"]),
         .target(name: "FogarClient", dependencies: ["AppCore"]),
         .target(name: "WatchFalso", dependencies: ["AppCore"]),
+        .executableTarget(name: "perfil-salud", dependencies: ["WatchFalso"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore"]),
         .testTarget(name: "PlanKitTests", dependencies: ["PlanKit"]),
         .testTarget(name: "HealthScoresTests", dependencies: ["HealthScores", "AppCore"]),

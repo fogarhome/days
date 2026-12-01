@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE HealthData [
+<!ATTLIST Record type CDATA #REQUIRED>
+]>
+<HealthData locale="es_ES">
+ <ExportDate value="2026-03-15 10:00:00 +0100"/>
+ <Me HKCharacteristicTypeIdentifierBiologicalSex="HKBiologicalSexMale"
+     HKCharacteristicTypeIdentifierDateOfBirth="1990-01-01"/>
+
+ <!-- Día 1: 2026-03-12 — noche del 11 al 12, día 12 -->
+
+ <!-- Sueño noche 1 (Watch): fases no solapadas, total ~7h30m -->
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-11 23:15:00 +0100" endDate="2026-03-12 00:30:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 00:30:00 +0100" endDate="2026-03-12 01:30:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepDeep" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 01:30:00 +0100" endDate="2026-03-12 02:00:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 02:00:00 +0100" endDate="2026-03-12 03:30:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepREM" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 03:30:00 +0100" endDate="2026-03-12 06:45:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+
+ <!-- Pulso nocturno (Watch) -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-11 23:30:00 +0100" endDate="2026-03-11 23:30:05 +0100"
+  value="52" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 01:00:00 +0100" endDate="2026-03-12 01:00:05 +0100"
+  value="50" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 03:00:00 +0100" endDate="2026-03-12 03:00:05 +0100"
+  value="54" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 05:00:00 +0100" endDate="2026-03-12 05:00:05 +0100"
+  value="56" unit="count/min"/>
+
+ <!-- Pulso diurno (Watch) -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 09:00:00 +0100" endDate="2026-03-12 09:00:05 +0100"
+  value="68" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 12:00:00 +0100" endDate="2026-03-12 12:00:05 +0100"
+  value="74" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 15:00:00 +0100" endDate="2026-03-12 15:00:05 +0100"
+  value="72" unit="count/min"/>
+
+ <!-- VFC SDNN (Watch) -->
+ <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 02:00:00 +0100" endDate="2026-03-12 02:00:05 +0100"
+  value="62" unit="ms"/>
+ <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 04:00:00 +0100" endDate="2026-03-12 04:00:05 +0100"
+  value="58" unit="ms"/>
+
+ <!-- Pulso en reposo Apple -->
+ <Record type="HKQuantityTypeIdentifierRestingHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 07:00:00 +0100" endDate="2026-03-12 07:00:00 +0100"
+  value="53" unit="count/min"/>
+
+ <!-- Respiración nocturna -->
+ <Record type="HKQuantityTypeIdentifierRespiratoryRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 01:00:00 +0100" endDate="2026-03-12 01:05:00 +0100"
+  value="14" unit="count/min"/>
+
+ <!-- SpO2 -->
+ <Record type="HKQuantityTypeIdentifierOxygenSaturation" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 03:00:00 +0100" endDate="2026-03-12 03:00:05 +0100"
+  value="0.97" unit="%"/>
+
+ <!-- Temperatura muñeca -->
+ <Record type="HKQuantityTypeIdentifierAppleWalkingSteadiness" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 06:00:00 +0100" endDate="2026-03-12 06:00:00 +0100"
+  value="0.1" unit="degC"/>
+ <!-- ^ tipo no relevante, se ignora -->
+
+ <!-- Temperatura real de muñeca (desviación) -->
+ <Record type="HKQuantityTypeIdentifierAppleSleepingWristTemperature" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 04:00:00 +0100" endDate="2026-03-12 04:00:00 +0100"
+  value="0.15" unit="degC"/>
+
+ <!-- Pasos (Watch) -->
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 08:00:00 +0100" endDate="2026-03-12 09:00:00 +0100"
+  value="1200" unit="count"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 12:00:00 +0100" endDate="2026-03-12 13:00:00 +0100"
+  value="3500" unit="count"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 17:00:00 +0100" endDate="2026-03-12 18:00:00 +0100"
+  value="2800" unit="count"/>
+
+ <!-- Energía activa (Watch) -->
+ <Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 08:00:00 +0100" endDate="2026-03-12 20:00:00 +0100"
+  value="450" unit="kcal"/>
+
+ <!-- Energía en reposo (Watch) -->
+ <Record type="HKQuantityTypeIdentifierBasalEnergyBurned" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 00:00:00 +0100" endDate="2026-03-12 23:59:59 +0100"
+  value="1600" unit="kcal"/>
+
+ <!-- VO2max -->
+ <Record type="HKQuantityTypeIdentifierVO2Max" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 18:00:00 +0100" endDate="2026-03-12 18:00:00 +0100"
+  value="42.5" unit="mL/min·kg"/>
+
+ <!-- Luz diurna -->
+ <Record type="HKQuantityTypeIdentifierTimeInDaylight" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 10:00:00 +0100" endDate="2026-03-12 11:30:00 +0100"
+  value="90" unit="min"/>
+
+ <!-- Día 2: 2026-03-13 — noche corta del 12 al 13, día 13 -->
+
+ <!-- Sueño noche 2: fases no solapadas, total ~5h -->
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 00:30:00 +0100" endDate="2026-03-13 01:00:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 01:00:00 +0100" endDate="2026-03-13 02:00:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepDeep" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 02:00:00 +0100" endDate="2026-03-13 03:00:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 03:00:00 +0100" endDate="2026-03-13 04:00:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepREM" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 04:00:00 +0100" endDate="2026-03-13 05:30:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+
+ <!-- Pulso nocturno día 2 -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 01:30:00 +0100" endDate="2026-03-13 01:30:05 +0100"
+  value="55" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 03:30:00 +0100" endDate="2026-03-13 03:30:05 +0100"
+  value="57" unit="count/min"/>
+
+ <!-- Pulso diurno día 2 -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 10:00:00 +0100" endDate="2026-03-13 10:00:05 +0100"
+  value="70" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 14:00:00 +0100" endDate="2026-03-13 14:00:05 +0100"
+  value="76" unit="count/min"/>
+
+ <!-- SDNN día 2 -->
+ <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 02:30:00 +0100" endDate="2026-03-13 02:30:05 +0100"
+  value="55" unit="ms"/>
+
+ <!-- Respiración día 2 -->
+ <Record type="HKQuantityTypeIdentifierRespiratoryRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 02:00:00 +0100" endDate="2026-03-13 02:05:00 +0100"
+  value="15" unit="count/min"/>
+
+ <!-- Pasos día 2 -->
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 09:00:00 +0100" endDate="2026-03-13 10:00:00 +0100"
+  value="2000" unit="count"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 14:00:00 +0100" endDate="2026-03-13 15:00:00 +0100"
+  value="4000" unit="count"/>
+
+ <!-- Energía activa día 2 -->
+ <Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 08:00:00 +0100" endDate="2026-03-13 20:00:00 +0100"
+  value="500" unit="kcal"/>
+
+ <!-- Energía en reposo día 2 -->
+ <Record type="HKQuantityTypeIdentifierBasalEnergyBurned" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 00:00:00 +0100" endDate="2026-03-13 23:59:59 +0100"
+  value="1580" unit="kcal"/>
+
+ <!-- Temperatura día 2 -->
+ <Record type="HKQuantityTypeIdentifierAppleSleepingWristTemperature" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 03:00:00 +0100" endDate="2026-03-13 03:00:00 +0100"
+  value="-0.1" unit="degC"/>
+
+ <!-- Día 3: 2026-03-14 — noche del 13 al 14, día 14 -->
+
+ <!-- Sueño noche 3: fases no solapadas, total ~7h30m -->
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 23:00:00 +0100" endDate="2026-03-14 00:00:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 00:00:00 +0100" endDate="2026-03-14 01:30:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepDeep" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 01:30:00 +0100" endDate="2026-03-14 02:30:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 02:30:00 +0100" endDate="2026-03-14 04:00:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepREM" device="Apple Watch"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 04:00:00 +0100" endDate="2026-03-14 06:30:00 +0100"
+  value="HKCategoryValueSleepAnalysisAsleepCore" device="Apple Watch"/>
+
+ <!-- Pulso nocturno día 3 -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 23:30:00 +0100" endDate="2026-03-13 23:30:05 +0100"
+  value="51" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 02:00:00 +0100" endDate="2026-03-14 02:00:05 +0100"
+  value="49" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 04:30:00 +0100" endDate="2026-03-14 04:30:05 +0100"
+  value="53" unit="count/min"/>
+
+ <!-- Pulso diurno día 3 -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 09:30:00 +0100" endDate="2026-03-14 09:30:05 +0100"
+  value="66" unit="count/min"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 13:00:00 +0100" endDate="2026-03-14 13:00:05 +0100"
+  value="71" unit="count/min"/>
+
+ <!-- SDNN día 3 -->
+ <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 01:00:00 +0100" endDate="2026-03-14 01:00:05 +0100"
+  value="66" unit="ms"/>
+ <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 03:00:00 +0100" endDate="2026-03-14 03:00:05 +0100"
+  value="70" unit="ms"/>
+
+ <!-- Respiración día 3 -->
+ <Record type="HKQuantityTypeIdentifierRespiratoryRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 01:30:00 +0100" endDate="2026-03-14 01:35:00 +0100"
+  value="13.5" unit="count/min"/>
+
+ <!-- SpO2 día 3 -->
+ <Record type="HKQuantityTypeIdentifierOxygenSaturation" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 02:30:00 +0100" endDate="2026-03-14 02:30:05 +0100"
+  value="0.96" unit="%"/>
+
+ <!-- Pasos día 3 -->
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 08:00:00 +0100" endDate="2026-03-14 09:00:00 +0100"
+  value="1500" unit="count"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 11:00:00 +0100" endDate="2026-03-14 12:00:00 +0100"
+  value="3200" unit="count"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 16:00:00 +0100" endDate="2026-03-14 17:00:00 +0100"
+  value="2300" unit="count"/>
+
+ <!-- Energía activa día 3 -->
+ <Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 08:00:00 +0100" endDate="2026-03-14 20:00:00 +0100"
+  value="420" unit="kcal"/>
+
+ <!-- Energía en reposo día 3 -->
+ <Record type="HKQuantityTypeIdentifierBasalEnergyBurned" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 00:00:00 +0100" endDate="2026-03-14 23:59:59 +0100"
+  value="1620" unit="kcal"/>
+
+ <!-- Temperatura día 3 -->
+ <Record type="HKQuantityTypeIdentifierAppleSleepingWristTemperature" sourceName="Apple Watch de Invento"
+  startDate="2026-03-14 03:30:00 +0100" endDate="2026-03-14 03:30:00 +0100"
+  value="0.05" unit="degC"/>
+
+ <!-- === DATOS SUCIOS === -->
+
+ <!-- Tipo desconocido: se ignora -->
+ <Record type="HKQuantityTypeIdentifierUVExposure" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 12:00:00 +0100" endDate="2026-03-12 12:05:00 +0100"
+  value="5" unit="count"/>
+
+ <!-- Pulso del iPhone: se ignora por preferir Watch -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="iPhone de Invento"
+  startDate="2026-03-12 10:00:00 +0100" endDate="2026-03-12 10:00:05 +0100"
+  value="80" unit="count/min"/>
+
+ <!-- Pasos del iPhone: se ignoran por preferir Watch -->
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="iPhone de Invento"
+  startDate="2026-03-12 08:00:00 +0100" endDate="2026-03-12 09:00:00 +0100"
+  value="1000" unit="count"/>
+
+ <!-- Temperatura en Fahrenheit: se convierte -->
+ <Record type="HKQuantityTypeIdentifierAppleSleepingWristTemperature" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 05:00:00 +0100" endDate="2026-03-12 05:00:00 +0100"
+  value="32.36" unit="degF"/>
+
+ <!-- Energía en kJ: se convierte -->
+ <Record type="HKQuantityTypeIdentifierActiveEnergyBurned" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 20:00:00 +0100" endDate="2026-03-12 21:00:00 +0100"
+  value="418.4" unit="kJ"/>
+
+ <!-- Record con atributo value que falta: se ignora -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-12 16:00:00 +0100" endDate="2026-03-12 16:00:05 +0100"
+  unit="count/min"/>
+
+ <!-- Record sin unit: se ignora -->
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Apple Watch de Invento"
+  startDate="2026-03-13 11:00:00 +0100" endDate="2026-03-13 11:00:05 +0100"
+  value="72"/>
+
+</HealthData>
