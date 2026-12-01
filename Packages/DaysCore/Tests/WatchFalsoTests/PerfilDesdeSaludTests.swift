@@ -2,7 +2,8 @@ import Testing
 import Foundation
 import WatchFalso
 
-@Suite struct PerfilDesdeSaludTests {
+// En serie: el XMLParser de Linux (libxml2) se cae con varios análisis a la vez.
+@Suite(.serialized) struct PerfilDesdeSaludTests {
     private static let calendario: Calendar = {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
