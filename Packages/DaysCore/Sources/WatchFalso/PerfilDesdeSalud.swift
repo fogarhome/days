@@ -106,7 +106,8 @@ private final class DelegadoExportacion: NSObject, XMLParserDelegate {
         let elegidas = watch.isEmpty
             ? fuentes.max { ($0.value.count, $1.key) < ($1.value.count, $0.key) }?.value ?? []
             : watch.values.flatMap { $0 }
-        return elegidas.sorted { $0.inicio < $1.inicio }
+        // Orden total: así las sumas no dependen del orden de los diccionarios.
+        return elegidas.sorted { ($0.inicio, $0.valor) < ($1.inicio, $1.valor) }
     }
 }
 
@@ -189,7 +190,7 @@ private func construirPerfil(_ datos: DelegadoExportacion, calendario: Calendar)
         casillas[calendario.startOfDay(for: pulso.inicio), default: [:]][
             Int(pulso.inicio.timeIntervalSinceReferenceDate / 300), default: []].append(pulso.valor)
     }
-    let pulsoDia = casillas.values.compactMap { media($0.values.compactMap(media)) }
+    let pulsoDia = casillas.sorted { $0.key < $1.key }.compactMap { media($0.value.sorted { $0.key < $1.key }.compactMap { media($0.value) }) }
 
     var pasosPorDia: [Date: Double] = [:]
     for pasos in datos.muestras(.pasos) {
@@ -236,7 +237,7 @@ private func construirPerfil(_ datos: DelegadoExportacion, calendario: Calendar)
         fraccionREM: rango(noches.map { $0.rem / $0.dormido }) ?? gen.fraccionREM,
         respiracionSueno: rango(porNoche(.respiracion).compactMap(media)) ?? gen.respiracionSueno,
         spo2Sueno: rango(spo2Noche.compactMap { $0 }) ?? gen.spo2Sueno,
-        pasosDia: rango(Array(pasosPorDia.values)) ?? gen.pasosDia,
+        pasosDia: rango(pasosPorDia.sorted { $0.key < $1.key }.map(\.value)) ?? gen.pasosDia,
         pulsoDiurno: rango(pulsoDia) ?? gen.pulsoDiurno,
         lecturasSDNNPorNoche: media(sdnnDeNoche.map { Double($0.count) }).map { max(1, Int($0.rounded())) }
             ?? gen.lecturasSDNNPorNoche,
