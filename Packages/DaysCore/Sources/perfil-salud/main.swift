@@ -1,8 +1,8 @@
 import Foundation
 import WatchFalso
 
-// Uso: swift run perfil-salud <export.xml> > perfil.json
-// La salida va fuera del repo; nunca se versiona.
+// Uso: swift run perfil-salud <export.xml> > <carpeta fuera del repo>/perfil.json
+// El perfil sale de datos personales: se guarda fuera del repo y nunca se versiona.
 
 // FileHandle y no fputs(stderr): en Linux `stderr` es una var global y Swift 6 la rechaza.
 func avisar(_ texto: String) {

@@ -11,3 +11,5 @@ DerivedData/
 *.p8
 *.mobileprovision
 fastlane/report.xml
+# Perfil de Salud personal (perfil-salud): nunca en el repo
+perfil.json
