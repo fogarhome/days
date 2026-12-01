@@ -2,8 +2,8 @@ import Testing
 import Foundation
 import WatchFalso
 
-// En serie: el XMLParser de Linux (libxml2) se cae con varios análisis a la vez.
-@Suite(.serialized) struct PerfilDesdeSaludTests {
+// El fixture no lleva DOCTYPE: el XMLParser de Linux se cae con un <!ATTLIST>. El export real sí lo lleva.
+@Suite struct PerfilDesdeSaludTests {
     private static let calendario: Calendar = {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "Europe/Madrid")!

@@ -379,6 +379,7 @@ private final class DelegadoExportacion: NSObject, XMLParserDelegate {
 ///   - calendario: Calendario para agrupar por día.
 /// - Returns: Un `PerfilFisiologico` calculado a partir de los datos.
 public func perfilDesdeSalud(xml: URL, calendario: Calendar) throws -> PerfilFisiologico {
+    // shortcut: en Linux, XMLParser se cae con el DOCTYPE de un export real (<!ATTLIST>); la herramienta se usa en macOS. Si hiciera falta en Linux, quitar el DOCTYPE antes de analizar.
     let parser = XMLParser(contentsOf: xml)
     guard let parser else {
         throw ErrorPerfilSalud.archivoNoLegible
