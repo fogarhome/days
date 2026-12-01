@@ -4,8 +4,13 @@ import WatchFalso
 // Uso: swift run perfil-salud <export.xml> > perfil.json
 // La salida va fuera del repo; nunca se versiona.
 
+// FileHandle y no fputs(stderr): en Linux `stderr` es una var global y Swift 6 la rechaza.
+func avisar(_ texto: String) {
+    FileHandle.standardError.write(Data((texto + "\n").utf8))
+}
+
 guard CommandLine.arguments.count == 2 else {
-    fputs("Uso: perfil-salud <ruta a export.xml>\n", stderr)
+    avisar("Uso: perfil-salud <ruta a export.xml>")
     exit(1)
 }
 
@@ -13,7 +18,7 @@ let ruta = CommandLine.arguments[1]
 let url = URL(fileURLWithPath: ruta)
 
 guard FileManager.default.fileExists(atPath: ruta) else {
-    fputs("Error: no se encuentra el archivo \(ruta)\n", stderr)
+    avisar("Error: no se encuentra el archivo \(ruta)")
     exit(1)
 }
 
@@ -32,6 +37,6 @@ do {
         print(json)
     }
 } catch {
-    fputs("Error: \(error)\n", stderr)
+    avisar("Error: \(error)")
     exit(1)
 }
