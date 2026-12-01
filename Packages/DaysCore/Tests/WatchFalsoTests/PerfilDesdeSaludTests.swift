@@ -123,6 +123,25 @@ import Foundation
         #expect(try perfil(de: conTramoPartido) == perfilDelFixture())
     }
 
+    @Test func unaNocheSinFasesNoBajaLasFracciones() throws {
+        // Una cuarta noche de 7 h como las de antes de watchOS 9: dormido, sin fases.
+        let sinFases = """
+         <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Apple Watch de Invento"
+          startDate="2026-03-14 23:30:00 +0100" endDate="2026-03-15 06:30:00 +0100" value="HKCategoryValueSleepAnalysisAsleep"/>
+        </HealthData>
+        """
+        let original = try String(contentsOf: Self.urlFixture, encoding: .utf8)
+        let conCuartaNoche = original.replacingOccurrences(of: "</HealthData>", with: sinFases)
+        #expect(conCuartaNoche != original)
+        let perfil = try perfil(de: conCuartaNoche)
+        let delFixture = try perfilDelFixture()
+
+        // Cuenta como sueño, pero no como una noche con 0 % de profundo y de REM.
+        #expect(cerca(perfil.duracionSueno.media, 27.0 / 4))
+        #expect(perfil.fraccionProfundo == delFixture.fraccionProfundo)
+        #expect(perfil.fraccionREM == delFixture.fraccionREM)
+    }
+
     // MARK: - Efectos
 
     @Test func pocosParesDejaEfectosGenericos() throws {

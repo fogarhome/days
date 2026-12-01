@@ -35,7 +35,7 @@ func enUnidadCanonica(_ valor: Double, unidad: String) -> Double {
 private struct Muestra {
     let inicio: Date
     let fin: Date
-    /// En el sueño es la fase: 0 despierto, 1 básico, 2 profundo, 3 REM.
+    /// En el sueño es la fase: 0 despierto, 1 básico, 2 profundo, 3 REM, 4 dormido sin fase.
     let valor: Double
 }
 
@@ -46,6 +46,8 @@ private struct Noche {
     var dormido: TimeInterval = 0
     var profundo: TimeInterval = 0
     var rem: TimeInterval = 0
+    /// Los relojes anteriores a watchOS 9 apuntan el sueño sin fases: esas noches no dicen nada de profundo ni de REM.
+    var conFases = false
 
     var horas: Double { dormido / 3600 }
 }
@@ -95,7 +97,8 @@ private final class DelegadoExportacion: NSObject, XMLParserDelegate {
         if valor.hasSuffix("Awake") { return 0 }
         if valor.hasSuffix("AsleepDeep") { return 2 }
         if valor.hasSuffix("AsleepREM") { return 3 }
-        return valor.contains("Asleep") ? 1 : nil
+        if valor.hasSuffix("AsleepCore") { return 1 }
+        return valor.contains("Asleep") ? 4 : nil
     }
 
     /// Las muestras de un tipo, ordenadas: las del Watch si las hay; si no, las de la fuente con más registros
@@ -151,6 +154,7 @@ private func nochesPrincipales(_ tramos: [Muestra], calendario: Calendar) -> [No
         noche.dormido += duracion
         if tramo.valor == 2 { noche.profundo += duracion }
         if tramo.valor == 3 { noche.rem += duracion }
+        if tramo.valor < 4 { noche.conFases = true }
         enCurso = noche
     }
     if let enCurso { bloques.append(enCurso) }
@@ -233,8 +237,8 @@ private func construirPerfil(_ datos: DelegadoExportacion, calendario: Calendar)
         sdnnSueno: rango(sdnnNoche.compactMap { $0 }) ?? gen.sdnnSueno,
         horaAcostarse: rango(horasAcostarse) ?? gen.horaAcostarse,
         duracionSueno: rango(noches.map(\.horas)) ?? gen.duracionSueno,
-        fraccionProfundo: rango(noches.map { $0.profundo / $0.dormido }) ?? gen.fraccionProfundo,
-        fraccionREM: rango(noches.map { $0.rem / $0.dormido }) ?? gen.fraccionREM,
+        fraccionProfundo: rango(noches.filter(\.conFases).map { $0.profundo / $0.dormido }) ?? gen.fraccionProfundo,
+        fraccionREM: rango(noches.filter(\.conFases).map { $0.rem / $0.dormido }) ?? gen.fraccionREM,
         respiracionSueno: rango(porNoche(.respiracion).compactMap(media)) ?? gen.respiracionSueno,
         spo2Sueno: rango(spo2Noche.compactMap { $0 }) ?? gen.spo2Sueno,
         pasosDia: rango(pasosPorDia.sorted { $0.key < $1.key }.map(\.value)) ?? gen.pasosDia,
