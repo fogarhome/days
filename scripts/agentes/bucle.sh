@@ -67,11 +67,32 @@ trabajar() {
   revisar_y_mezclar "$pr" "$n" "$wt"
 }
 
+# Verde solo si todas las comprobaciones pasan. `gh pr checks --watch` da por buena una cancelación,
+# y GitHub cancela la de macOS cuando no tiene máquinas libres: entonces se relanza, hasta 3 veces.
+ci_verde() {
+  local pr="$1" intento estados rama run
+  for intento in 1 2 3; do
+    gh pr checks "$pr" -R "$REPO" --watch >/dev/null 2>&1 || true
+    estados=",$(gh pr checks "$pr" -R "$REPO" --json bucket --jq '[.[].bucket] | unique | join(",")' 2>/dev/null || true),"
+    case "$estados" in
+      ,pass,) return 0 ;;
+      *,fail,*|,,) return 1 ;;
+      *,cancel,*)
+        log "PR #$pr: CI cancelada por GitHub; la relanzo ($intento/3)"
+        rama="$(gh pr view "$pr" -R "$REPO" --json headRefName --jq .headRefName)"
+        run="$(gh run list -R "$REPO" --branch "$rama" --limit 1 --json databaseId --jq '.[0].databaseId')"
+        gh run rerun "$run" -R "$REPO" --failed >/dev/null || return 1
+        sleep 30 ;;
+    esac
+  done
+  return 1
+}
+
 revisar_y_mezclar() {
   local pr="$1" n="$2" wt="$3"
   log "PR #$pr: espero la CI"
   sleep 30
-  if ! gh pr checks "$pr" -R "$REPO" --watch --fail-fast >/dev/null 2>&1; then
+  if ! ci_verde "$pr"; then
     log "PR #$pr: CI en rojo"
     gh pr edit "$pr" -R "$REPO" --add-label revisar-sito >/dev/null
     gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null
