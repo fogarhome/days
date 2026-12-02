@@ -23,7 +23,7 @@ log() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
 PROTEGIDAS='^(Packages/DaysCore/Sources/AppCore/|\.github/|project\.yml|DESIGN\.md|CLAUDE\.md|scripts/agentes/)'
 
 # El trabajador no puede mezclar ni empujar a main: solo a su rama (se añade en trabajar()).
-HERRAMIENTAS='Read Edit Write Glob Grep Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git diff:*) Bash(git log:*) Bash(git mv:*) Bash(git rm:*) Bash(gh issue view:*) Bash(gh issue comment:*) Bash(gh pr create:*) Bash(gh pr view:*) Bash(./scripts/agentes/test-linux.sh) Bash(ls:*) Bash(mkdir:*)'
+HERRAMIENTAS='Read Edit Write Glob Grep Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git diff:*) Bash(git log:*) Bash(git mv:*) Bash(git rm:*) Bash(gh issue view:*) Bash(gh issue comment:*) Bash(gh pr create:*) Bash(gh pr view:*) Bash(./scripts/agentes/test-linux.sh) Bash(./scripts/agentes/test-app.sh) Bash(ls:*) Bash(mkdir:*)'
 
 preparar_clon() {
   [ -d "$DIR/.git" ] || gh repo clone "$REPO" "$DIR"

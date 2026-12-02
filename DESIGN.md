@@ -45,8 +45,8 @@ Medidos en las notas: texto 2 en AC da 12,7:1 y 10,9:1, y la hora en AC da 9,7:1
 
 - Todos los de AC dan 7:1 o más sobre el fondo.
 - **Tinte de lo en marcha** (`ha-prog-tinte`): el ámbito al 11 % en oscuro y al 8 % en claro. Otros tintes (`ha-uned-tinte`…) siguen la misma regla.
-- **Pista del anillo** (`ha-prog-pista`): **por definir**.
-- **Cuerpo `cu-m1`…`cu-m6`:** `ha-cuerpo` con alfa creciente, para la luz del anillo. Los alfas exactos están **por definir**.
+- **Pista del anillo** (`ha-prog-pista`): los mismos valores que `ha-eje`. Propuesta de K4, a validar en las capturas.
+- **Cuerpo `cu-m1`…`cu-m6`:** `ha-cuerpo` con alfa creciente, para la luz del anillo: 0,35 · 0,48 · 0,61 · 0,74 · 0,87 · 1. Propuesta de K4, a validar en las capturas.
 - Contraste mínimo del texto: **4,5:1 en el peor píxel**, también sobre cristal. Los contrastes no se han medido con herramienta (**pendiente**).
 
 ### 2.2 Tipografía
@@ -333,6 +333,6 @@ Todos están dibujados en oscuro, claro y alto contraste en la página «Compone
 - Vuelta del anillo pequeño (45 min o una hora).
 - `he-hora` por debajo de 4,5:1.
 - Tokens `ac-*` de panel, selección y punto.
-- Pista `ha-prog-pista` y alfas de `cu-m*`.
+- Pista `ha-prog-pista` y alfas de `cu-m*`: propuestos en K4, pendientes de validar en las capturas.
 - Tabla de SF Symbols por validar.
 - Hápticos fuera de Paso hecho.

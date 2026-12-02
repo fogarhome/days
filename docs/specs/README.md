@@ -9,6 +9,7 @@ Copia de trabajo de las specs. **La fuente de verdad está fuera del repo** (el 
 | [decisiones.md](decisiones.md) | Decisiones de arquitectura, estructura y flujo de agentes |
 | [fase-2.md](fase-2.md) | Criterios de la fase en curso (andamiaje y bucle de agentes) |
 | [k1-k3.md](k1-k3.md) | Spec y plan de K1 (Watch falso) y K3 (líneas base): tareas 2 a 10 |
+| [k4-c2.md](k4-c2.md) | Spec y plan de K4 (componentes de métrica) y C2 (Recuperación): tareas 2 a 8 |
 | [../../DESIGN.md](../../DESIGN.md) | Contrato de diseño: tokens, componentes, reglas por pantalla |
 
 Orden de prioridad si dos documentos chocan: `DESIGN.md` (aspecto) → `mapa-v3.md` (navegación y contenido) → `producto.md`.

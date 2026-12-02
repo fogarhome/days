@@ -47,7 +47,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
     dependencies:
       - package: DaysCore
-        products: [AppCore, PlanKit, HealthScores, FogarClient]
+        products: [AppCore, PlanKit, HealthScores, FogarClient, WatchFalso]
       - package: DaysApple
         products: [DesignSystem, HealthKitBridge]
       - target: DaysWidgets

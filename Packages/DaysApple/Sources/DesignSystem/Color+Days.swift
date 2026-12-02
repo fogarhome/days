@@ -45,6 +45,10 @@ public enum DaysColor {
     public static let progTexto = Token(0x3CCFB8FF, 0x0F6A5CFF, ac: 0x5CE6CFFF, 0x0B5A4EFF)
     public static let uned = Token(0x7EA2F5FF, 0x2F5FD0FF, ac: 0xA6C0FFFF, 0x1D47B0FF)
     public static let cuerpo = Token(0xF0935AFF, 0xB8561CFF, ac: 0xFFB083FF, 0x8F3F0EFF)
+    /// Pista del anillo de Marcas (`ha-prog-pista`): como el eje.
+    public static let progPista = eje
+    /// Alfas de `cu-m1`…`cu-m6`: la luz del anillo de Cuerpo, de tenue a pleno.
+    public static let cuerpoLuz: [Double] = [0.35, 0.48, 0.61, 0.74, 0.87, 1]
     public static let comida = Token(0xE0B04AFF, 0xB07A12FF, ac: 0xF2CB6EFF, 0x6E4B06FF)
     /// Solo Chispa y el agente.
     public static let chispa = Token(0xA995FFFF, 0x6B4FD8FF, ac: 0xC6B8FFFF, 0x4F33C4FF)
