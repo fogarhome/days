@@ -1,0 +1,13 @@
+{
+  "sets": [
+    "ponytail",
+    "review",
+    "security",
+    "swift",
+    "apple",
+    "design",
+    "motion"
+  ],
+  "exclude": [],
+  "adopt": []
+}
