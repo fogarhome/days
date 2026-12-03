@@ -40,3 +40,8 @@ En el servidor (Linux) solo se puede el primero; la CI de macOS hace el resto.
 
 ## Flujo
 Una issue → una rama `agente/<n>-<slug>` en un worktree → un PR que cierra la issue (`Closes #n`) → CI en verde → revisión de otro agente → merge. Nunca te apruebes a ti mismo.
+
+<!-- BEGIN:fogar-skills -->
+Shared agent skills and when to use them:
+@AGENTS.md
+<!-- END:fogar-skills -->

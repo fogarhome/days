@@ -1,0 +1,5 @@
+source: https://github.com/wshobson/agents
+path: plugins/ui-design/skills/mobile-ios-design
+commit: e66c24f24d475dff3d34cc3042038b4003ced44e
+license: MIT
+Vendored by fogarhome/fogar-skills (scripts/vendor.py). Do not edit here; edit upstream or fork.
