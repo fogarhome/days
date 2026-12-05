@@ -111,8 +111,10 @@ revisar_y_mezclar() {
   local tocadas
   tocadas="$(gh pr diff "$pr" -R "$REPO" --name-only | grep -E "$PROTEGIDAS" || true)"
 
-  if [ "$veredicto" = "VEREDICTO: APROBADO" ] && [ -z "$tocadas" ]; then
-    gh pr merge "$pr" -R "$REPO" --squash --delete-branch >/dev/null
+  # --admin: la regla de main pide aprobación extra; Sito decidió (2026-12-05) que el bucle
+  # mezcle solo con CI verde, revisor APROBADO y sin rutas protegidas.
+  if [ "$veredicto" = "VEREDICTO: APROBADO" ] && [ -z "$tocadas" ] \
+     && gh pr merge "$pr" -R "$REPO" --squash --delete-branch --admin >/dev/null; then
     log "PR #$pr: mezclado"
   else
     gh pr edit "$pr" -R "$REPO" --add-label revisar-sito >/dev/null
