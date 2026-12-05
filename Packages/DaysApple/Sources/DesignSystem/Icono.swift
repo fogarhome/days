@@ -16,4 +16,13 @@ public enum Icono {
     public static let deshacer = "arrow.uturn.backward"
     public static let anclaFija = "lock.fill"
     public static let anclaSuave = "lock.open"
+
+    // Señales de Cuerpo (k4-c2.md, tarea 5)
+    public static let vfc = "waveform.path"
+    public static let pulso = "heart.fill"
+    public static let sueno = "moon.zzz.fill"
+    public static let respiracion = "lungs.fill"
+    public static let temperatura = "thermometer.medium"
+    public static let saturacion = "drop.fill"
+    public static let porQue = "questionmark.circle"
 }
