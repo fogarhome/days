@@ -89,8 +89,14 @@ final class ComponentesTests: XCTestCase {
     }
 
     func testFilaAX5() {
+        // Peor caso: nombre y estado largos (en AX5 la fila se apila).
         capturaAncha(
-            FilaSenal(icono: Icono.vfc, nombre: "VFC", valor: "48 ms", estado: "normal"),
+            FilaSenal(
+                icono: Icono.pulso,
+                nombre: "Pulso en reposo",
+                valor: "53 lpm",
+                estado: "por debajo \u{00B7} suele ser buena señal"
+            ),
             nombre: "fila-ax5",
             sizeCategory: .accessibilityExtraExtraExtraLarge
         )
