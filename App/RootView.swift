@@ -9,11 +9,23 @@ struct RootView: View {
         TabView {
             ForEach(modules.tabs, id: \.self) { tab in
                 SwiftUI.Tab(tab.titulo, systemImage: tab.icono) {
-                    PantallaVacia(tab: tab)
+                    vistaDeTab(tab)
                 }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+    }
+
+    @ViewBuilder
+    private func vistaDeTab(_ tab: AppCore.Tab) -> some View {
+        switch tab {
+        #if !TIENDA
+        case .cuerpo:
+            CuerpoTab(hoy: Date(), calendario: .autoupdatingCurrent)
+        #endif
+        default:
+            PantallaVacia(tab: tab)
+        }
     }
 }
 
