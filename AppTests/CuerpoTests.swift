@@ -1,3 +1,4 @@
+import AppCore
 import DesignSystem
 import HealthScores
 import SnapshotTesting
@@ -6,7 +7,7 @@ import WatchFalso
 import XCTest
 @testable import Days
 
-/// Capturas de Cuerpo › Resumen (k4-c2.md, tarea 7; c1.md, tarea 5).
+/// Capturas de Cuerpo › Resumen y Sueño (k4-c2.md, tarea 7; c1.md, tareas 5-6).
 /// Configuración: .iPhone13Pro, perceptualPrecision 0.98, fecha 2026-03-15, semilla 1, Europe/Madrid.
 @MainActor
 final class CuerpoTests: XCTestCase {
@@ -84,6 +85,35 @@ final class CuerpoTests: XCTestCase {
     func testDetallePulsoAX5() {
         capturaDetalle(
             .semanaNormal, metrica: .pulsoReposoSueno, nombre: "detalle-pulso-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
+    // MARK: - Capturas de Sueño (c1.md, tarea 6)
+
+    func testSuenoNormal() {
+        capturaSueno(.semanaNormal, nombre: "sueno-normal")
+    }
+
+    func testSuenoPocoSueno() {
+        capturaSueno(.pocoSueno, nombre: "sueno-poco-sueno")
+    }
+
+    func testSuenoSinDato() {
+        capturaSueno(.relojOlvidado, nombre: "sueno-sin-dato")
+    }
+
+    func testSuenoSinFases() {
+        let cal = calendario
+        let h = hoy
+        let base = EscenarioDePrueba.semanaNormal.fuente(hoy: h, calendario: cal)
+        let fuente = FuenteNocheSinFases(base: base)
+        capturaSueno(fuente: fuente, nombre: "sueno-sin-fases")
+    }
+
+    func testSuenoAX5() {
+        capturaSueno(
+            .semanaNormal, nombre: "sueno-ax5",
             sizeCategory: .accessibilityExtraExtraExtraLarge
         )
     }
@@ -187,5 +217,78 @@ final class CuerpoTests: XCTestCase {
             named: nombre,
             testName: "detalle"
         )
+    }
+
+    // MARK: - Helpers de Sueño (c1.md, tarea 6)
+
+    private func capturaSueno(
+        _ escenario: EscenarioDePrueba,
+        nombre: String,
+        esquema: ColorScheme = .dark,
+        sizeCategory: ContentSizeCategory = .large
+    ) {
+        capturaSueno(
+            fuente: escenario.fuente(hoy: hoy, calendario: calendario),
+            nombre: nombre, esquema: esquema, sizeCategory: sizeCategory
+        )
+    }
+
+    private func capturaSueno(
+        fuente: any FuenteDeSalud,
+        nombre: String,
+        esquema: ColorScheme = .dark,
+        sizeCategory: ContentSizeCategory = .large
+    ) {
+        let cal = calendario
+        let h = hoy
+        let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
+        let vista = NavigationStack {
+            SuenoCuerpo(modelo: modelo)
+        }
+        let host = UIHostingController(
+            rootView: vista
+                .preferredColorScheme(esquema)
+                .environment(\.sizeCategory, sizeCategory)
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        let alto: CGFloat
+        switch sizeCategory {
+        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
+            alto = 2000
+        default:
+            alto = 1300
+        }
+        let config = ViewImageConfig(
+            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
+            size: CGSize(width: 390, height: alto),
+            traits: UITraitCollection(traitsFrom: [
+                UITraitCollection(displayScale: 3),
+                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
+            ])
+        )
+        assertSnapshot(
+            of: host,
+            as: .image(on: config, perceptualPrecision: 0.98),
+            named: nombre,
+            testName: "sueno"
+        )
+    }
+}
+
+// MARK: - Fuente sin fases para capturas (c1.md, tarea 6)
+
+/// Envuelve un WatchFalso y quita las fases de sueño (basico, profundo, rem),
+/// dejando solo enCama y despierto para producir una noche sin fases.
+private struct FuenteNocheSinFases: FuenteDeSalud {
+    let base: WatchFalso
+
+    func muestras(_ tipo: TipoSalud, desde: Date, hasta: Date) -> [MuestraSalud] {
+        let todas = base.muestras(tipo, desde: desde, hasta: hasta)
+        guard tipo == .sueno else { return todas }
+        return todas.filter { m in
+            guard case .faseSueno(let fase) = m.contenido else { return true }
+            return fase == .enCama || fase == .despierto
+        }
     }
 }

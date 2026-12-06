@@ -1,4 +1,5 @@
 #if !TIENDA
+import Foundation
 import HealthScores
 
 /// Traduce los tipos de HealthScores a textos para la interfaz (k4-c2.md, tarea 7).
@@ -150,7 +151,7 @@ enum TextosCuerpo {
         }
     }
 
-    // MARK: - Sueño (c1.md, tarea 5)
+    // MARK: - Sueño (c1.md, tareas 5-6)
 
     /// «7 h 10 dormido» para la tarjeta de Sueño en Resumen.
     static func horasDormido(_ minutos: Double) -> String {
@@ -160,6 +161,110 @@ enum TextosCuerpo {
     /// «Sueño, 76 de 100, bien. 7 h 10 dormido»
     static func etiquetaAccesibleSueno(puntuacion: Int, nivel: NivelRecuperacion, minutosDormido: Double) -> String {
         "Sueño, \(puntuacion) de 100, \(palabraNivel(nivel)). \(horasDormido(minutosDormido))"
+    }
+
+    // MARK: - Contribuyentes de Sueño (c1.md, tarea 6)
+
+    static func nombreContribuyente(_ c: ContribuyenteSueno) -> String {
+        switch c {
+        case .tiempo:       "Tiempo dormido"
+        case .profundo:     "Profundo"
+        case .rem:          "REM"
+        case .eficiencia:   "Eficiencia"
+        case .continuidad:  "Continuidad"
+        case .caidaPulso:   "Caída de pulso"
+        }
+    }
+
+    static func iconoContribuyente(_ c: ContribuyenteSueno) -> String {
+        switch c {
+        case .tiempo:       Icono.sueno
+        case .profundo:     Icono.profundo
+        case .rem:          Icono.rem
+        case .eficiencia:   Icono.eficiencia
+        case .continuidad:  Icono.continuidad
+        case .caidaPulso:   Icono.pulso
+        }
+    }
+
+    /// Valor formateado: «7 h 10», «1 h 05 · 15 %», «93 %», «2 despertares», «12 %».
+    /// `nil` si no hay dato (profundo/rem sin fases, caidaPulso sin pulso).
+    static func valorContribuyente(_ c: ContribuyenteSueno, noche: NocheSueno) -> String? {
+        switch c {
+        case .tiempo:
+            return valorConUnidad(noche.minutosDormido / 60, metrica: .duracionSueno)
+        case .profundo:
+            guard let min = noche.minutosProfundo else { return nil }
+            let pct = noche.minutosDormido > 0 ? Int((min / noche.minutosDormido * 100).rounded()) : 0
+            return "\(valorConUnidad(min / 60, metrica: .duracionSueno)) \u{00B7} \(pct) %"
+        case .rem:
+            guard let min = noche.minutosREM else { return nil }
+            let pct = noche.minutosDormido > 0 ? Int((min / noche.minutosDormido * 100).rounded()) : 0
+            return "\(valorConUnidad(min / 60, metrica: .duracionSueno)) \u{00B7} \(pct) %"
+        case .eficiencia:
+            let enCamaMin = noche.enCama.duration / 60
+            let ef = enCamaMin > 0 ? noche.minutosDormido / enCamaMin * 100 : 0
+            return "\(Int(ef.rounded())) %"
+        case .continuidad:
+            return noche.despertares == 1 ? "1 despertar" : "\(noche.despertares) despertares"
+        case .caidaPulso:
+            guard let pd = noche.pulsoDormido, let pv = noche.pulsoVigilia, pv > 0 else { return nil }
+            let caida = (pv - pd) / pv * 100
+            return "\(Int(caida.rounded())) %"
+        }
+    }
+
+    /// «bien», «algo justo» o «corto» según la puntuación del contribuyente (0…100).
+    static func estadoContribuyente(_ valor: Int) -> String {
+        if valor >= 85 { return "bien" }
+        if valor >= 60 { return "algo justo" }
+        return "corto"
+    }
+
+    /// Texto para un contribuyente sin dato.
+    static func sinDatoContribuyente(_ c: ContribuyenteSueno) -> String {
+        switch c {
+        case .profundo, .rem: "el reloj no da fases"
+        case .caidaPulso:     "sin pulso esta noche"
+        default:              "sin dato"
+        }
+    }
+
+    // MARK: - Semana y horarios (c1.md, tarea 6)
+
+    /// «entre 6 h 20 y 7 h 40 · parecido a tu referencia»
+    static func textoSemana(_ semana: SemanaSueno) -> String {
+        let min = valorConUnidad(semana.minimoHoras, metrica: .duracionSueno)
+        let max = valorConUnidad(semana.maximoHoras, metrica: .duracionSueno)
+        let comp: String
+        switch semana.frente {
+        case .parecido: comp = "parecido a tu referencia"
+        case .menos:    comp = "menos que tu referencia"
+        case .mas:      comp = "más que tu referencia"
+        }
+        return "entre \(min) y \(max) \u{00B7} \(comp)"
+    }
+
+    /// «muy regular · te acuestas hacia las 23:40»
+    static func textoHorarios(_ reg: Regularidad, acostarse: Date, calendario: Calendar) -> String {
+        let regTexto: String
+        switch reg {
+        case .muyRegular: regTexto = "muy regular"
+        case .regular:    regTexto = "regular"
+        case .variable:   regTexto = "variable"
+        }
+        let c = calendario.dateComponents([.hour, .minute], from: acostarse)
+        let hora = "\(c.hour ?? 0):\(String(format: "%02d", c.minute ?? 0))"
+        return "\(regTexto) \u{00B7} te acuestas hacia las \(hora)"
+    }
+
+    /// Resumen accesible para el hipnograma.
+    static func resumenAccesibleHipnograma(_ noche: NocheSueno) -> String {
+        let horas = valorConUnidad(noche.minutosDormido / 60, metrica: .duracionSueno)
+        if noche.tieneFases {
+            return "Hipnograma de la noche, \(horas) dormido, \(noche.despertares) despertares"
+        }
+        return "Hipnograma de la noche sin fases, \(horas) dormido"
     }
 
     // MARK: - Accesibilidad
