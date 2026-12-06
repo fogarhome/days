@@ -72,9 +72,15 @@ struct ResumenCuerpo: View {
     private var seccionSenales: some View {
         VStack(spacing: 0) {
             ForEach(Array(modelo.senales.enumerated()), id: \.offset) { _, aporte in
-                filaDeAporte(aporte)
-                    .frame(minHeight: Espacio.toqueMinimo)
+                NavigationLink(value: aporte.metrica) {
+                    filaDeAporte(aporte)
+                        .frame(minHeight: Espacio.toqueMinimo)
+                }
+                .buttonStyle(.plain)
             }
+        }
+        .navigationDestination(for: MetricaDiaria.self) { metrica in
+            DetalleMetrica(metrica: metrica, modelo: modelo)
         }
     }
 

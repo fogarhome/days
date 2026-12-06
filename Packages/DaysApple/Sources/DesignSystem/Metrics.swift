@@ -5,6 +5,7 @@ public enum Espacio {
     public static let margen: CGFloat = 16
     public static let grupo: CGFloat = 20
     public static let filaHecha: CGFloat = 34
+    public static let elementoEnGrupo: CGFloat = 6
     public static let toqueMinimo: CGFloat = 44
     public static let ptPorHora: CGFloat = 60
 }
