@@ -67,6 +67,63 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
+    // MARK: - FilaSenal (tarea 5)
+
+    func testFilaNormal() {
+        capturaAncha(
+            FilaSenal(icono: Icono.vfc, nombre: "VFC", valor: "48 ms", estado: "normal"),
+            nombre: "fila-normal"
+        )
+    }
+
+    func testFilaEstadoLargo() {
+        capturaAncha(
+            FilaSenal(
+                icono: Icono.pulso,
+                nombre: "Pulso en reposo",
+                valor: "53 lpm",
+                estado: "por debajo \u{00B7} suele ser buena señal"
+            ),
+            nombre: "fila-estado-largo"
+        )
+    }
+
+    func testFilaAX5() {
+        // Peor caso: nombre y estado largos (en AX5 la fila se apila).
+        capturaAncha(
+            FilaSenal(
+                icono: Icono.pulso,
+                nombre: "Pulso en reposo",
+                valor: "53 lpm",
+                estado: "por debajo \u{00B7} suele ser buena señal"
+            ),
+            nombre: "fila-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
+    // MARK: - TextoTendencia (tarea 5)
+
+    func testTendencia() {
+        capturaAncha(
+            TextoTendencia(tramos: [
+                ("7 d", "sin cambio claro"),
+                ("30 d", "baja"),
+                ("90 d", "\u{2014}"),
+            ]),
+            nombre: "tendencia"
+        )
+    }
+
+    // MARK: - PorQueNoHayDatos (tarea 5)
+
+    func testPorQue() {
+        capturaAncha(
+            PorQueNoHayDatos(motivo: "Esa noche no llevabas el reloj"),
+            nombre: "por-que"
+        )
+    }
+
     // MARK: - Helpers
 
     private func anillo(
@@ -92,6 +149,32 @@ final class ComponentesTests: XCTestCase {
         let host = UIHostingController(
             rootView: vista
                 .frame(width: lado, height: lado)
+                .padding()
+                .background(Color(DaysColor.bg))
+                .preferredColorScheme(esquema)
+                .environment(\.sizeCategory, sizeCategory)
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        assertSnapshot(
+            of: host,
+            as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
+            named: nombre,
+            testName: "componentes"
+        )
+    }
+
+    /// Helper para componentes de ancho fijo y alto flexible (filas, tendencia, etc.).
+    private func capturaAncha(
+        _ vista: some View,
+        nombre: String,
+        ancho: CGFloat = 360,
+        esquema: ColorScheme = .dark,
+        sizeCategory: ContentSizeCategory = .large
+    ) {
+        let host = UIHostingController(
+            rootView: vista
+                .frame(width: ancho)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding()
                 .background(Color(DaysColor.bg))
                 .preferredColorScheme(esquema)
