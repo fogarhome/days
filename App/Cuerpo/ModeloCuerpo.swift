@@ -1,0 +1,120 @@
+#if !TIENDA
+import AppCore
+import Foundation
+import HealthScores
+
+/// Modelo de datos de Cuerpo › Resumen (k4-c2.md, tarea 7).
+/// Carga los resúmenes del último año y calcula la Recuperación de hoy.
+@MainActor @Observable final class ModeloCuerpo {
+    let hoy: Date
+    let calendario: Calendar
+    let resumenes: [ResumenDiario]
+    let recuperacionHoy: Recuperacion
+    let tendencia7: Direccion?
+    let senales: [AporteRecuperacion]
+
+    init(fuente: any FuenteDeSalud, hoy: Date, calendario: Calendar) {
+        self.hoy = hoy
+        self.calendario = calendario
+
+        let diaHoy = calendario.startOfDay(for: hoy)
+        // 365 días que acaban hoy (el rango de 1 A de la gráfica).
+        let desde = calendario.date(byAdding: .day, value: -364, to: diaHoy)!
+        let res = resumenesDiarios(fuente, desde: desde, hasta: calendario.date(byAdding: .day, value: 1, to: diaHoy)!, calendario: calendario)
+        self.resumenes = res
+
+        let rec = recuperacion(dia: diaHoy, resumenes: res, calendario: calendario)
+        self.recuperacionHoy = rec
+
+        // Las seis señales, también en calibración y sin dato.
+        switch rec {
+        case .lista(_, _, let aportes):
+            self.senales = aportes
+        case .calibrando, .sinDato:
+            self.senales = ModeloCuerpo.lecturasSinPuntuacion(res: res, dia: diaHoy, calendario: calendario)
+        }
+
+        // Tendencia de 7 días del anillo: de la propia puntuación.
+        let desde67 = calendario.date(byAdding: .day, value: -66, to: diaHoy)!
+        let puntuaciones = puntuacionesDeRecuperacion(resumenes: res, desde: desde67, hasta: diaHoy, calendario: calendario)
+        let excluidos = diasExcluidos(resumenes: res, calendario: calendario)
+        self.tendencia7 = tendencia(puntuaciones, hasta: diaHoy, dias: 7, excluidos: excluidos, calendario: calendario)
+    }
+
+    private static func lecturasSinPuntuacion(res: [ResumenDiario], dia: Date, calendario: Calendar) -> [AporteRecuperacion] {
+        SenalRecuperacion.allCases.map { senal in
+            let metrica = metricaParaSenal(senal, resumenes: res, dia: dia, calendario: calendario)
+            let serie = serieDeMetrica(metrica, resumenes: res, calendario: calendario)
+            let excl = diasExcluidos(resumenes: res, calendario: calendario)
+            let lect = lectura(metrica, dia: dia, serie: serie, excluidos: excl, calendario: calendario)
+            return AporteRecuperacion(senal: senal, metrica: metrica, lectura: lect, aporte: nil)
+        }
+    }
+
+    /// Motivo por el que no hay Recuperación hoy (para «¿Por qué?» en sinDato).
+    var motivoSinDatoHoy: MotivoSinDato? {
+        guard case .sinDato = recuperacionHoy else { return nil }
+        let diaHoy = calendario.startOfDay(for: hoy)
+        // Usar la VFC como referencia
+        return motivoSinDato(.sdnnSueno, dia: diaHoy, resumenes: resumenes, calendario: calendario)
+    }
+
+    /// Noches con dato de la señal que más tenga (para la línea de confianza).
+    var nochesConDato: Int {
+        let diaHoy = calendario.startOfDay(for: hoy)
+        let excl = diasExcluidos(resumenes: resumenes, calendario: calendario)
+        var maxDias = 0
+        for metrica in [MetricaDiaria.rmssdSueno, .sdnnSueno, .pulsoReposoSueno] {
+            let serie = serieDeMetrica(metrica, resumenes: resumenes, calendario: calendario)
+            var cuenta = 0
+            for offset in 1...60 {
+                guard let fecha = calendario.date(byAdding: .day, value: -offset, to: diaHoy) else { continue }
+                let inicio = calendario.startOfDay(for: fecha)
+                if excl.contains(inicio) { continue }
+                if serie[inicio] != nil { cuenta += 1 }
+            }
+            maxDias = max(maxDias, cuenta)
+        }
+        return maxDias
+    }
+}
+
+// MARK: - Utilidades
+
+private func metricaParaSenal(_ senal: SenalRecuperacion, resumenes: [ResumenDiario], dia: Date, calendario: Calendar) -> MetricaDiaria {
+    if senal == .vfc {
+        // Preferir RMSSD si tiene lectura lista
+        let serieRMSSD = serieDeMetrica(.rmssdSueno, resumenes: resumenes, calendario: calendario)
+        let excl = diasExcluidos(resumenes: resumenes, calendario: calendario)
+        let lectRMSSD = lectura(.rmssdSueno, dia: dia, serie: serieRMSSD, excluidos: excl, calendario: calendario)
+        if case .lista = lectRMSSD { return .rmssdSueno }
+        return .sdnnSueno
+    }
+    switch senal {
+    case .vfc:          return .rmssdSueno
+    case .pulsoReposo:  return .pulsoReposoSueno
+    case .sueno:        return .duracionSueno
+    case .respiracion:  return .respiracionSueno
+    case .temperatura:  return .temperaturaMuneca
+    case .saturacion:   return .spo2Sueno
+    }
+}
+
+private func serieDeMetrica(_ metrica: MetricaDiaria, resumenes: [ResumenDiario], calendario: Calendar) -> [Date: Double] {
+    var serie: [Date: Double] = [:]
+    for r in resumenes {
+        if let v = r.valores[metrica] {
+            serie[calendario.startOfDay(for: r.dia)] = v
+        }
+    }
+    return serie
+}
+
+private func diasExcluidos(resumenes: [ResumenDiario], calendario: Calendar) -> Set<Date> {
+    var excl: Set<Date> = []
+    for r in resumenes where r.sinReloj {
+        excl.insert(calendario.startOfDay(for: r.dia))
+    }
+    return excl
+}
+#endif
