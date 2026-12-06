@@ -8,6 +8,7 @@ public enum Espacio {
     public static let elementoEnGrupo: CGFloat = 6
     public static let toqueMinimo: CGFloat = 44
     public static let ptPorHora: CGFloat = 60
+    public static let hipnograma: CGFloat = 160
 }
 
 public enum Radio {
