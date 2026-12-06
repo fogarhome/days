@@ -218,6 +218,94 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
+    // MARK: - Hipnograma (tarea 4)
+
+    private var calHipno: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        cal.locale = Locale(identifier: "es_ES")
+        return cal
+    }
+
+    /// Base: 23:30 del 14 de marzo de 2026 en Europe/Madrid.
+    private var baseHipno: Date {
+        calHipno.date(from: DateComponents(year: 2026, month: 3, day: 14, hour: 23, minute: 30))!
+    }
+
+    private func minutos(_ m: Int) -> Date { baseHipno.addingTimeInterval(Double(m) * 60) }
+
+    /// Tramos de una noche típica con fases.
+    private var tramosNormales: [TramoHipnograma] {
+        [
+            TramoHipnograma(carril: .basico, inicio: minutos(0), fin: minutos(30)),
+            TramoHipnograma(carril: .profundo, inicio: minutos(30), fin: minutos(90)),
+            TramoHipnograma(carril: .basico, inicio: minutos(90), fin: minutos(120)),
+            TramoHipnograma(carril: .rem, inicio: minutos(120), fin: minutos(150)),
+            TramoHipnograma(carril: .despierto, inicio: minutos(150), fin: minutos(160)),
+            TramoHipnograma(carril: .basico, inicio: minutos(160), fin: minutos(210)),
+            TramoHipnograma(carril: .profundo, inicio: minutos(210), fin: minutos(260)),
+            TramoHipnograma(carril: .rem, inicio: minutos(260), fin: minutos(300)),
+            TramoHipnograma(carril: .basico, inicio: minutos(300), fin: minutos(360)),
+            TramoHipnograma(carril: .rem, inicio: minutos(360), fin: minutos(420)),
+            TramoHipnograma(carril: .basico, inicio: minutos(420), fin: minutos(450)),
+        ]
+    }
+
+    /// Tramos de una noche sin fases (dormido sin fase + un despertar).
+    private var tramosSinFases: [TramoHipnograma] {
+        [
+            TramoHipnograma(carril: nil, inicio: minutos(0), fin: minutos(120)),
+            TramoHipnograma(carril: .despierto, inicio: minutos(120), fin: minutos(130)),
+            TramoHipnograma(carril: nil, inicio: minutos(130), fin: minutos(420)),
+        ]
+    }
+
+    func testHipnogramaNormal() {
+        capturaAncha(
+            Hipnograma(
+                tramos: tramosNormales,
+                calendario: calHipno,
+                resumenAccesible: "Hipnograma"
+            ),
+            nombre: "hipnograma-normal"
+        )
+    }
+
+    func testHipnogramaSinFases() {
+        capturaAncha(
+            Hipnograma(
+                tramos: tramosSinFases,
+                calendario: calHipno,
+                resumenAccesible: "Hipnograma sin fases"
+            ),
+            nombre: "hipnograma-sin-fases"
+        )
+    }
+
+    func testHipnogramaAX5() {
+        capturaAncha(
+            Hipnograma(
+                tramos: tramosNormales,
+                calendario: calHipno,
+                resumenAccesible: "Hipnograma"
+            ),
+            nombre: "hipnograma-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
+    func testHipnogramaClaro() {
+        capturaAncha(
+            Hipnograma(
+                tramos: tramosNormales,
+                calendario: calHipno,
+                resumenAccesible: "Hipnograma"
+            ),
+            nombre: "hipnograma-claro",
+            esquema: .light
+        )
+    }
+
     // MARK: - Helpers
 
     private func anillo(
