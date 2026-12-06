@@ -11,6 +11,7 @@ Copia de trabajo de las specs. **La fuente de verdad está fuera del repo** (el 
 | [k1-k3.md](k1-k3.md) | Spec y plan de K1 (Watch falso) y K3 (líneas base): tareas 2 a 10 |
 | [k4-c2.md](k4-c2.md) | Spec y plan de K4 (componentes de métrica) y C2 (Recuperación): tareas 2 a 8 |
 | [c1.md](c1.md) | Spec y plan de C1 (Sueño): tareas 1 a 6 |
+| [c4-c0.md](c4-c0.md) | Spec y plan de C4 (Esfuerzo) y C0 (Resumen de Cuerpo): tareas 1 a 7 |
 | [../../DESIGN.md](../../DESIGN.md) | Contrato de diseño: tokens, componentes, reglas por pantalla |
 
 Orden de prioridad si dos documentos chocan: `DESIGN.md` (aspecto) → `mapa-v3.md` (navegación y contenido) → `producto.md`.
