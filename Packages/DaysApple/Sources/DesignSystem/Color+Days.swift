@@ -47,6 +47,9 @@ public enum DaysColor {
     public static let cuerpo = Token(0xF0935AFF, 0xB8561CFF, ac: 0xFFB083FF, 0x8F3F0EFF)
     /// Pista del anillo de Marcas (`ha-prog-pista`): como el eje.
     public static let progPista = eje
+    /// Gráficas: franja «tu normal» (eje al 25 %) y rejilla (eje al 40 %). shortcut: falta en DESIGN.md
+    public static let bandaNormal = Token(0x30353E40, 0xD3D3CC40, ac: 0x6B738040, 0x73766F40)
+    public static let rejilla = Token(0x30353E66, 0xD3D3CC66, ac: 0x6B738066, 0x73766F66)
     /// Alfas de `cu-m1`…`cu-m6`: la luz del anillo de Cuerpo, de tenue a pleno.
     public static let cuerpoLuz: [Double] = [0.35, 0.48, 0.61, 0.74, 0.87, 1]
     public static let comida = Token(0xE0B04AFF, 0xB07A12FF, ac: 0xF2CB6EFF, 0x6E4B06FF)

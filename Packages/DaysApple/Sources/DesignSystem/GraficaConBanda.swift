@@ -46,7 +46,7 @@ public struct GraficaConBanda: View {
             // Solo la gráfica es un elemento; el selector sigue accesible botón a botón.
             contenido
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(resumenAccesible)
+                .accessibilityLabel(puntosVisibles.isEmpty ? "Sin datos en este periodo" : resumenAccesible)
         }
     }
 
@@ -57,6 +57,15 @@ public struct GraficaConBanda: View {
         case treinta = "30 d"
         case noventa = "90 d"
         case anual = "1 A"
+
+        var nombreAccesible: String {
+            switch self {
+            case .siete: "7 días"
+            case .treinta: "30 días"
+            case .noventa: "90 días"
+            case .anual: "1 año"
+            }
+        }
 
         var dias: Int {
             switch self {
@@ -90,8 +99,12 @@ public struct GraficaConBanda: View {
                                 : Color.clear
                         )
                         .clipShape(Capsule())
+                        .frame(minHeight: Espacio.toqueMinimo)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(rango.nombreAccesible)
+                .accessibilityAddTraits(rangoElegido == rango ? .isSelected : [])
             }
         }
     }
@@ -99,7 +112,7 @@ public struct GraficaConBanda: View {
     // MARK: - Contenido
 
     private var desde: Date {
-        calendario.date(byAdding: .day, value: -rangoElegido.dias, to: hasta) ?? hasta
+        calendario.date(byAdding: .day, value: -(rangoElegido.dias - 1), to: hasta) ?? hasta
     }
 
     private var puntosVisibles: [PuntoGrafica] {
@@ -153,7 +166,7 @@ public struct GraficaConBanda: View {
                     yStart: .value("Inferior", banda.lowerBound),
                     yEnd: .value("Superior", banda.upperBound)
                 )
-                .foregroundStyle(Color(DaysColor.eje).opacity(0.25))
+                .foregroundStyle(Color(DaysColor.bandaNormal))
                 .annotation(position: .overlay, alignment: .topLeading) {
                     Text("tu normal")
                         .font(.caption2)
@@ -187,11 +200,15 @@ public struct GraficaConBanda: View {
             }
         }
         .chartXScale(domain: desde...hasta)
+        // Marcas y etiquetas del eje en la zona e idioma del calendario, no en los de la máquina.
+        .environment(\.calendar, calendario)
+        .environment(\.timeZone, calendario.timeZone)
+        .environment(\.locale, calendario.locale ?? .current)
         .chartYScale(domain: dominioY(visibles))
         .chartXAxis {
             AxisMarks(values: .stride(by: .day, count: strideParaRango)) { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                    .foregroundStyle(Color(DaysColor.eje).opacity(0.4))
+                    .foregroundStyle(Color(DaysColor.rejilla))
                 AxisValueLabel(format: formatoEjeX)
                     .foregroundStyle(Color(DaysColor.tx2))
             }
@@ -199,7 +216,7 @@ public struct GraficaConBanda: View {
         .chartYAxis {
             AxisMarks { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                    .foregroundStyle(Color(DaysColor.eje).opacity(0.4))
+                    .foregroundStyle(Color(DaysColor.rejilla))
                 AxisValueLabel()
                     .foregroundStyle(Color(DaysColor.tx2))
             }
@@ -212,7 +229,7 @@ public struct GraficaConBanda: View {
         var valores = visibles.map(\.valor)
         if let banda { valores += [banda.lowerBound, banda.upperBound] }
         let bajo = valores.min() ?? 0, alto = valores.max() ?? 1
-        let margen = max((alto - bajo) * 0.15, abs(bajo + alto) / 2 * 0.05, 1)
+        let margen = max((alto - bajo) * 0.15, abs(bajo + alto) / 2 * 0.05, 0.1)
         return (bajo - margen)...(alto + margen)
     }
 
@@ -226,13 +243,13 @@ public struct GraficaConBanda: View {
     }
 
     private var formatoEjeX: Date.FormatStyle {
-        switch rangoElegido {
-        case .siete: .dateTime.day().month(.abbreviated)
-        case .treinta: .dateTime.day().month(.abbreviated)
-        case .noventa: .dateTime.day().month(.abbreviated)
-        case .anual: .dateTime.month(.abbreviated)
-        }
+        var formato = Date.FormatStyle(
+            locale: calendario.locale ?? .current, calendar: calendario, timeZone: calendario.timeZone
+        )
+        formato = rangoElegido == .anual ? formato.month(.abbreviated) : formato.day().month(.abbreviated)
+        return formato
     }
+
 }
 
 // MARK: - Preview

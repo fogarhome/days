@@ -130,6 +130,7 @@ final class ComponentesTests: XCTestCase {
     private var calGrafica: Calendar {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        cal.locale = Locale(identifier: "es_ES")
         return cal
     }
 
