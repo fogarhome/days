@@ -53,6 +53,31 @@ final class CuerpoTests: XCTestCase {
         )
     }
 
+    // MARK: - Capturas del Detalle (tarea 8)
+
+    func testDetallePulsoNormal() {
+        capturaDetalle(.semanaNormal, metrica: .pulsoReposoSueno, nombre: "detalle-pulso-normal")
+    }
+
+    func testDetallePulsoEnfermo() {
+        capturaDetalle(.enfermo, metrica: .pulsoReposoSueno, nombre: "detalle-pulso-enfermo")
+    }
+
+    func testDetalleSinDato() {
+        capturaDetalle(.relojOlvidado, metrica: .pulsoReposoSueno, nombre: "detalle-sin-dato")
+    }
+
+    func testDetalleCalibrando() {
+        capturaDetalle(.primerosDias, metrica: .pulsoReposoSueno, nombre: "detalle-calibrando")
+    }
+
+    func testDetallePulsoAX5() {
+        capturaDetalle(
+            .semanaNormal, metrica: .pulsoReposoSueno, nombre: "detalle-pulso-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
     // MARK: - Arranque Tienda sin Cuerpo
 
     func testTiendaSigueSinCuerpo() {
@@ -87,6 +112,34 @@ final class CuerpoTests: XCTestCase {
             as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
             named: nombre,
             testName: "cuerpo"
+        )
+    }
+
+    private func capturaDetalle(
+        _ escenario: EscenarioDePrueba,
+        metrica: MetricaDiaria,
+        nombre: String,
+        esquema: ColorScheme = .dark,
+        sizeCategory: ContentSizeCategory = .large
+    ) {
+        let cal = calendario
+        let h = hoy
+        let fuente = escenario.fuente(hoy: h, calendario: cal)
+        let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
+        let vista = NavigationStack {
+            DetalleMetrica(metrica: metrica, modelo: modelo)
+        }
+        let host = UIHostingController(
+            rootView: vista
+                .preferredColorScheme(esquema)
+                .environment(\.sizeCategory, sizeCategory)
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        assertSnapshot(
+            of: host,
+            as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
+            named: nombre,
+            testName: "detalle"
         )
     }
 }

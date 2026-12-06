@@ -81,7 +81,7 @@ import HealthScores
 
 // MARK: - Utilidades
 
-private func metricaParaSenal(_ senal: SenalRecuperacion, resumenes: [ResumenDiario], dia: Date, calendario: Calendar) -> MetricaDiaria {
+func metricaParaSenal(_ senal: SenalRecuperacion, resumenes: [ResumenDiario], dia: Date, calendario: Calendar) -> MetricaDiaria {
     if senal == .vfc {
         // Preferir RMSSD si tiene lectura lista
         let serieRMSSD = serieDeMetrica(.rmssdSueno, resumenes: resumenes, calendario: calendario)
@@ -100,7 +100,7 @@ private func metricaParaSenal(_ senal: SenalRecuperacion, resumenes: [ResumenDia
     }
 }
 
-private func serieDeMetrica(_ metrica: MetricaDiaria, resumenes: [ResumenDiario], calendario: Calendar) -> [Date: Double] {
+func serieDeMetrica(_ metrica: MetricaDiaria, resumenes: [ResumenDiario], calendario: Calendar) -> [Date: Double] {
     var serie: [Date: Double] = [:]
     for r in resumenes {
         if let v = r.valores[metrica] {
@@ -110,7 +110,7 @@ private func serieDeMetrica(_ metrica: MetricaDiaria, resumenes: [ResumenDiario]
     return serie
 }
 
-private func diasExcluidos(resumenes: [ResumenDiario], calendario: Calendar) -> Set<Date> {
+func diasExcluidos(resumenes: [ResumenDiario], calendario: Calendar) -> Set<Date> {
     var excl: Set<Date> = []
     for r in resumenes where r.sinReloj {
         excl.insert(calendario.startOfDay(for: r.dia))
