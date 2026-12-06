@@ -50,7 +50,7 @@ public func resumenesDiarios(
 // MARK: - Privado
 
 /// Intervalo de sueño: inicio y fin de un tramo «en cama».
-private struct TramoSueno {
+struct TramoSueno {
     var inicio: Date
     var fin: Date
     var duracion: TimeInterval { fin.timeIntervalSince(inicio) }
@@ -154,7 +154,7 @@ private func resumenDelDia(
 // MARK: - Fusión de sueño
 
 /// Fusiona el sueño principal (el más largo) con siestas a menos de 15 min.
-private func suenoFusionado(tramos: [TramoSueno]) -> TramoSueno? {
+func suenoFusionado(tramos: [TramoSueno]) -> TramoSueno? {
     guard !tramos.isEmpty else { return nil }
 
     let ordenados = tramos.sorted { $0.duracion > $1.duracion }
@@ -198,7 +198,7 @@ private func cercanos(_ a: TramoSueno, _ b: TramoSueno, margen: TimeInterval) ->
 
 // MARK: - Utilidades
 
-private func extraerCantidad(_ muestra: MuestraSalud) -> Double? {
+func extraerCantidad(_ muestra: MuestraSalud) -> Double? {
     if case .cantidad(let valor, _) = muestra.contenido { return valor }
     return nil
 }
