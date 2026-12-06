@@ -124,6 +124,100 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
+    // MARK: - GraficaConBanda (tarea 6)
+
+    /// Fecha fija y calendario para las gráficas (restricciones globales: 2026-03-15, Europe/Madrid).
+    private var calGrafica: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        cal.locale = Locale(identifier: "es_ES")
+        return cal
+    }
+
+    private var hoyGrafica: Date {
+        calGrafica.date(from: DateComponents(year: 2026, month: 3, day: 15))!
+    }
+
+    func testGrafica30d() {
+        let cal = calGrafica
+        let hoy = hoyGrafica
+        let puntos = (0..<30).compactMap { i -> PuntoGrafica? in
+            guard let dia = cal.date(byAdding: .day, value: -i, to: hoy) else { return nil }
+            return PuntoGrafica(dia: dia, valor: 52 + Double(i % 7) * 1.5)
+        }
+        capturaAncha(
+            GraficaConBanda(
+                puntos: puntos, hasta: hoy, banda: 53...57,
+                unidad: "lpm", calendario: cal,
+                resumenAccesible: "Pulso en reposo, últimos 30 días"
+            ),
+            nombre: "grafica-30d"
+        )
+    }
+
+    func testGraficaConHuecos() {
+        let cal = calGrafica
+        let hoy = hoyGrafica
+        // Días 0-4, hueco 5-7, días 8-15, hueco 16-19, días 20-25
+        let indices = Array(0...4) + Array(8...15) + Array(20...25)
+        let puntos = indices.compactMap { i -> PuntoGrafica? in
+            guard let dia = cal.date(byAdding: .day, value: -i, to: hoy) else { return nil }
+            return PuntoGrafica(dia: dia, valor: 54 + Double(i % 5) * 2)
+        }
+        capturaAncha(
+            GraficaConBanda(
+                puntos: puntos, hasta: hoy, banda: 54...58,
+                unidad: "lpm", calendario: cal,
+                resumenAccesible: "Con huecos"
+            ),
+            nombre: "grafica-con-huecos"
+        )
+    }
+
+    func testGraficaSinBanda() {
+        let cal = calGrafica
+        let hoy = hoyGrafica
+        let puntos = (0..<15).compactMap { i -> PuntoGrafica? in
+            guard let dia = cal.date(byAdding: .day, value: -i, to: hoy) else { return nil }
+            return PuntoGrafica(dia: dia, valor: 95.5 + Double(i % 3) * 0.5)
+        }
+        capturaAncha(
+            GraficaConBanda(
+                puntos: puntos, hasta: hoy, banda: nil,
+                unidad: "%", calendario: cal,
+                resumenAccesible: "Saturación sin banda"
+            ),
+            nombre: "grafica-sin-banda"
+        )
+    }
+
+    func testGraficaUnPunto() {
+        let cal = calGrafica
+        let hoy = hoyGrafica
+        capturaAncha(
+            GraficaConBanda(
+                puntos: [PuntoGrafica(dia: hoy, valor: 55)],
+                hasta: hoy, banda: 53...57,
+                unidad: "lpm", calendario: cal,
+                resumenAccesible: "Un solo punto"
+            ),
+            nombre: "grafica-un-punto"
+        )
+    }
+
+    func testGraficaVacia() {
+        let cal = calGrafica
+        let hoy = hoyGrafica
+        capturaAncha(
+            GraficaConBanda(
+                puntos: [], hasta: hoy, banda: 53...57,
+                unidad: "lpm", calendario: cal,
+                resumenAccesible: "Sin datos"
+            ),
+            nombre: "grafica-vacia"
+        )
+    }
+
     // MARK: - Helpers
 
     private func anillo(
