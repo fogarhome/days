@@ -3,15 +3,22 @@ import DesignSystem
 import HealthScores
 import SwiftUI
 
+/// Secciones del selector de Cuerpo (c1.md, tarea 5).
+enum SeccionCuerpo: String, CaseIterable {
+    case resumen, sueno
+}
+
 /// Pantalla Cuerpo › Resumen (k4-c2.md, tarea 7).
 struct ResumenCuerpo: View {
     let modelo: ModeloCuerpo
+    @Binding var seccion: SeccionCuerpo
 
     var body: some View {
         ScrollView {
             VStack(spacing: Espacio.grupo) {
                 seccionAnillo
                 seccionSenales
+                tarjetaSueno
             }
             .padding(.horizontal, Espacio.margen)
             .padding(.bottom, Espacio.grupo)
@@ -113,13 +120,49 @@ struct ResumenCuerpo: View {
             )
         }
     }
+
+    // MARK: - Tarjeta de Sueño (c1.md, tarea 5)
+
+    @ViewBuilder
+    private var tarjetaSueno: some View {
+        Button {
+            seccion = .sueno
+        } label: {
+            if let ps = modelo.puntuacionSuenoHoy, let noche = modelo.nocheSuenoHoy {
+                let niv = nivel(puntuacion: ps.puntuacion)
+                AnilloMarcas(
+                    encendidas: marcasEncendidas(puntuacion: ps.puntuacion, marcas: 30),
+                    tamano: .pequeno,
+                    contenido: .cifra(
+                        ps.puntuacion,
+                        palabra: TextosCuerpo.palabraNivel(niv),
+                        pie: TextosCuerpo.horasDormido(noche.minutosDormido)
+                    ),
+                    etiquetaAccesible: TextosCuerpo.etiquetaAccesibleSueno(
+                        puntuacion: ps.puntuacion,
+                        nivel: niv,
+                        minutosDormido: noche.minutosDormido
+                    )
+                )
+            } else {
+                AnilloMarcas(
+                    encendidas: 0,
+                    tamano: .pequeno,
+                    contenido: .mensaje("Sin datos\nde esta noche"),
+                    etiquetaAccesible: "Sueño, sin datos de esta noche"
+                )
+            }
+        }
+        .buttonStyle(.plain)
+    }
 }
 
-/// Pestaña Cuerpo con menú de escenario y NavigationStack (k4-c2.md, tarea 7).
+/// Pestaña Cuerpo con selector y menú de escenario (c1.md, tarea 5).
 struct CuerpoTab: View {
     let hoy: Date
     let calendario: Calendar
     @AppStorage("escenarioDePrueba") private var escenarioRaw: String = EscenarioDePrueba.semanaNormal.rawValue
+    @State private var seccion: SeccionCuerpo = .resumen
 
     private var escenario: EscenarioDePrueba {
         EscenarioDePrueba(rawValue: escenarioRaw) ?? .semanaNormal
@@ -127,26 +170,41 @@ struct CuerpoTab: View {
 
     var body: some View {
         NavigationStack {
-            ResumenCuerpo(modelo: modeloActual)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            ForEach(EscenarioDePrueba.allCases, id: \.self) { e in
-                                Button {
-                                    escenarioRaw = e.rawValue
-                                } label: {
-                                    if e == escenario {
-                                        Label(e.titulo, systemImage: "checkmark")
-                                    } else {
-                                        Text(e.titulo)
-                                    }
+            Group {
+                switch seccion {
+                case .resumen:
+                    ResumenCuerpo(modelo: modeloActual, seccion: $seccion)
+                case .sueno:
+                    SuenoCuerpo(modelo: modeloActual)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Picker("Sección", selection: $seccion) {
+                        Text("Resumen").tag(SeccionCuerpo.resumen)
+                        Text("Sueño").tag(SeccionCuerpo.sueno)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 200)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        ForEach(EscenarioDePrueba.allCases, id: \.self) { e in
+                            Button {
+                                escenarioRaw = e.rawValue
+                            } label: {
+                                if e == escenario {
+                                    Label(e.titulo, systemImage: "checkmark")
+                                } else {
+                                    Text(e.titulo)
                                 }
                             }
-                        } label: {
-                            Label("Datos de prueba", systemImage: "flask")
                         }
+                    } label: {
+                        Label("Datos de prueba", systemImage: "flask")
                     }
                 }
+            }
         }
     }
 

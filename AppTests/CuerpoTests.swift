@@ -6,7 +6,7 @@ import WatchFalso
 import XCTest
 @testable import Days
 
-/// Capturas de Cuerpo › Resumen (k4-c2.md, tarea 7).
+/// Capturas de Cuerpo › Resumen (k4-c2.md, tarea 7; c1.md, tarea 5).
 /// Configuración: .iPhone13Pro, perceptualPrecision 0.98, fecha 2026-03-15, semilla 1, Europe/Madrid.
 @MainActor
 final class CuerpoTests: XCTestCase {
@@ -51,6 +51,16 @@ final class CuerpoTests: XCTestCase {
             .semanaNormal, nombre: "resumen-normal-ax5",
             sizeCategory: .accessibilityExtraExtraExtraLarge
         )
+    }
+
+    // MARK: - Capturas de Resumen con tarjeta de Sueño (c1.md, tarea 5)
+
+    func testCuerpoResumenConSueno() {
+        capturaResumenAlto(.semanaNormal, nombre: "cuerpo-resumen-con-sueno")
+    }
+
+    func testCuerpoResumenSuenoSinDato() {
+        capturaResumenAlto(.relojOlvidado, nombre: "cuerpo-resumen-sueno-sin-dato")
     }
 
     // MARK: - Capturas del Detalle (tarea 8)
@@ -99,7 +109,7 @@ final class CuerpoTests: XCTestCase {
         let fuente = escenario.fuente(hoy: h, calendario: cal)
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
-            ResumenCuerpo(modelo: modelo)
+            ResumenCuerpo(modelo: modelo, seccion: .constant(.resumen))
         }
         let host = UIHostingController(
             rootView: vista
@@ -110,6 +120,42 @@ final class CuerpoTests: XCTestCase {
         assertSnapshot(
             of: host,
             as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
+            named: nombre,
+            testName: "cuerpo"
+        )
+    }
+
+    /// Viewport más alto para que se vea la tarjeta de Sueño al final del resumen.
+    private func capturaResumenAlto(
+        _ escenario: EscenarioDePrueba,
+        nombre: String,
+        esquema: ColorScheme = .dark,
+        sizeCategory: ContentSizeCategory = .large
+    ) {
+        let cal = calendario
+        let h = hoy
+        let fuente = escenario.fuente(hoy: h, calendario: cal)
+        let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
+        let vista = NavigationStack {
+            ResumenCuerpo(modelo: modelo, seccion: .constant(.resumen))
+        }
+        let host = UIHostingController(
+            rootView: vista
+                .preferredColorScheme(esquema)
+                .environment(\.sizeCategory, sizeCategory)
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        let config = ViewImageConfig(
+            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
+            size: CGSize(width: 390, height: 1100),
+            traits: UITraitCollection(traitsFrom: [
+                UITraitCollection(displayScale: 3),
+                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
+            ])
+        )
+        assertSnapshot(
+            of: host,
+            as: .image(on: config, perceptualPrecision: 0.98),
             named: nombre,
             testName: "cuerpo"
         )

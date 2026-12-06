@@ -150,6 +150,18 @@ enum TextosCuerpo {
         }
     }
 
+    // MARK: - Sueño (c1.md, tarea 5)
+
+    /// «7 h 10 dormido» para la tarjeta de Sueño en Resumen.
+    static func horasDormido(_ minutos: Double) -> String {
+        valorConUnidad(minutos / 60, metrica: .duracionSueno) + " dormido"
+    }
+
+    /// «Sueño, 76 de 100, bien. 7 h 10 dormido»
+    static func etiquetaAccesibleSueno(puntuacion: Int, nivel: NivelRecuperacion, minutosDormido: Double) -> String {
+        "Sueño, \(puntuacion) de 100, \(palabraNivel(nivel)). \(horasDormido(minutosDormido))"
+    }
+
     // MARK: - Accesibilidad
 
     /// «Recuperación, 74 de 100, bien. En 7 días, sin cambio claro»

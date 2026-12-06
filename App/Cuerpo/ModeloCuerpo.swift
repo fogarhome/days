@@ -13,6 +13,10 @@ import HealthScores
     let tendencia7: Direccion?
     let senales: [AporteRecuperacion]
 
+    // Sueño (c1.md, tarea 5)
+    let nocheSuenoHoy: NocheSueno?
+    let puntuacionSuenoHoy: PuntuacionSueno?
+
     init(fuente: any FuenteDeSalud, hoy: Date, calendario: Calendar) {
         self.hoy = hoy
         self.calendario = calendario
@@ -39,6 +43,19 @@ import HealthScores
         let puntuaciones = puntuacionesDeRecuperacion(resumenes: res, desde: desde67, hasta: diaHoy, calendario: calendario)
         let excluidos = diasExcluidos(resumenes: res, calendario: calendario)
         self.tendencia7 = tendencia(puntuaciones, hasta: diaHoy, dias: 7, excluidos: excluidos, calendario: calendario)
+
+        // Noches de los últimos 90 días y puntuación de hoy (c1.md, tarea 5).
+        let desde90 = calendario.date(byAdding: .day, value: -89, to: diaHoy)!
+        let manana = calendario.date(byAdding: .day, value: 1, to: diaHoy)!
+        let noches = nochesSueno(fuente, desde: desde90, hasta: manana, calendario: calendario)
+        let nocheHoy = noches.last { calendario.startOfDay(for: $0.dia) == diaHoy }
+        self.nocheSuenoHoy = nocheHoy
+        if let nocheHoy {
+            let ref = referenciaSueno(noches: noches, dia: diaHoy, calendario: calendario)
+            self.puntuacionSuenoHoy = puntuacionSueno(nocheHoy, referenciaHoras: ref.horas, referenciaProvisional: ref.provisional)
+        } else {
+            self.puntuacionSuenoHoy = nil
+        }
     }
 
     private static func lecturasSinPuntuacion(res: [ResumenDiario], dia: Date, calendario: Calendar) -> [AporteRecuperacion] {
