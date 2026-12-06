@@ -66,6 +66,12 @@ public func nocheSueno(
     let fasesSueno = tramosFase.filter { $0.fase == .basico || $0.fase == .profundo || $0.fase == .rem }
     let tieneFases = !fasesSueno.isEmpty
 
+    // Lo despierto, recortado a la cama y sin solapes (dos fuentes pueden repetirlo).
+    let despiertoEnCama = unirTramos(tramosFase.filter { $0.fase == .despierto }.compactMap { t -> DateInterval? in
+        let inicio = max(t.inicio, enCama.start), fin = min(t.fin, enCama.end)
+        return inicio < fin ? DateInterval(start: inicio, end: fin) : nil
+    })
+
     // Minutos
     let minutosDormido: Double
     let minutosProfundo: Double?
@@ -78,9 +84,8 @@ public func nocheSueno(
         minutosREM = tramosFase.filter { $0.fase == .rem }
             .reduce(0.0) { $0 + $1.fin.timeIntervalSince($1.inicio) } / 60
     } else {
-        let minutosDespierto = tramosFase.filter { $0.fase == .despierto }
-            .reduce(0.0) { $0 + $1.fin.timeIntervalSince($1.inicio) } / 60
-        minutosDormido = enCama.duration / 60 - minutosDespierto
+        let minutosDespierto = despiertoEnCama.reduce(0.0) { $0 + $1.duration } / 60
+        minutosDormido = max(0, enCama.duration / 60 - minutosDespierto)
         minutosProfundo = nil
         minutosREM = nil
     }
@@ -90,10 +95,16 @@ public func nocheSueno(
     let despertar: Date
     if tieneFases {
         acostarse = fasesSueno.first!.inicio
-        despertar = fasesSueno.last!.fin
+        despertar = fasesSueno.map(\.fin).max()!
     } else {
-        acostarse = enCama.start
-        despertar = enCama.end
+        // Sin fases, el sueño empieza al acabar lo despierto que toca el inicio de la cama
+        // y termina donde empieza lo despierto que toca el final.
+        var inicio = enCama.start
+        var fin = enCama.end
+        if let primero = despiertoEnCama.first, primero.start <= inicio { inicio = primero.end }
+        if let ultimo = despiertoEnCama.last, ultimo.end >= fin { fin = ultimo.start }
+        acostarse = inicio
+        despertar = max(inicio, fin)
     }
 
     // Despertares: despierto ≥ 5 min entre el primer y último sueño
@@ -176,4 +187,17 @@ public func nochesSueno(
     }
 
     return noches
+}
+
+/// Une tramos que se solapan o se tocan; devuelve tramos ordenados y disjuntos.
+func unirTramos(_ tramos: [DateInterval]) -> [DateInterval] {
+    var unidos: [DateInterval] = []
+    for t in tramos.sorted(by: { $0.start < $1.start }) where t.duration > 0 {
+        if let ultimo = unidos.last, t.start <= ultimo.end {
+            unidos[unidos.count - 1] = DateInterval(start: ultimo.start, end: max(ultimo.end, t.end))
+        } else {
+            unidos.append(t)
+        }
+    }
+    return unidos
 }

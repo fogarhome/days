@@ -47,7 +47,7 @@ public func resumenesDiarios(
     return resumenes
 }
 
-// MARK: - Privado
+// MARK: - Interno
 
 /// Intervalo de sueño: inicio y fin de un tramo «en cama».
 struct TramoSueno {

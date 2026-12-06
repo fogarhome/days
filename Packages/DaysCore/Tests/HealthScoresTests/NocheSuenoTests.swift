@@ -47,7 +47,7 @@ private func pulso(_ bpm: Double, inicio: Date) -> MuestraSalud {
 
 // MARK: - Tests
 
-@Test func minutosDeElcadaFase() {
+@Test func minutosDeCadaFase() {
     let cal = calendarioUTC()
     let dia = fecha(cal, 2026, 3, 15)
 
@@ -216,4 +216,41 @@ private func pulso(_ bpm: Double, inicio: Date) -> MuestraSalud {
     #expect(noches.count == 2)
     #expect(noches[0].dia == fecha(cal, 2026, 3, 15))
     #expect(noches[1].dia == fecha(cal, 2026, 3, 16))
+}
+
+@Test func nocheSinFasesDespiertoEnLosBordes() {
+    let cal = calendarioUTC()
+    let dia = fecha(cal, 2026, 3, 15)
+
+    // Lo despierto al principio y al final de la cama no es un despertar: aún no dormías o ya no.
+    let fuente = FuenteEnMemoria(datos: [
+        sueno(.enCama, inicio: fecha(cal, 2026, 3, 14, 23, 0), fin: fecha(cal, 2026, 3, 15, 7, 0)),
+        sueno(.despierto, inicio: fecha(cal, 2026, 3, 14, 23, 0), fin: fecha(cal, 2026, 3, 14, 23, 30)),
+        sueno(.despierto, inicio: fecha(cal, 2026, 3, 15, 6, 40), fin: fecha(cal, 2026, 3, 15, 7, 0)),
+    ])
+
+    let noche = nocheSueno(dia: dia, fuente: fuente, calendario: cal)!
+
+    #expect(noche.despertares == 0)
+    #expect(noche.acostarse == fecha(cal, 2026, 3, 14, 23, 30))
+    #expect(noche.despertar == fecha(cal, 2026, 3, 15, 6, 40))
+    #expect(abs(noche.minutosDormido - 430) < 0.01)
+}
+
+@Test func nocheSinFasesDespiertoFueraDeLaCamaYRepetido() {
+    let cal = calendarioUTC()
+    let dia = fecha(cal, 2026, 3, 15)
+
+    // Un despierto que se sale de la cama solo cuenta lo de dentro, y repetido por dos fuentes cuenta una vez.
+    let fuente = FuenteEnMemoria(datos: [
+        sueno(.enCama, inicio: fecha(cal, 2026, 3, 14, 23, 0), fin: fecha(cal, 2026, 3, 15, 7, 0)),
+        sueno(.despierto, inicio: fecha(cal, 2026, 3, 15, 6, 40), fin: fecha(cal, 2026, 3, 15, 7, 30)),
+        sueno(.despierto, inicio: fecha(cal, 2026, 3, 15, 6, 40), fin: fecha(cal, 2026, 3, 15, 7, 30)),
+    ])
+
+    let noche = nocheSueno(dia: dia, fuente: fuente, calendario: cal)!
+
+    #expect(abs(noche.minutosDormido - 460) < 0.01)
+    #expect(noche.minutosDormido >= 0)
+    #expect(noche.despertar == fecha(cal, 2026, 3, 15, 6, 40))
 }
