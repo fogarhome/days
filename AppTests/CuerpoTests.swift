@@ -344,6 +344,29 @@ final class CuerpoTests: XCTestCase {
             testName: "sueno"
         )
     }
+    // MARK: - Textos de Esfuerzo
+
+    func testPalabraEsfuerzoEnLosBordes() {
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(29), "suave")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(30), "moderado")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(54), "moderado")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(55), "alto")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(74), "alto")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(75), "muy alto")
+    }
+
+    func testDuracionEntreno() {
+        let t0 = Date(timeIntervalSince1970: 1_773_532_800)
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(59 * 60)), "59 min")
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(60 * 60)), "1 h 00")
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(75 * 60)), "1 h 15")
+    }
+
+    func testMotivoEsfuerzoSinDatoEsSiempreDelDia() {
+        XCTAssertEqual(TextosCuerpo.textoMotivoDia(.sinReloj), "Hoy no llevabas el reloj")
+        XCTAssertEqual(TextosCuerpo.textoMotivoDia(.calibrando(faltan: 3)), "Hoy no hay pulso fuera del sueño")
+    }
+
 }
 
 // MARK: - Fuente sin fases para capturas (c1.md, tarea 6)
@@ -361,4 +384,5 @@ private struct FuenteNocheSinFases: FuenteDeSalud {
             return fase == .enCama || fase == .despierto
         }
     }
+
 }

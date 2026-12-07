@@ -269,6 +269,14 @@ enum TextosCuerpo {
 
     // MARK: - Esfuerzo (c4-c0.md, tarea 5)
 
+    /// Motivo de «sin dato» para una métrica del día (no de la noche).
+    static func textoMotivoDia(_ motivo: MotivoSinDato) -> String {
+        switch motivo {
+        case .sinReloj: "Hoy no llevabas el reloj"
+        case .calibrando, .sinLecturas: "Hoy no hay pulso fuera del sueño"
+        }
+    }
+
     /// Palabra del esfuerzo: «suave», «moderado», «alto» o «muy alto».
     static func palabraEsfuerzo(_ esfuerzo: Int) -> String {
         switch esfuerzo {

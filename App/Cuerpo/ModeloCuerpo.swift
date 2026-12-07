@@ -119,8 +119,9 @@ import HealthScores
     var motivoSinDatoEsfuerzo: MotivoSinDato? {
         guard esfuerzoHoy == nil else { return nil }
         let diaHoy = calendario.startOfDay(for: hoy)
-        // Sin pulso fuera del sueño → sinReloj o sinLecturas
-        return motivoSinDato(.pulsoReposoSueno, dia: diaHoy, resumenes: resumenes, calendario: calendario)
+        // Siempre hay motivo: el esfuerzo es del día (no de la noche) y no calibra.
+        let resumenHoy = resumenes.first { calendario.startOfDay(for: $0.dia) == diaHoy }
+        return (resumenHoy == nil || resumenHoy!.sinReloj) ? .sinReloj : .sinLecturas
     }
 
     /// Motivo por el que no hay datos de sueño hoy (c1.md, tarea 6).

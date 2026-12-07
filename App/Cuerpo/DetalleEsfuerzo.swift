@@ -169,7 +169,7 @@ struct DetalleEsfuerzo: View {
             etiquetaAccesible: "Esfuerzo, sin datos de hoy"
         )
         if let motivo = modelo.motivoSinDatoEsfuerzo {
-            PorQueNoHayDatos(motivo: TextosCuerpo.textoMotivo(motivo))
+            PorQueNoHayDatos(motivo: TextosCuerpo.textoMotivoDia(motivo))
         }
     }
 
