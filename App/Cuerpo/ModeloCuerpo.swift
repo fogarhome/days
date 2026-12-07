@@ -121,7 +121,7 @@ import HealthScores
         let diaHoy = calendario.startOfDay(for: hoy)
         // Siempre hay motivo: el esfuerzo es del día (no de la noche) y no calibra.
         let resumenHoy = resumenes.first { calendario.startOfDay(for: $0.dia) == diaHoy }
-        return (resumenHoy == nil || resumenHoy!.sinReloj) ? .sinReloj : .sinLecturas
+        return (resumenHoy?.sinReloj ?? true) ? .sinReloj : .sinLecturas
     }
 
     /// Motivo por el que no hay datos de sueño hoy (c1.md, tarea 6).

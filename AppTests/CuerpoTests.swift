@@ -125,7 +125,7 @@ final class CuerpoTests: XCTestCase {
     }
 
     func testEsfuerzoEntrenoFuerte() {
-        capturaEsfuerzo(.entrenoFuerte, nombre: "esfuerzo-entreno-fuerte")
+        capturaEsfuerzo(.entrenoFuerte, nombre: "esfuerzo-entreno-fuerte", conEntrenoHoy: true)
     }
 
     func testEsfuerzoEnfermo() {
@@ -139,7 +139,8 @@ final class CuerpoTests: XCTestCase {
     func testEsfuerzoAX5() {
         capturaEsfuerzo(
             .semanaNormal, nombre: "esfuerzo-ax5",
-            sizeCategory: .accessibilityExtraExtraExtraLarge
+            sizeCategory: .accessibilityExtraExtraExtraLarge,
+            conEntrenoHoy: true
         )
     }
 
@@ -250,11 +251,14 @@ final class CuerpoTests: XCTestCase {
         _ escenario: EscenarioDePrueba,
         nombre: String,
         esquema: ColorScheme = .dark,
-        sizeCategory: ContentSizeCategory = .large
+        sizeCategory: ContentSizeCategory = .large,
+        conEntrenoHoy: Bool = false
     ) {
         let cal = calendario
         let h = hoy
-        let fuente = escenario.fuente(hoy: h, calendario: cal)
+        let base = escenario.fuente(hoy: h, calendario: cal)
+        let fuente: any FuenteDeSalud = conEntrenoHoy
+            ? FuenteConEntrenoHoy(base: base, hoy: h, calendario: cal) : base
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
             DetalleEsfuerzo(modelo: modelo)
@@ -386,3 +390,44 @@ private struct FuenteNocheSinFases: FuenteDeSalud {
     }
 
 }
+
+// MARK: - Fuente con un entreno hoy para capturas (c4-c0.md, tarea 5)
+
+/// Con la fecha y la semilla fijas, hoy es día de descanso en todos los escenarios.
+/// Copia a hoy el último entreno de la semana anterior (la muestra de entreno y su pulso)
+/// y quita el pulso de hoy que caiga en ese tramo.
+private struct FuenteConEntrenoHoy: FuenteDeSalud {
+    let base: any FuenteDeSalud
+    let desplazamiento: TimeInterval
+    let original: DateInterval?
+
+    init(base: any FuenteDeSalud, hoy: Date, calendario: Calendar) {
+        self.base = base
+        let inicioHoy = calendario.startOfDay(for: hoy)
+        var encontrado: (DateInterval, TimeInterval)?
+        for k in 1...7 where encontrado == nil {
+            let dia = calendario.date(byAdding: .day, value: -k, to: inicioHoy)!
+            let fin = calendario.date(byAdding: .day, value: 1, to: dia)!
+            if let e = base.muestras(.entreno, desde: dia, hasta: fin).last {
+                encontrado = (DateInterval(start: e.inicio, end: e.fin), inicioHoy.timeIntervalSince(dia))
+            }
+        }
+        original = encontrado?.0
+        desplazamiento = encontrado?.1 ?? 0
+    }
+
+    func muestras(_ tipo: TipoSalud, desde: Date, hasta: Date) -> [MuestraSalud] {
+        let todas = base.muestras(tipo, desde: desde, hasta: hasta)
+        guard let original, tipo == .entreno || tipo == .pulso else { return todas }
+        let hoyIni = original.start.addingTimeInterval(desplazamiento)
+        let hoyFin = original.end.addingTimeInterval(desplazamiento)
+        let copiadas = base.muestras(tipo, desde: original.start, hasta: original.end).map {
+            MuestraSalud(tipo: $0.tipo, inicio: $0.inicio.addingTimeInterval(desplazamiento),
+                         fin: $0.fin.addingTimeInterval(desplazamiento),
+                         contenido: $0.contenido, fuente: $0.fuente)
+        }.filter { $0.inicio >= desde && $0.inicio < hasta }
+        let resto = todas.filter { !($0.inicio >= hoyIni && $0.inicio < hoyFin) }
+        return (resto + copiadas).sorted { $0.inicio < $1.inicio }
+    }
+}
+
