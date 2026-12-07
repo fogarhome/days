@@ -118,6 +118,32 @@ final class CuerpoTests: XCTestCase {
         )
     }
 
+    // MARK: - Capturas de DetalleEsfuerzo (c4-c0.md, tarea 5)
+
+    func testEsfuerzoNormal() {
+        capturaEsfuerzo(.semanaNormal, nombre: "esfuerzo-normal")
+    }
+
+    func testEsfuerzoEntrenoFuerte() {
+        capturaEsfuerzo(.entrenoFuerte, nombre: "esfuerzo-entreno-fuerte", conEntrenoHoy: true)
+    }
+
+    func testEsfuerzoEnfermo() {
+        capturaEsfuerzo(.enfermo, nombre: "esfuerzo-enfermo")
+    }
+
+    func testEsfuerzoSinDato() {
+        capturaEsfuerzo(.relojOlvidado, nombre: "esfuerzo-sin-dato")
+    }
+
+    func testEsfuerzoAX5() {
+        capturaEsfuerzo(
+            .semanaNormal, nombre: "esfuerzo-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge,
+            conEntrenoHoy: true
+        )
+    }
+
     // MARK: - Arranque Tienda sin Cuerpo
 
     func testTiendaSigueSinCuerpo() {
@@ -219,6 +245,54 @@ final class CuerpoTests: XCTestCase {
         )
     }
 
+    // MARK: - Helpers de Esfuerzo (c4-c0.md, tarea 5)
+
+    private func capturaEsfuerzo(
+        _ escenario: EscenarioDePrueba,
+        nombre: String,
+        esquema: ColorScheme = .dark,
+        sizeCategory: ContentSizeCategory = .large,
+        conEntrenoHoy: Bool = false
+    ) {
+        let cal = calendario
+        let h = hoy
+        let base = escenario.fuente(hoy: h, calendario: cal)
+        let fuente: any FuenteDeSalud = conEntrenoHoy
+            ? FuenteConEntrenoHoy(base: base, hoy: h, calendario: cal) : base
+        let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
+        let vista = NavigationStack {
+            DetalleEsfuerzo(modelo: modelo)
+        }
+        let host = UIHostingController(
+            rootView: vista
+                .preferredColorScheme(esquema)
+                .environment(\.sizeCategory, sizeCategory)
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        let alto: CGFloat
+        switch sizeCategory {
+        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
+            alto = 2000
+        default:
+            alto = 1300
+        }
+        let config = ViewImageConfig(
+            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
+            size: CGSize(width: 390, height: alto),
+            traits: UITraitCollection(traitsFrom: [
+                UITraitCollection(displayScale: 3),
+                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
+            ])
+        )
+        assertSnapshot(
+            of: host,
+            as: .image(on: config, perceptualPrecision: 0.98),
+            named: nombre,
+            testName: "esfuerzo"
+        )
+    }
+
     // MARK: - Helpers de Sueño (c1.md, tarea 6)
 
     private func capturaSueno(
@@ -274,6 +348,29 @@ final class CuerpoTests: XCTestCase {
             testName: "sueno"
         )
     }
+    // MARK: - Textos de Esfuerzo
+
+    func testPalabraEsfuerzoEnLosBordes() {
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(29), "suave")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(30), "moderado")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(54), "moderado")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(55), "alto")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(74), "alto")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(75), "muy alto")
+    }
+
+    func testDuracionEntreno() {
+        let t0 = Date(timeIntervalSince1970: 1_773_532_800)
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(59 * 60)), "59 min")
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(60 * 60)), "1 h 00")
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(75 * 60)), "1 h 15")
+    }
+
+    func testMotivoEsfuerzoSinDatoEsSiempreDelDia() {
+        XCTAssertEqual(TextosCuerpo.textoMotivoDia(.sinReloj), "Hoy no llevabas el reloj")
+        XCTAssertEqual(TextosCuerpo.textoMotivoDia(.calibrando(faltan: 3)), "Hoy no hay pulso fuera del sueño")
+    }
+
 }
 
 // MARK: - Fuente sin fases para capturas (c1.md, tarea 6)
@@ -291,4 +388,46 @@ private struct FuenteNocheSinFases: FuenteDeSalud {
             return fase == .enCama || fase == .despierto
         }
     }
+
 }
+
+// MARK: - Fuente con un entreno hoy para capturas (c4-c0.md, tarea 5)
+
+/// Con la fecha y la semilla fijas, hoy es día de descanso en todos los escenarios.
+/// Copia a hoy el último entreno de la semana anterior (la muestra de entreno y su pulso)
+/// y quita el pulso de hoy que caiga en ese tramo.
+private struct FuenteConEntrenoHoy: FuenteDeSalud {
+    let base: any FuenteDeSalud
+    let desplazamiento: TimeInterval
+    let original: DateInterval?
+
+    init(base: any FuenteDeSalud, hoy: Date, calendario: Calendar) {
+        self.base = base
+        let inicioHoy = calendario.startOfDay(for: hoy)
+        var encontrado: (DateInterval, TimeInterval)?
+        for k in 1...7 where encontrado == nil {
+            let dia = calendario.date(byAdding: .day, value: -k, to: inicioHoy)!
+            let fin = calendario.date(byAdding: .day, value: 1, to: dia)!
+            if let e = base.muestras(.entreno, desde: dia, hasta: fin).last {
+                encontrado = (DateInterval(start: e.inicio, end: e.fin), inicioHoy.timeIntervalSince(dia))
+            }
+        }
+        original = encontrado?.0
+        desplazamiento = encontrado?.1 ?? 0
+    }
+
+    func muestras(_ tipo: TipoSalud, desde: Date, hasta: Date) -> [MuestraSalud] {
+        let todas = base.muestras(tipo, desde: desde, hasta: hasta)
+        guard let original, tipo == .entreno || tipo == .pulso else { return todas }
+        let hoyIni = original.start.addingTimeInterval(desplazamiento)
+        let hoyFin = original.end.addingTimeInterval(desplazamiento)
+        let copiadas = base.muestras(tipo, desde: original.start, hasta: original.end).map {
+            MuestraSalud(tipo: $0.tipo, inicio: $0.inicio.addingTimeInterval(desplazamiento),
+                         fin: $0.fin.addingTimeInterval(desplazamiento),
+                         contenido: $0.contenido, fuente: $0.fuente)
+        }.filter { $0.inicio >= desde && $0.inicio < hasta }
+        let resto = todas.filter { !($0.inicio >= hoyIni && $0.inicio < hoyFin) }
+        return (resto + copiadas).sorted { $0.inicio < $1.inicio }
+    }
+}
+

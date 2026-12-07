@@ -267,6 +267,67 @@ enum TextosCuerpo {
         return "Hipnograma de la noche sin fases, \(horas) dormido"
     }
 
+    // MARK: - Esfuerzo (c4-c0.md, tarea 5)
+
+    /// Motivo de «sin dato» para una métrica del día (no de la noche).
+    static func textoMotivoDia(_ motivo: MotivoSinDato) -> String {
+        switch motivo {
+        case .sinReloj: "Hoy no llevabas el reloj"
+        case .calibrando, .sinLecturas: "Hoy no hay pulso fuera del sueño"
+        }
+    }
+
+    /// Palabra del esfuerzo: «suave», «moderado», «alto» o «muy alto».
+    static func palabraEsfuerzo(_ esfuerzo: Int) -> String {
+        switch esfuerzo {
+        case ..<30:  "suave"
+        case ..<55:  "moderado"
+        case ..<75:  "alto"
+        default:     "muy alto"
+        }
+    }
+
+    /// «Esfuerzo, 54 de 100, moderado»
+    static func etiquetaAccesibleEsfuerzo(esfuerzo: Int) -> String {
+        "Esfuerzo, \(esfuerzo) de 100, \(palabraEsfuerzo(esfuerzo))"
+    }
+
+    /// «activo 42 · pasivo 18»
+    static func activoPasivo(activo: Int, pasivo: Int) -> String {
+        "activo \(activo) \u{00B7} pasivo \(pasivo)"
+    }
+
+    /// «hoy te sienta bien entre 40 y 60 · estás dentro»
+    static func textoRango(bajo: Int, alto: Int, posicion: PosicionRango) -> String {
+        let pos: String
+        switch posicion {
+        case .dentro:    pos = "estás dentro"
+        case .porDebajo: pos = "estás por debajo"
+        case .porEncima: pos = "estás por encima"
+        }
+        return "hoy te sienta bien entre \(bajo) y \(alto) \u{00B7} \(pos)"
+    }
+
+    /// Resumen accesible de las zonas: «Zonas: 2 min en zona 1, 15 en zona 2…»
+    static func resumenAccesibleZonas(_ minutos: [Int]) -> String {
+        let partes = minutos.enumerated().map { "\($0.element) min en zona \($0.offset + 1)" }
+        return "Zonas: " + partes.joined(separator: ", ")
+    }
+
+    /// Formatea la duración de un entreno: «45 min» o «1 h 15».
+    static func duracionEntreno(inicio: Date, fin: Date) -> String {
+        let minutos = Int(fin.timeIntervalSince(inicio) / 60)
+        if minutos >= 60 {
+            return "\(minutos / 60) h \(String(format: "%02d", minutos % 60))"
+        }
+        return "\(minutos) min"
+    }
+
+    /// Formatea el pulso medio: «142 lpm».
+    static func pulsoMedio(_ bpm: Double) -> String {
+        "\(Int(bpm.rounded())) lpm"
+    }
+
     // MARK: - Accesibilidad
 
     /// «Recuperación, 74 de 100, bien. En 7 días, sin cambio claro»

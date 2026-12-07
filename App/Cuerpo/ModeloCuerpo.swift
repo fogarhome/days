@@ -19,6 +19,14 @@ import HealthScores
     let semanaSuenoHoy: SemanaSueno?
     let regularidadHoy: Regularidad?
 
+    // Esfuerzo (c4-c0.md, tarea 5)
+    let esfuerzos90: [EsfuerzoDia]
+    let esfuerzoHoy: EsfuerzoDia?
+    let rangoHoy: RangoEsfuerzo?
+    let bandaHoy: ClosedRange<Double>?
+    let pasosHoy: Int?
+    let energiaActivaHoy: Int?  // kcal
+
     init(fuente: any FuenteDeSalud, hoy: Date, calendario: Calendar) {
         self.hoy = hoy
         self.calendario = calendario
@@ -60,6 +68,33 @@ import HealthScores
         }
         self.semanaSuenoHoy = semanaSueno(noches: noches, dia: diaHoy, referenciaHoras: ref.horas, calendario: calendario)
         self.regularidadHoy = regularidad(noches: noches, dia: diaHoy, calendario: calendario)
+
+        // Esfuerzo: 90 días (c4-c0.md, tarea 5)
+        let esfs = esfuerzosDia(fuente, desde: desde90, hasta: manana, calendario: calendario)
+        self.esfuerzos90 = esfs
+        self.esfuerzoHoy = esfs.last { calendario.startOfDay(for: $0.dia) == diaHoy }
+
+        let nivelRec: NivelRecuperacion? = {
+            if case .lista(let p, _, _) = rec { return nivel(puntuacion: p) }
+            return nil
+        }()
+        self.rangoHoy = rangoEsfuerzo(esfuerzos: esfs, dia: diaHoy, nivelRecuperacion: nivelRec, calendario: calendario)
+        self.bandaHoy = bandaEsfuerzo(esfuerzos: esfs, dia: diaHoy, calendario: calendario)
+
+        // Pasos y energía activa de hoy
+        if let p = res.last(where: { calendario.startOfDay(for: $0.dia) == diaHoy })?.valores[.pasos] {
+            self.pasosHoy = Int(p.rounded())
+        } else {
+            self.pasosHoy = nil
+        }
+        let finDia = manana
+        let kcal = fuente.muestras(.energiaActiva, desde: diaHoy, hasta: finDia)
+            .compactMap { m -> Double? in
+                guard case .cantidad(let v, _) = m.contenido else { return nil }
+                return v
+            }
+            .reduce(0, +)
+        self.energiaActivaHoy = kcal > 0 ? Int(kcal.rounded()) : nil
     }
 
     private static func lecturasSinPuntuacion(res: [ResumenDiario], dia: Date, calendario: Calendar) -> [AporteRecuperacion] {
@@ -78,6 +113,15 @@ import HealthScores
         let diaHoy = calendario.startOfDay(for: hoy)
         // Usar la VFC como referencia
         return motivoSinDato(.sdnnSueno, dia: diaHoy, resumenes: resumenes, calendario: calendario)
+    }
+
+    /// Motivo por el que no hay datos de esfuerzo hoy (c4-c0.md, tarea 5).
+    var motivoSinDatoEsfuerzo: MotivoSinDato? {
+        guard esfuerzoHoy == nil else { return nil }
+        let diaHoy = calendario.startOfDay(for: hoy)
+        // Siempre hay motivo: el esfuerzo es del día (no de la noche) y no calibra.
+        let resumenHoy = resumenes.first { calendario.startOfDay(for: $0.dia) == diaHoy }
+        return (resumenHoy?.sinReloj ?? true) ? .sinReloj : .sinLecturas
     }
 
     /// Motivo por el que no hay datos de sueño hoy (c1.md, tarea 6).

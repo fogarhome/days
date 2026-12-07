@@ -26,6 +26,11 @@ public enum Icono {
     public static let saturacion = "drop.fill"
     public static let porQue = "questionmark.circle"
 
+    // Esfuerzo (c4-c0.md, tarea 5)
+    public static let entreno = "figure.run"
+    public static let pasosIcono = "figure.walk"
+    public static let energia = "flame.fill"
+
     // Contribuyentes de Sueño (c1.md, tarea 6)
     public static let profundo = "arrow.down.to.line"
     public static let rem = "brain.head.profile"
