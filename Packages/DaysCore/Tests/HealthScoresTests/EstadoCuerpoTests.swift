@@ -307,3 +307,13 @@ func avisoNormalComoMuchoUnoCadaCatorce(semilla: UInt64) {
     s[4] = aporteLista(.temperatura, valor: 36.9, lineaBase: 36.5, banda: 36.5...36.5) // +0,4 → sí
     #expect(avisoPosibleEnfermedad(senales: s))
 }
+
+@Test func minimoAbsolutoEnRespiracion() {
+    // Banda ±0,2 rpm: 1,5 medias anchuras serían 0,3, pero el mínimo es 1 rpm
+    var s = senalesNormales()
+    s[1] = aporteLista(.pulsoReposo, valor: 65, lineaBase: 55, banda: 52...58)
+    s[3] = aporteLista(.respiracion, valor: 15.8, lineaBase: 15, banda: 14.8...15.2) // +0,8 → no
+    #expect(!avisoPosibleEnfermedad(senales: s))
+    s[3] = aporteLista(.respiracion, valor: 16.2, lineaBase: 15, banda: 14.8...15.2) // +1,2 → sí
+    #expect(avisoPosibleEnfermedad(senales: s))
+}

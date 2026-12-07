@@ -46,7 +46,8 @@ public func estadoVigente(_ guardado: EstadoGuardado?, ahora: Date) -> EstadoCue
 /// Devuelve `true` si 2 o más señales de recuperación están claramente fuera
 /// de lo normal en la dirección que indica enfermedad (pulso arriba, VFC abajo,
 /// temperatura arriba, respiración arriba). Solo cuentan lecturas `.lista`
-/// a más de 1,5 medias anchuras de la línea base.
+/// a más de 1,5 medias anchuras de la línea base y, como mínimo, 3 lpm,
+/// un 10 % de VFC, 0,3 °C o 1 rpm.
 public func avisoPosibleEnfermedad(senales: [AporteRecuperacion]) -> Bool {
     var cuenta = 0
     for aporte in senales {
