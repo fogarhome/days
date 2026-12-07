@@ -36,38 +36,13 @@ public func pulsoReferencia(
     calendario: Calendar
 ) -> PulsoReferencia {
     let inicioDia = calendario.startOfDay(for: dia)
-
-    // Reposo: mediana de pulsoReposoSueno de los 60 días anteriores
     let hace60 = calendario.date(byAdding: .day, value: -60, to: inicioDia)!
-    let resumenes = resumenesDiarios(fuente, desde: hace60, hasta: inicioDia, calendario: calendario)
-    let valoresReposo = resumenes.compactMap { $0.valores[.pulsoReposoSueno] }
-
-    let reposo: Double
-    var provisional = false
-    if valoresReposo.count >= 7 {
-        reposo = medianaOrdenada(valoresReposo.sorted())
-    } else {
-        reposo = 60
-        provisional = true
-    }
-
-    // Máximo: el mayor pulsoMaximo de los entrenos de los 90 días anteriores
     let hace90 = calendario.date(byAdding: .day, value: -90, to: inicioDia)!
-    let entrenosMuestras = fuente.muestras(.entreno, desde: hace90, hasta: inicioDia)
-    let pulsosMaximos = entrenosMuestras.compactMap { m -> Double? in
-        guard case .entreno(_, _, let pulsoMaximo) = m.contenido else { return nil }
-        return pulsoMaximo
-    }
-
-    let maximo: Double
-    if pulsosMaximos.count >= 3, let max = pulsosMaximos.max() {
-        maximo = max
-    } else {
-        maximo = 190
-        provisional = true
-    }
-
-    return PulsoReferencia(reposo: reposo, maximo: maximo, provisional: provisional)
+    return pulsoReferencia(
+        dia: inicioDia,
+        resumenes: resumenesDiarios(fuente, desde: hace60, hasta: inicioDia, calendario: calendario),
+        entrenos: maximosEntreno(fuente, desde: hace90, hasta: inicioDia),
+        calendario: calendario)
 }
 
 /// Carga de Banister para un tramo: `minutos × reserva × 0,64 × e^(1,92 × reserva)`.
@@ -89,11 +64,20 @@ public func esfuerzoDia(
     fuente: any FuenteDeSalud,
     calendario: Calendar
 ) -> EsfuerzoDia? {
+    esfuerzoDia(dia: dia, fuente: fuente,
+                referencia: pulsoReferencia(fuente, dia: dia, calendario: calendario),
+                calendario: calendario)
+}
+
+func esfuerzoDia(
+    dia: Date,
+    fuente: any FuenteDeSalud,
+    referencia ref: PulsoReferencia,
+    calendario: Calendar
+) -> EsfuerzoDia? {
     let inicioDia = calendario.startOfDay(for: dia)
     guard let finDia = calendario.date(byAdding: .day, value: 1, to: inicioDia)
         .map({ calendario.startOfDay(for: $0) }) else { return nil }
-
-    let ref = pulsoReferencia(fuente, dia: dia, calendario: calendario)
 
     // Tramos de sueño de esta noche (que termina en este día)
     let tramosSueno = tramosSuenoDia(fuente: fuente, dia: inicioDia, finDia: finDia, calendario: calendario)
@@ -123,7 +107,7 @@ public func esfuerzoDia(
     var cargaActiva = 0.0
     var cargaPasiva = 0.0
     var cargaPorEntreno: [Int: Double] = [:]  // índice → carga
-    var minutosPorZona = [0, 0, 0, 0, 0]
+    var minutosPorZona = [0.0, 0.0, 0.0, 0.0, 0.0]  // se redondea al final: las muestras de 5 s valen 0,08 min
 
     for (i, muestra) in pulsosFuera.enumerated() {
         guard case .cantidad(let bpm, _) = muestra.contenido else { continue }
@@ -141,7 +125,7 @@ public func esfuerzoDia(
 
         // Zona
         let zona = zonaDeReserva(reserva)
-        if let zona { minutosPorZona[zona - 1] += Int(minutos.rounded()) }
+        if let zona { minutosPorZona[zona - 1] += minutos }
 
         let c = carga(minutos: minutos, reserva: reserva)
         cargaTotal += c
@@ -174,7 +158,7 @@ public func esfuerzoDia(
         activo: esfuerzo(carga: cargaActiva),
         pasivo: esfuerzo(carga: cargaPasiva),
         entrenos: entrenosResultado,
-        minutosPorZona: minutosPorZona,
+        minutosPorZona: minutosPorZona.map { Int($0.rounded()) },
         referencia: ref
     )
 }
@@ -189,9 +173,20 @@ public func esfuerzosDia(
     var resultado: [EsfuerzoDia] = []
     var dia = calendario.startOfDay(for: desde)
     let fin = calendario.startOfDay(for: hasta)
+    guard dia < fin else { return [] }
+
+    // Se lee todo una vez: antes cada día releía sus 60-90 días anteriores (O(n²)).
+    let hace90 = calendario.date(byAdding: .day, value: -91, to: dia)!
+    let fuenteMemo = FuenteEnMemoria(fuente, desde: hace90,
+                                     hasta: fin.addingTimeInterval(2 * 86_400))
+    let resumenes = resumenesDiarios(fuenteMemo,
+                                     desde: calendario.date(byAdding: .day, value: -60, to: dia)!,
+                                     hasta: fin, calendario: calendario)
+    let entrenos = maximosEntreno(fuenteMemo, desde: hace90, hasta: fin)
 
     while dia < fin {
-        if let e = esfuerzoDia(dia: dia, fuente: fuente, calendario: calendario) {
+        let ref = pulsoReferencia(dia: dia, resumenes: resumenes, entrenos: entrenos, calendario: calendario)
+        if let e = esfuerzoDia(dia: dia, fuente: fuenteMemo, referencia: ref, calendario: calendario) {
             resultado.append(e)
         }
         guard let siguiente = calendario.date(byAdding: .day, value: 1, to: dia) else { break }
@@ -202,6 +197,79 @@ public func esfuerzosDia(
 }
 
 // MARK: - Interno
+
+/// Pulso de referencia de `dia` a partir de resúmenes y entrenos ya leídos (filtra sus ventanas de 60 y 90 días).
+func pulsoReferencia(
+    dia: Date,
+    resumenes: [ResumenDiario],
+    entrenos: [(inicio: Date, maximo: Double)],
+    calendario: Calendar
+) -> PulsoReferencia {
+    let inicioDia = calendario.startOfDay(for: dia)
+    let hace60 = calendario.date(byAdding: .day, value: -60, to: inicioDia)!
+    let hace90 = calendario.date(byAdding: .day, value: -90, to: inicioDia)!
+
+    // Reposo: mediana de pulsoReposoSueno de los 60 días anteriores
+    let valoresReposo = resumenes
+        .filter { $0.dia >= hace60 && $0.dia < inicioDia }
+        .compactMap { $0.valores[.pulsoReposoSueno] }
+    let reposo: Double
+    var provisional = false
+    if valoresReposo.count >= 7 {
+        reposo = medianaOrdenada(valoresReposo.sorted())
+    } else {
+        reposo = 60
+        provisional = true
+    }
+
+    // Máximo: el mayor pulsoMaximo de los entrenos de los 90 días anteriores
+    let pulsosMaximos = entrenos.filter { $0.inicio >= hace90 && $0.inicio < inicioDia }.map(\.maximo)
+    let maximo: Double
+    if pulsosMaximos.count >= 3, let max = pulsosMaximos.max() {
+        maximo = max
+    } else {
+        maximo = 190
+        provisional = true
+    }
+    return PulsoReferencia(reposo: reposo, maximo: maximo, provisional: provisional)
+}
+
+private func maximosEntreno(_ fuente: any FuenteDeSalud, desde: Date, hasta: Date) -> [(inicio: Date, maximo: Double)] {
+    fuente.muestras(.entreno, desde: desde, hasta: hasta).compactMap { m in
+        guard case .entreno(_, _, let pulsoMaximo) = m.contenido else { return nil }
+        return (m.inicio, pulsoMaximo)
+    }
+}
+
+/// Copia en memoria de una fuente para `[desde, hasta)`. Lo que cae fuera se pide a la original.
+private struct FuenteEnMemoria: FuenteDeSalud {
+    let original: any FuenteDeSalud
+    let desde: Date
+    let hasta: Date
+    let porTipo: [TipoSalud: [MuestraSalud]]
+
+    init(_ original: any FuenteDeSalud, desde: Date, hasta: Date) {
+        self.original = original
+        self.desde = desde
+        self.hasta = hasta
+        var d: [TipoSalud: [MuestraSalud]] = [:]
+        for tipo in TipoSalud.allCases { d[tipo] = original.muestras(tipo, desde: desde, hasta: hasta) }
+        porTipo = d
+    }
+
+    func muestras(_ tipo: TipoSalud, desde: Date, hasta: Date) -> [MuestraSalud] {
+        guard desde >= self.desde, hasta <= self.hasta, let todas = porTipo[tipo] else {
+            return original.muestras(tipo, desde: desde, hasta: hasta)
+        }
+        // Ordenadas por inicio: búsqueda binaria del primer índice.
+        var lo = 0, hi = todas.count
+        while lo < hi { let mid = (lo + hi) / 2; if todas[mid].inicio < desde { lo = mid + 1 } else { hi = mid } }
+        var res: [MuestraSalud] = []
+        var i = lo
+        while i < todas.count, todas[i].inicio < hasta { res.append(todas[i]); i += 1 }
+        return res
+    }
+}
 
 /// Zona por reserva: 1 [0,30–0,50), 2 [0,50–0,60), 3 [0,60–0,70), 4 [0,70–0,80), 5 ≥ 0,80.
 /// nil si la reserva está por debajo de 0,30.
