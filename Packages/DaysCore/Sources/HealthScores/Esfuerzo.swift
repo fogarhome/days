@@ -242,7 +242,7 @@ private func maximosEntreno(_ fuente: any FuenteDeSalud, desde: Date, hasta: Dat
 }
 
 /// Copia en memoria de una fuente para `[desde, hasta)`. Lo que cae fuera se pide a la original.
-struct FuenteEnMemoria: FuenteDeSalud {
+private struct FuenteEnMemoria: FuenteDeSalud {
     let original: any FuenteDeSalud
     let desde: Date
     let hasta: Date
