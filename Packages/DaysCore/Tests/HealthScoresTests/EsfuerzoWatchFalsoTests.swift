@@ -187,3 +187,23 @@ func diasConEntrenoMasEsfuerzo(semilla: UInt64) {
     #expect(mediaConEntreno > mediaSinEntreno,
             "Semilla \(semilla): con entreno (\(Int(mediaConEntreno))) debería ser mayor que sin entreno (\(Int(mediaSinEntreno)))")
 }
+
+@Test("esfuerzosDia da lo mismo que esfuerzoDia día a día")
+func esfuerzosDiaIgualQueDiaADia() {
+    let cal = calendarioUTC()
+    let inicio = dia(cal, 2026, 1, 1)
+    let escenario = Escenario(inicio: inicio, tramos: [.normal(dias: 70), .entrenoFuerte(dias: 5), .enfermo(dias: 4)])
+    let watch = WatchFalso(perfil: .generico, escenario: escenario, semilla: 2, calendario: cal)
+    // Días 68 a 75: con historia previa y cruzando de normal a entreno fuerte y a enfermo
+    let desde = cal.date(byAdding: .day, value: 68, to: inicio)!
+    let hasta = cal.date(byAdding: .day, value: 76, to: inicio)!
+    let rango = esfuerzosDia(watch, desde: desde, hasta: hasta, calendario: cal)
+    var uno: [EsfuerzoDia] = []
+    var d = desde
+    while d < hasta {
+        if let e = esfuerzoDia(dia: d, fuente: watch, calendario: cal) { uno.append(e) }
+        d = cal.date(byAdding: .day, value: 1, to: d)!
+    }
+    #expect(rango == uno)
+    #expect(!rango.isEmpty)
+}
