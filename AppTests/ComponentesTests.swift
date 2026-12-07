@@ -306,6 +306,64 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
+    // MARK: - AnillosHoy (tarea 4, c4-c0)
+
+    private var anillosNormales: [AnilloHoy] {
+        [
+            AnilloHoy(nombre: "Recuperación", puntuacion: 74, encendidas: 22, palabra: "Bien"),
+            AnilloHoy(nombre: "Sueño", puntuacion: 68, encendidas: 20, palabra: "Justo"),
+            AnilloHoy(nombre: "Esfuerzo", puntuacion: 54, encendidas: 16, palabra: "Moderado"),
+        ]
+    }
+
+    func testAnillosHoy() {
+        capturaAncha(
+            AnillosHoy(anillos: anillosNormales, alTocar: { _ in }),
+            nombre: "anillos-hoy"
+        )
+    }
+
+    func testAnillosHoySinDato() {
+        let anillos = [
+            AnilloHoy(nombre: "Recuperación", puntuacion: 74, encendidas: 22, palabra: "Bien"),
+            AnilloHoy(nombre: "Sueño", puntuacion: 68, encendidas: 20, palabra: "Justo"),
+            AnilloHoy(nombre: "Esfuerzo", puntuacion: nil, encendidas: 0, palabra: ""),
+        ]
+        capturaAncha(
+            AnillosHoy(anillos: anillos, alTocar: { _ in }),
+            nombre: "anillos-hoy-sin-dato"
+        )
+    }
+
+    func testAnillosHoyAX5() {
+        capturaAncha(
+            AnillosHoy(anillos: anillosNormales, alTocar: { _ in }),
+            nombre: "anillos-hoy-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
+    // MARK: - BarrasZonas (tarea 4, c4-c0)
+
+    func testBarrasZonas() {
+        capturaAncha(
+            BarrasZonas(
+                minutos: [2, 15, 25, 10, 5],
+                resumenAccesible: "Zonas: 2, 15, 25, 10, 5 minutos"
+            ),
+            nombre: "barras-zonas"
+        )
+    }
+
+    // MARK: - PildoraEstado (tarea 4, c4-c0)
+
+    func testPildoraEstado() {
+        capturaAncha(
+            PildoraEstado(texto: "Activo", alTocar: {}),
+            nombre: "pildora-estado"
+        )
+    }
+
     // MARK: - Helpers
 
     private func anillo(
