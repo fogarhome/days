@@ -19,6 +19,7 @@ struct ResumenCuerpo: View {
                 seccionAnillo
                 seccionSenales
                 tarjetaSueno
+                enlaceEsfuerzo
             }
             .padding(.horizontal, Espacio.margen)
             .padding(.bottom, Espacio.grupo)
@@ -119,6 +120,32 @@ struct ResumenCuerpo: View {
                 estado: "sin dato"
             )
         }
+    }
+
+    // MARK: - Enlace provisional a Esfuerzo (c4-c0.md, tarea 5; la tarea 6 lo cambia al anillo)
+
+    private var enlaceEsfuerzo: some View {
+        NavigationLink {
+            DetalleEsfuerzo(modelo: modelo)
+        } label: {
+            if let esf = modelo.esfuerzoHoy {
+                let palabra = TextosCuerpo.palabraEsfuerzo(esf.esfuerzo)
+                AnilloMarcas(
+                    encendidas: marcasEncendidas(puntuacion: esf.esfuerzo, marcas: 30),
+                    tamano: .pequeno,
+                    contenido: .cifra(esf.esfuerzo, palabra: palabra, pie: nil),
+                    etiquetaAccesible: TextosCuerpo.etiquetaAccesibleEsfuerzo(esfuerzo: esf.esfuerzo)
+                )
+            } else {
+                AnilloMarcas(
+                    encendidas: 0,
+                    tamano: .pequeno,
+                    contenido: .mensaje("Esfuerzo\nsin dato"),
+                    etiquetaAccesible: "Esfuerzo, sin datos de hoy"
+                )
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Tarjeta de Sueño (c1.md, tarea 5)

@@ -118,6 +118,31 @@ final class CuerpoTests: XCTestCase {
         )
     }
 
+    // MARK: - Capturas de DetalleEsfuerzo (c4-c0.md, tarea 5)
+
+    func testEsfuerzoNormal() {
+        capturaEsfuerzo(.semanaNormal, nombre: "esfuerzo-normal")
+    }
+
+    func testEsfuerzoEntrenoFuerte() {
+        capturaEsfuerzo(.entrenoFuerte, nombre: "esfuerzo-entreno-fuerte")
+    }
+
+    func testEsfuerzoEnfermo() {
+        capturaEsfuerzo(.enfermo, nombre: "esfuerzo-enfermo")
+    }
+
+    func testEsfuerzoSinDato() {
+        capturaEsfuerzo(.relojOlvidado, nombre: "esfuerzo-sin-dato")
+    }
+
+    func testEsfuerzoAX5() {
+        capturaEsfuerzo(
+            .semanaNormal, nombre: "esfuerzo-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
     // MARK: - Arranque Tienda sin Cuerpo
 
     func testTiendaSigueSinCuerpo() {
@@ -216,6 +241,51 @@ final class CuerpoTests: XCTestCase {
             as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
             named: nombre,
             testName: "detalle"
+        )
+    }
+
+    // MARK: - Helpers de Esfuerzo (c4-c0.md, tarea 5)
+
+    private func capturaEsfuerzo(
+        _ escenario: EscenarioDePrueba,
+        nombre: String,
+        esquema: ColorScheme = .dark,
+        sizeCategory: ContentSizeCategory = .large
+    ) {
+        let cal = calendario
+        let h = hoy
+        let fuente = escenario.fuente(hoy: h, calendario: cal)
+        let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
+        let vista = NavigationStack {
+            DetalleEsfuerzo(modelo: modelo)
+        }
+        let host = UIHostingController(
+            rootView: vista
+                .preferredColorScheme(esquema)
+                .environment(\.sizeCategory, sizeCategory)
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        let alto: CGFloat
+        switch sizeCategory {
+        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
+            alto = 2000
+        default:
+            alto = 1300
+        }
+        let config = ViewImageConfig(
+            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
+            size: CGSize(width: 390, height: alto),
+            traits: UITraitCollection(traitsFrom: [
+                UITraitCollection(displayScale: 3),
+                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
+            ])
+        )
+        assertSnapshot(
+            of: host,
+            as: .image(on: config, perceptualPrecision: 0.98),
+            named: nombre,
+            testName: "esfuerzo"
         )
     }
 
