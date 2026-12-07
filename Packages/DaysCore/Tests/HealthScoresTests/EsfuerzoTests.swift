@@ -201,6 +201,18 @@ struct EsfuerzoDiaTests {
         }
     }
 
+    @Test("Muestras de 5 s suman minutos de zona")
+    func zonasConMuestrasDeCincoSegundos() {
+        let dia = fecha(cal, 2026, 3, 15)
+        // 30 min de pulso 140 (zona 3) con una muestra cada 5 s, como en un entreno
+        let inicio = fecha(cal, 2026, 3, 15, 10, 0)
+        let muestras = (0..<360).map { pulso(140, inicio: inicio.addingTimeInterval(Double($0) * 5)) }
+        let fuente = fuenteConReferenciaEstable(cal: cal, dia: dia, extra: muestras)
+        let resultado = esfuerzoDia(dia: dia, fuente: fuente, calendario: cal)!
+        // 359 × 5 s + la última (10 min como máximo) ≈ 40 min
+        #expect(resultado.minutosPorZona[2] >= 29)
+    }
+
     @Test("Referencia provisional con pocos datos")
     func referenciaProvisional() {
         let cal = calendarioUTC()

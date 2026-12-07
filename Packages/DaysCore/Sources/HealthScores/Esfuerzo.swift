@@ -107,7 +107,7 @@ func esfuerzoDia(
     var cargaActiva = 0.0
     var cargaPasiva = 0.0
     var cargaPorEntreno: [Int: Double] = [:]  // índice → carga
-    var minutosPorZona = [0, 0, 0, 0, 0]
+    var minutosPorZona = [0.0, 0.0, 0.0, 0.0, 0.0]  // se redondea al final: las muestras de 5 s valen 0,08 min
 
     for (i, muestra) in pulsosFuera.enumerated() {
         guard case .cantidad(let bpm, _) = muestra.contenido else { continue }
@@ -125,7 +125,7 @@ func esfuerzoDia(
 
         // Zona
         let zona = zonaDeReserva(reserva)
-        if let zona { minutosPorZona[zona - 1] += Int(minutos.rounded()) }
+        if let zona { minutosPorZona[zona - 1] += minutos }
 
         let c = carga(minutos: minutos, reserva: reserva)
         cargaTotal += c
@@ -158,7 +158,7 @@ func esfuerzoDia(
         activo: esfuerzo(carga: cargaActiva),
         pasivo: esfuerzo(carga: cargaPasiva),
         entrenos: entrenosResultado,
-        minutosPorZona: minutosPorZona,
+        minutosPorZona: minutosPorZona.map { Int($0.rounded()) },
         referencia: ref
     )
 }
