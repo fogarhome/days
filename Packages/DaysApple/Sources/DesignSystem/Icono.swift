@@ -25,4 +25,10 @@ public enum Icono {
     public static let temperatura = "thermometer.medium"
     public static let saturacion = "drop.fill"
     public static let porQue = "questionmark.circle"
+
+    // Contribuyentes de Sueño (c1.md, tarea 6)
+    public static let profundo = "arrow.down.to.line"
+    public static let rem = "brain.head.profile"
+    public static let eficiencia = "percent"
+    public static let continuidad = "moon.fill"
 }

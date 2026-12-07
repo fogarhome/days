@@ -13,9 +13,11 @@ import HealthScores
     let tendencia7: Direccion?
     let senales: [AporteRecuperacion]
 
-    // Sueño (c1.md, tarea 5)
+    // Sueño (c1.md, tareas 5-6)
     let nocheSuenoHoy: NocheSueno?
     let puntuacionSuenoHoy: PuntuacionSueno?
+    let semanaSuenoHoy: SemanaSueno?
+    let regularidadHoy: Regularidad?
 
     init(fuente: any FuenteDeSalud, hoy: Date, calendario: Calendar) {
         self.hoy = hoy
@@ -44,18 +46,20 @@ import HealthScores
         let excluidos = diasExcluidos(resumenes: res, calendario: calendario)
         self.tendencia7 = tendencia(puntuaciones, hasta: diaHoy, dias: 7, excluidos: excluidos, calendario: calendario)
 
-        // Noches de los últimos 90 días y puntuación de hoy (c1.md, tarea 5).
+        // Noches de los últimos 90 días, puntuación, semana y regularidad (c1.md, tareas 5-6).
         let desde90 = calendario.date(byAdding: .day, value: -89, to: diaHoy)!
         let manana = calendario.date(byAdding: .day, value: 1, to: diaHoy)!
         let noches = nochesSueno(fuente, desde: desde90, hasta: manana, calendario: calendario)
         let nocheHoy = noches.last { calendario.startOfDay(for: $0.dia) == diaHoy }
         self.nocheSuenoHoy = nocheHoy
+        let ref = referenciaSueno(noches: noches, dia: diaHoy, calendario: calendario)
         if let nocheHoy {
-            let ref = referenciaSueno(noches: noches, dia: diaHoy, calendario: calendario)
             self.puntuacionSuenoHoy = puntuacionSueno(nocheHoy, referenciaHoras: ref.horas, referenciaProvisional: ref.provisional)
         } else {
             self.puntuacionSuenoHoy = nil
         }
+        self.semanaSuenoHoy = semanaSueno(noches: noches, dia: diaHoy, referenciaHoras: ref.horas, calendario: calendario)
+        self.regularidadHoy = regularidad(noches: noches, dia: diaHoy, calendario: calendario)
     }
 
     private static func lecturasSinPuntuacion(res: [ResumenDiario], dia: Date, calendario: Calendar) -> [AporteRecuperacion] {
@@ -74,6 +78,13 @@ import HealthScores
         let diaHoy = calendario.startOfDay(for: hoy)
         // Usar la VFC como referencia
         return motivoSinDato(.sdnnSueno, dia: diaHoy, resumenes: resumenes, calendario: calendario)
+    }
+
+    /// Motivo por el que no hay datos de sueño hoy (c1.md, tarea 6).
+    var motivoSinDatoSueno: MotivoSinDato? {
+        guard nocheSuenoHoy == nil else { return nil }
+        let diaHoy = calendario.startOfDay(for: hoy)
+        return motivoSinDato(.duracionSueno, dia: diaHoy, resumenes: resumenes, calendario: calendario)
     }
 
     /// Noches con dato de la señal que más tenga (para la línea de confianza).
