@@ -94,7 +94,7 @@ private func avisoEnDia(
 // MARK: - Tests de estadoVigente
 
 @Test func sinEstadoGuardadoEsActivo() {
-    #expect(estadoVigente(nil, ahora: Date()) == .activo)
+    #expect(estadoVigente(nil, ahora: Date(timeIntervalSince1970: 1_773_532_800)) == .activo)
 }
 
 @Test func vencimientoHastaManana() {
@@ -193,7 +193,7 @@ private func senalesNormales() -> [AporteRecuperacion] {
 @Test func avisoConDosLecturasClaramenteFueraSalta() {
     // Pulso arriba + VFC abajo → 2 señales → salta
     var s = senalesNormales()
-    s[0] = aporteLista(.vfc, valor: 40, lineaBase: 50, banda: 47...53)      // 40 < 50 − 4,5 = 45,5
+    s[0] = aporteLista(.vfc, valor: 40, lineaBase: 50, banda: 47...53)      // 40 < 50 − max(4,5; 5) = 45
     s[1] = aporteLista(.pulsoReposo, valor: 65, lineaBase: 55, banda: 52...58) // 65 > 59,5
     #expect(avisoPosibleEnfermedad(senales: s))
 }
@@ -294,5 +294,16 @@ func avisoNormalComoMuchoUnoCadaCatorce(semilla: UInt64) {
     s[1] = aporteLista(.pulsoReposo, valor: 57, lineaBase: 55, banda: 54.5...55.5) // +2 < 3 → no cuenta
     #expect(!avisoPosibleEnfermedad(senales: s))
     s[1] = aporteLista(.pulsoReposo, valor: 58.5, lineaBase: 55, banda: 54.5...55.5) // +3,5 → cuenta
+    #expect(avisoPosibleEnfermedad(senales: s))
+}
+
+@Test func minimoAbsolutoEnVfcYTemperatura() {
+    // Bandas de ancho 0: solo manda el mínimo (10 % de la VFC, 0,3 °C)
+    var s = senalesNormales()
+    s[0] = aporteLista(.vfc, valor: 46, lineaBase: 50, banda: 50...50)              // −8 % → no
+    s[4] = aporteLista(.temperatura, valor: 36.7, lineaBase: 36.5, banda: 36.5...36.5) // +0,2 → no
+    #expect(!avisoPosibleEnfermedad(senales: s))
+    s[0] = aporteLista(.vfc, valor: 44, lineaBase: 50, banda: 50...50)              // −12 % → sí
+    s[4] = aporteLista(.temperatura, valor: 36.9, lineaBase: 36.5, banda: 36.5...36.5) // +0,4 → sí
     #expect(avisoPosibleEnfermedad(senales: s))
 }

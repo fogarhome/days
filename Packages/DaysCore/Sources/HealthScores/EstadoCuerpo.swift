@@ -54,7 +54,6 @@ public func avisoPosibleEnfermedad(senales: [AporteRecuperacion]) -> Bool {
             continue
         }
         let mediaAnchura = (banda.upperBound - banda.lowerBound) / 2
-        guard mediaAnchura > 0 else { continue }
         // La banda de una media nocturna puede ser estrechísima: cada señal pide además un mínimo absoluto.
         let minimo: Double
         switch aporte.senal {
