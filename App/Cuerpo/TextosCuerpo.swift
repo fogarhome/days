@@ -328,6 +328,68 @@ enum TextosCuerpo {
         "\(Int(bpm.rounded())) lpm"
     }
 
+    // MARK: - Frase de hoy (c4-c0.md, tarea 6)
+
+    /// Frase que encabeza el Resumen según la Recuperación, el Sueño y el estado.
+    /// Determinista: mismos datos → misma frase.
+    static func fraseHoy(nivel: NivelRecuperacion?, suenoCorto: Bool, estado: EstadoCuerpo) -> String {
+        switch estado {
+        case .enfermo:
+            return suenoCorto ? "Cuídate, descansa y duerme más si puedes" : "Cuídate y descansa"
+        case .lesionado:
+            return suenoCorto ? "Recupérate a tu ritmo; dormir más ayuda" : "Recupérate a tu ritmo"
+        case .descansando:
+            return suenoCorto ? "Día de descanso, pero has dormido poco" : "Día de descanso"
+        case .activo:
+            break
+        }
+        guard let nivel else {
+            return suenoCorto ? "Sin datos de Recuperación; has dormido poco" : "Sin datos de Recuperación todavía"
+        }
+        switch (nivel, suenoCorto) {
+        case (.muyBien, false): return "Tu cuerpo responde muy bien"
+        case (.muyBien, true):  return "Tu cuerpo responde muy bien, aunque has dormido poco"
+        case (.bien, false):    return "Día normal, todo en orden"
+        case (.bien, true):     return "Todo en orden, pero has dormido poco"
+        case (.justo, false):   return "Hoy conviene tomárselo con calma"
+        case (.justo, true):    return "Hoy conviene tomárselo con calma; has dormido poco"
+        case (.suave, false):   return "Tu cuerpo pide un poco de calma hoy"
+        case (.suave, true):    return "Tu cuerpo pide calma; has dormido poco"
+        }
+    }
+
+    // MARK: - Estado (c4-c0.md, tarea 6)
+
+    /// Texto de la píldora de estado: «Activo», «Enfermo hasta mañana», etc.
+    static func textoEstadoPildora(_ estado: EstadoCuerpo, hasta: Date?, ahora: Date, calendario: Calendar) -> String {
+        let nombre = nombreEstado(estado)
+        guard let hasta else { return nombre }
+        if ahora >= hasta { return nombreEstado(.activo) }
+        let dias = calendario.dateComponents([.day], from: calendario.startOfDay(for: ahora), to: hasta).day ?? 0
+        if dias <= 1 { return "\(nombre) hasta mañana" }
+        return "\(nombre) \(dias) días más"
+    }
+
+    /// Nombre legible del estado (primera mayúscula).
+    static func nombreEstado(_ estado: EstadoCuerpo) -> String {
+        switch estado {
+        case .activo:      "Activo"
+        case .enfermo:     "Enfermo"
+        case .lesionado:   "Lesionado"
+        case .descansando: "Descansando"
+        }
+    }
+
+    /// Nombre legible de la duración.
+    static func nombreDuracion(_ duracion: DuracionEstado) -> String {
+        switch duracion {
+        case .hastaManana: "Hasta mañana"
+        case .sieteDias:   "7 días"
+        case .catorceDias: "14 días"
+        case .indefinido:  "Hasta que lo cambie"
+        }
+    }
+
     // MARK: - Accesibilidad
 
     /// «Recuperación, 74 de 100, bien. En 7 días, sin cambio claro»

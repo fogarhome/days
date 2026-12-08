@@ -8,83 +8,205 @@ enum SeccionCuerpo: String, CaseIterable {
     case resumen, sueno
 }
 
-/// Pantalla Cuerpo › Resumen (k4-c2.md, tarea 7).
+/// Pantalla Cuerpo › Resumen (c4-c0.md, tarea 6).
+/// Frase de hoy, tres anillos, píldora de estado, aviso de enfermedad y tarjetas.
 struct ResumenCuerpo: View {
     let modelo: ModeloCuerpo
     @Binding var seccion: SeccionCuerpo
 
+    @AppStorage("estadoGuardadoJSON") private var estadoJSON: String = ""
+    @AppStorage("avisoDescartadoFecha") private var avisoDescartadoFecha: String = ""
+    @State private var mostrarHojaEstado = false
+    @State private var navegarRecuperacion = false
+    @State private var navegarEsfuerzo = false
+
+    private var estadoGuardado: EstadoGuardado? {
+        guard let data = estadoJSON.data(using: .utf8), !estadoJSON.isEmpty else { return nil }
+        return try? JSONDecoder().decode(EstadoGuardado.self, from: data)
+    }
+
+    private var estado: EstadoCuerpo {
+        estadoVigente(estadoGuardado, ahora: modelo.hoy)
+    }
+
+    private var nivelRecuperacion: NivelRecuperacion? {
+        if case .lista(let p, _, _) = modelo.recuperacionHoy { return nivel(puntuacion: p) }
+        return nil
+    }
+
+    private var suenoCorto: Bool {
+        guard let ps = modelo.puntuacionSuenoHoy else { return false }
+        return ps.puntuacion < 60
+    }
+
+    private var debeMostrarAviso: Bool {
+        guard estado == .activo, modelo.hayAvisoEnfermedad else { return false }
+        let hoyStr = fechaStr(modelo.calendario.startOfDay(for: modelo.hoy))
+        return avisoDescartadoFecha != hoyStr
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: Espacio.grupo) {
-                seccionAnillo
-                seccionSenales
+                seccionFrase
+                seccionAnillos
+                if debeMostrarAviso {
+                    seccionAviso
+                }
+                tarjetaSenales
                 tarjetaSueno
-                enlaceEsfuerzo
+                tarjetaEsfuerzo
             }
             .padding(.horizontal, Espacio.margen)
             .padding(.bottom, Espacio.grupo)
         }
         .background(Color(DaysColor.bg))
         .navigationTitle("Cuerpo")
-    }
-
-    // MARK: - Anillo
-
-    @ViewBuilder
-    private var seccionAnillo: some View {
-        switch modelo.recuperacionHoy {
-        case .lista(let puntuacion, let confianza, _):
-            let niv = nivel(puntuacion: puntuacion)
-            AnilloMarcas(
-                encendidas: marcasEncendidas(puntuacion: puntuacion),
-                contenido: .cifra(
-                    puntuacion,
-                    palabra: TextosCuerpo.palabraNivel(niv),
-                    pie: pieTendencia
-                ),
-                etiquetaAccesible: TextosCuerpo.etiquetaAccesibleAnillo(
-                    puntuacion: puntuacion, nivel: niv, tendencia7: modelo.tendencia7
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                PildoraEstado(
+                    texto: TextosCuerpo.textoEstadoPildora(
+                        estado, hasta: estadoGuardado?.hasta,
+                        ahora: modelo.hoy, calendario: modelo.calendario
+                    ),
+                    alTocar: { mostrarHojaEstado = true }
                 )
-            )
-            Text(TextosCuerpo.textoConfianza(confianza, noches: modelo.nochesConDato))
-                .font(.footnote)
-                .foregroundStyle(Color(DaysColor.tx2))
-
-        case .calibrando(let faltan):
-            AnilloMarcas(
-                encendidas: 0,
-                contenido: .mensaje("Conociendo tu normal\nFaltan \(faltan) noches"),
-                etiquetaAccesible: "Recuperación, conociendo tu normal, faltan \(faltan) noches"
-            )
-
-        case .sinDato:
-            AnilloMarcas(
-                encendidas: 0,
-                contenido: .mensaje("Sin datos de esta noche"),
-                etiquetaAccesible: "Recuperación, sin datos de esta noche"
-            )
-            if let motivo = modelo.motivoSinDatoHoy {
-                PorQueNoHayDatos(motivo: TextosCuerpo.textoMotivo(motivo))
             }
+        }
+        .sheet(isPresented: $mostrarHojaEstado) {
+            HojaEstado(
+                estadoActual: estado,
+                ahora: modelo.hoy,
+                calendario: modelo.calendario
+            ) { nuevoEstado in
+                guardarEstado(nuevoEstado)
+            }
+            .presentationDetents([.medium])
+        }
+        .navigationDestination(isPresented: $navegarRecuperacion) {
+            DetalleRecuperacion(modelo: modelo)
+        }
+        .navigationDestination(isPresented: $navegarEsfuerzo) {
+            DetalleEsfuerzo(modelo: modelo)
         }
     }
 
-    private var pieTendencia: String? {
-        guard let t = modelo.tendencia7 else { return nil }
-        return "7 d: \(TextosCuerpo.textoDireccion(t))"
+    // MARK: - Frase de hoy
+
+    private var seccionFrase: some View {
+        Text(TextosCuerpo.fraseHoy(nivel: nivelRecuperacion, suenoCorto: suenoCorto, estado: estado))
+            .font(.subheadline)
+            .foregroundStyle(Color(DaysColor.tx2))
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Señales
+    // MARK: - Tres anillos
 
-    @ViewBuilder
-    private var seccionSenales: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(modelo.senales.enumerated()), id: \.offset) { _, aporte in
-                NavigationLink(value: aporte.metrica) {
-                    filaDeAporte(aporte)
-                        .frame(minHeight: Espacio.toqueMinimo)
+    private var seccionAnillos: some View {
+        AnillosHoy(anillos: anillosDelModelo, alTocar: { indice in
+            switch indice {
+            case 0: navegarRecuperacion = true
+            case 1: seccion = .sueno
+            case 2: navegarEsfuerzo = true
+            default: break
+            }
+        })
+    }
+
+    private var anillosDelModelo: [AnilloHoy] {
+        let recup: AnilloHoy
+        switch modelo.recuperacionHoy {
+        case .lista(let p, _, _):
+            let niv = nivel(puntuacion: p)
+            recup = AnilloHoy(
+                nombre: "Recuperación",
+                puntuacion: p,
+                encendidas: marcasAnilloPequeno(puntuacion: p),
+                palabra: TextosCuerpo.palabraNivel(niv)
+            )
+        case .calibrando, .sinDato:
+            recup = AnilloHoy(nombre: "Recuperación", puntuacion: nil, encendidas: 0, palabra: "")
+        }
+
+        let sueno: AnilloHoy
+        if let ps = modelo.puntuacionSuenoHoy {
+            let niv = nivel(puntuacion: ps.puntuacion)
+            sueno = AnilloHoy(
+                nombre: "Sueño",
+                puntuacion: ps.puntuacion,
+                encendidas: marcasAnilloPequeno(puntuacion: ps.puntuacion),
+                palabra: TextosCuerpo.palabraNivel(niv)
+            )
+        } else {
+            sueno = AnilloHoy(nombre: "Sueño", puntuacion: nil, encendidas: 0, palabra: "")
+        }
+
+        let esfuerzo: AnilloHoy
+        if let esf = modelo.esfuerzoHoy {
+            esfuerzo = AnilloHoy(
+                nombre: "Esfuerzo",
+                puntuacion: esf.esfuerzo,
+                encendidas: marcasAnilloPequeno(puntuacion: esf.esfuerzo),
+                palabra: TextosCuerpo.palabraEsfuerzo(esf.esfuerzo)
+            )
+        } else {
+            esfuerzo = AnilloHoy(nombre: "Esfuerzo", puntuacion: nil, encendidas: 0, palabra: "")
+        }
+
+        return [recup, sueno, esfuerzo]
+    }
+
+    // MARK: - Aviso de enfermedad
+
+    private var seccionAviso: some View {
+        VStack(spacing: Espacio.elementoEnGrupo) {
+            Text("¿Te encuentras regular? Puedes marcar que estás enfermo")
+                .font(.subheadline)
+                .foregroundStyle(Color(DaysColor.tx))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: Espacio.grupo) {
+                Button("Marcar enfermo") {
+                    let guardado = EstadoGuardado(
+                        estado: .enfermo,
+                        duracion: .hastaManana,
+                        desde: modelo.hoy,
+                        calendario: modelo.calendario
+                    )
+                    guardarEstado(guardado)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderedProminent)
+                .tint(Color(DaysColor.cuerpo))
+
+                Button("Ahora no") {
+                    avisoDescartadoFecha = fechaStr(modelo.calendario.startOfDay(for: modelo.hoy))
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .padding(Espacio.margen)
+        .background(
+            RoundedRectangle(cornerRadius: Radio.panel)
+                .fill(Color(DaysColor.panel))
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Aviso de posible enfermedad")
+    }
+
+    // MARK: - Tarjeta de señales (Monitor de salud)
+
+    private var tarjetaSenales: some View {
+        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+            Text("Monitor de salud")
+                .font(.headline)
+                .foregroundStyle(Color(DaysColor.tx))
+            VStack(spacing: 0) {
+                ForEach(Array(modelo.senales.enumerated()), id: \.offset) { _, aporte in
+                    NavigationLink(value: aporte.metrica) {
+                        filaDeAporte(aporte)
+                            .frame(minHeight: Espacio.toqueMinimo)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         .navigationDestination(for: MetricaDiaria.self) { metrica in
@@ -122,65 +244,169 @@ struct ResumenCuerpo: View {
         }
     }
 
-    // MARK: - Enlace provisional a Esfuerzo (c4-c0.md, tarea 5; la tarea 6 lo cambia al anillo)
+    // MARK: - Tarjeta de Sueño
 
-    private var enlaceEsfuerzo: some View {
-        NavigationLink {
-            DetalleEsfuerzo(modelo: modelo)
-        } label: {
-            if let esf = modelo.esfuerzoHoy {
-                let palabra = TextosCuerpo.palabraEsfuerzo(esf.esfuerzo)
-                AnilloMarcas(
-                    encendidas: marcasEncendidas(puntuacion: esf.esfuerzo, marcas: 30),
-                    tamano: .pequeno,
-                    contenido: .cifra(esf.esfuerzo, palabra: palabra, pie: nil),
-                    etiquetaAccesible: TextosCuerpo.etiquetaAccesibleEsfuerzo(esfuerzo: esf.esfuerzo)
-                )
-            } else {
-                AnilloMarcas(
-                    encendidas: 0,
-                    tamano: .pequeno,
-                    contenido: .mensaje("Esfuerzo\nsin dato"),
-                    etiquetaAccesible: "Esfuerzo, sin datos de hoy"
-                )
+    private var tarjetaSueno: some View {
+        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+            Text("Sueño")
+                .font(.headline)
+                .foregroundStyle(Color(DaysColor.tx))
+            Button { seccion = .sueno } label: {
+                if let ps = modelo.puntuacionSuenoHoy, let noche = modelo.nocheSuenoHoy {
+                    let niv = nivel(puntuacion: ps.puntuacion)
+                    HStack(spacing: Espacio.grupo) {
+                        AnilloMarcas(
+                            encendidas: marcasAnilloPequeno(puntuacion: ps.puntuacion),
+                            tamano: .pequeno,
+                            contenido: .cifra(ps.puntuacion, palabra: TextosCuerpo.palabraNivel(niv), pie: nil),
+                            etiquetaAccesible: ""
+                        )
+                        .frame(width: 60, height: 60)
+                        Text(TextosCuerpo.horasDormido(noche.minutosDormido))
+                            .font(.subheadline)
+                            .foregroundStyle(Color(DaysColor.tx2))
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(TextosCuerpo.etiquetaAccesibleSueno(
+                        puntuacion: ps.puntuacion, nivel: niv, minutosDormido: noche.minutosDormido
+                    ))
+                    .accessibilityAddTraits(.isButton)
+                } else {
+                    Text("Sin datos de esta noche")
+                        .font(.subheadline)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
             }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 
-    // MARK: - Tarjeta de Sueño (c1.md, tarea 5)
+    // MARK: - Tarjeta de Esfuerzo
 
-    @ViewBuilder
-    private var tarjetaSueno: some View {
-        Button {
-            seccion = .sueno
-        } label: {
-            if let ps = modelo.puntuacionSuenoHoy, let noche = modelo.nocheSuenoHoy {
-                let niv = nivel(puntuacion: ps.puntuacion)
-                AnilloMarcas(
-                    encendidas: marcasEncendidas(puntuacion: ps.puntuacion, marcas: 30),
-                    tamano: .pequeno,
-                    contenido: .cifra(
-                        ps.puntuacion,
-                        palabra: TextosCuerpo.palabraNivel(niv),
-                        pie: TextosCuerpo.horasDormido(noche.minutosDormido)
-                    ),
-                    etiquetaAccesible: TextosCuerpo.etiquetaAccesibleSueno(
-                        puntuacion: ps.puntuacion,
-                        nivel: niv,
-                        minutosDormido: noche.minutosDormido
-                    )
-                )
-            } else {
-                AnilloMarcas(
-                    encendidas: 0,
-                    tamano: .pequeno,
-                    contenido: .mensaje("Sin datos\nde esta noche"),
-                    etiquetaAccesible: "Sueño, sin datos de esta noche"
-                )
+    private var tarjetaEsfuerzo: some View {
+        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+            Text("Esfuerzo")
+                .font(.headline)
+                .foregroundStyle(Color(DaysColor.tx))
+            Button { navegarEsfuerzo = true } label: {
+                if let esf = modelo.esfuerzoHoy {
+                    let palabra = TextosCuerpo.palabraEsfuerzo(esf.esfuerzo)
+                    HStack(spacing: Espacio.grupo) {
+                        AnilloMarcas(
+                            encendidas: marcasAnilloPequeno(puntuacion: esf.esfuerzo),
+                            tamano: .pequeno,
+                            contenido: .cifra(esf.esfuerzo, palabra: palabra, pie: nil),
+                            etiquetaAccesible: ""
+                        )
+                        .frame(width: 60, height: 60)
+                        Text(TextosCuerpo.activoPasivo(activo: esf.activo, pasivo: esf.pasivo))
+                            .font(.subheadline)
+                            .foregroundStyle(Color(DaysColor.tx2))
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(TextosCuerpo.etiquetaAccesibleEsfuerzo(esfuerzo: esf.esfuerzo))
+                    .accessibilityAddTraits(.isButton)
+                } else {
+                    Text("Sin datos de hoy")
+                        .font(.subheadline)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: - Privado
+
+    private func guardarEstado(_ guardado: EstadoGuardado) {
+        guard let data = try? JSONEncoder().encode(guardado) else { return }
+        estadoJSON = String(data: data, encoding: .utf8) ?? ""
+    }
+
+    private func fechaStr(_ date: Date) -> String {
+        let c = modelo.calendario.dateComponents([.year, .month, .day], from: date)
+        return "\(c.year!)-\(c.month!)-\(c.day!)"
+    }
+}
+
+// MARK: - Hoja de estado (c4-c0.md, tarea 6)
+
+/// Hoja para elegir el estado del cuerpo y su duración.
+private struct HojaEstado: View {
+    let estadoActual: EstadoCuerpo
+    let ahora: Date
+    let calendario: Calendar
+    let alGuardar: (EstadoGuardado) -> Void
+
+    @State private var estadoElegido: EstadoCuerpo = .activo
+    @State private var duracion: DuracionEstado = .hastaManana
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Estado") {
+                    ForEach(EstadoCuerpo.allCases, id: \.self) { e in
+                        Button {
+                            estadoElegido = e
+                        } label: {
+                            HStack {
+                                Text(TextosCuerpo.nombreEstado(e))
+                                    .foregroundStyle(Color(DaysColor.tx))
+                                Spacer()
+                                if e == estadoElegido {
+                                    Image(systemName: "checkmark")
+                                        .foregroundStyle(Color(DaysColor.cuerpo))
+                                }
+                            }
+                        }
+                        .frame(minHeight: Espacio.toqueMinimo)
+                    }
+                }
+                if estadoElegido != .activo {
+                    Section("Duración") {
+                        ForEach(DuracionEstado.allCases, id: \.self) { d in
+                            Button {
+                                duracion = d
+                            } label: {
+                                HStack {
+                                    Text(TextosCuerpo.nombreDuracion(d))
+                                        .foregroundStyle(Color(DaysColor.tx))
+                                    Spacer()
+                                    if d == duracion {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(Color(DaysColor.cuerpo))
+                                    }
+                                }
+                            }
+                            .frame(minHeight: Espacio.toqueMinimo)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Estado del cuerpo")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        let guardado = EstadoGuardado(
+                            estado: estadoElegido,
+                            duracion: estadoElegido == .activo ? .indefinido : duracion,
+                            desde: ahora,
+                            calendario: calendario
+                        )
+                        alGuardar(guardado)
+                        dismiss()
+                    }
+                }
             }
         }
-        .buttonStyle(.plain)
+        .onAppear {
+            estadoElegido = estadoActual
+        }
     }
 }
 
