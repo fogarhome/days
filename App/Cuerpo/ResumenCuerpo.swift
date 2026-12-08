@@ -54,8 +54,11 @@ struct ResumenCuerpo: View {
                     seccionAviso
                 }
                 tarjetaSenales
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 tarjetaSueno
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 tarjetaEsfuerzo
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, Espacio.margen)
             .padding(.bottom, Espacio.grupo)
@@ -165,7 +168,7 @@ struct ResumenCuerpo: View {
                 .foregroundStyle(Color(DaysColor.tx))
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: Espacio.grupo) {
-                Button("Marcar enfermo") {
+                Button {
                     let guardado = EstadoGuardado(
                         estado: .enfermo,
                         duracion: .hastaManana,
@@ -173,14 +176,19 @@ struct ResumenCuerpo: View {
                         calendario: modelo.calendario
                     )
                     guardarEstado(guardado)
+                } label: {
+                    Label("Marcar enfermo", systemImage: Icono.enfermo)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Color(DaysColor.cuerpo))
 
-                Button("Ahora no") {
+                Button {
                     avisoDescartadoFecha = fechaStr(modelo.calendario.startOfDay(for: modelo.hoy))
+                } label: {
+                    Label("Ahora no", systemImage: Icono.cerrar)
                 }
                 .buttonStyle(.bordered)
+                .tint(Color(DaysColor.tx))
             }
         }
         .padding(Espacio.margen)
@@ -261,7 +269,7 @@ struct ResumenCuerpo: View {
                             contenido: .cifra(ps.puntuacion, palabra: TextosCuerpo.palabraNivel(niv), pie: nil),
                             etiquetaAccesible: ""
                         )
-                        .frame(width: 60, height: 60)
+                        .frame(width: Espacio.anilloPequeno, height: Espacio.anilloPequeno)
                         Text(TextosCuerpo.horasDormido(noche.minutosDormido))
                             .font(.subheadline)
                             .foregroundStyle(Color(DaysColor.tx2))
@@ -298,7 +306,7 @@ struct ResumenCuerpo: View {
                             contenido: .cifra(esf.esfuerzo, palabra: palabra, pie: nil),
                             etiquetaAccesible: ""
                         )
-                        .frame(width: 60, height: 60)
+                        .frame(width: Espacio.anilloPequeno, height: Espacio.anilloPequeno)
                         Text(TextosCuerpo.activoPasivo(activo: esf.activo, pasivo: esf.pasivo))
                             .font(.subheadline)
                             .foregroundStyle(Color(DaysColor.tx2))
@@ -355,7 +363,7 @@ private struct HojaEstado: View {
                                     .foregroundStyle(Color(DaysColor.tx))
                                 Spacer()
                                 if e == estadoElegido {
-                                    Image(systemName: "checkmark")
+                                    Image(systemName: Icono.hecho)
                                         .foregroundStyle(Color(DaysColor.cuerpo))
                                 }
                             }
@@ -374,7 +382,7 @@ private struct HojaEstado: View {
                                         .foregroundStyle(Color(DaysColor.tx))
                                     Spacer()
                                     if d == duracion {
-                                        Image(systemName: "checkmark")
+                                        Image(systemName: Icono.hecho)
                                             .foregroundStyle(Color(DaysColor.cuerpo))
                                     }
                                 }
@@ -447,7 +455,7 @@ struct CuerpoTab: View {
                                 escenarioRaw = e.rawValue
                             } label: {
                                 if e == escenario {
-                                    Label(e.titulo, systemImage: "checkmark")
+                                    Label(e.titulo, systemImage: Icono.hecho)
                                 } else {
                                     Text(e.titulo)
                                 }

@@ -10,6 +10,7 @@ public enum Icono {
     public static let seguir = "play.fill"
     public static let pausa = "pause.fill"
     public static let hecho = "checkmark"
+    public static let enfermo = "bed.double"
     public static let aparcar = "archivebox"
     public static let dictado = "mic"
     public static let cerrar = "xmark"

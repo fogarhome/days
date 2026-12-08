@@ -56,7 +56,7 @@ public struct AnillosHoy: View {
                     contenido: contenidoAnillo(anillo),
                     etiquetaAccesible: ""
                 )
-                .frame(width: 80, height: 80)
+                .frame(width: Espacio.anilloPequeno, height: Espacio.anilloPequeno)
                 Text(anillo.nombre)
                     .font(.caption)
                     .foregroundStyle(Color(DaysColor.tx2))

@@ -367,7 +367,10 @@ enum TextosCuerpo {
         if ahora >= hasta { return nombreEstado(.activo) }
         let dias = calendario.dateComponents([.day], from: calendario.startOfDay(for: ahora), to: hasta).day ?? 0
         if dias <= 1 { return "\(nombre) hasta mañana" }
-        return "\(nombre) \(dias) días más"
+        // Fecha de fin, nunca una cuenta atrás (DESIGN.md §1.2).
+        let c = calendario.dateComponents([.day, .month], from: hasta)
+        let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+        return "\(nombre) hasta el \(c.day ?? 1) \(meses[(c.month ?? 1) - 1])"
     }
 
     /// Nombre legible del estado (primera mayúscula).

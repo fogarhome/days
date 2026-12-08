@@ -51,6 +51,14 @@ final class CuerpoTests: XCTestCase {
         capturaResumen(.relojOlvidado, nombre: "resumen-sin-dato")
     }
 
+    func testResumenCalibrando() {
+        capturaResumen(.primerosDias, nombre: "resumen-calibrando")
+    }
+
+    func testResumenNormalClaro() {
+        capturaResumen(.semanaNormal, nombre: "resumen-normal-claro", esquema: .light)
+    }
+
     func testResumenAX5() {
         capturaResumen(
             .semanaNormal, nombre: "resumen-ax5",
@@ -198,6 +206,11 @@ final class CuerpoTests: XCTestCase {
         // Vencido → Activo.
         let ayer = cal.date(byAdding: .day, value: -1, to: ahora)!
         XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.enfermo, hasta: ayer, ahora: ahora, calendario: cal), "Activo")
+        // Varios días → fecha de fin, sin cuenta atrás.
+        let enSiete = cal.date(byAdding: .day, value: 7, to: cal.startOfDay(for: ahora))!
+        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.lesionado, hasta: enSiete, ahora: ahora, calendario: cal), "Lesionado hasta el 22 mar")
+        // Sin fecha de fin → solo el nombre.
+        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.descansando, hasta: nil, ahora: ahora, calendario: cal), "Descansando")
     }
 
     // MARK: - Helpers
@@ -232,7 +245,7 @@ final class CuerpoTests: XCTestCase {
         switch sizeCategory {
         case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
              .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
-            alto = 2000
+            alto = 3600
         default:
             alto = 1200
         }
