@@ -81,11 +81,13 @@ trabajar() {
   con_limite "$LIMITE" agente_trabajo "$n" "$rama" "$wt" || r=$?
   if [ "$r" -eq 124 ]; then
     log "issue #$n: el agente pasó de $LIMITE s; lo corto"
-    # Lo hecho se guarda en una rama aparte: al reintentar la issue, el worktree se borra.
+    # Lo hecho se guarda en una rama local aparte (sin push: el repo es público), porque
+    # al reintentar la issue el worktree se borra y su rama vuelve a origin/main.
     if [ -n "$(git -C "$wt" status --porcelain)" ] || [ "$(git -C "$wt" rev-list --count origin/main..HEAD)" -gt 0 ]; then
+      local rescate="rescate/$n-$(date +%Y%m%d%H%M)"
       git -C "$wt" add -A && git -C "$wt" commit -qm "Trabajo a medias de la issue #$n (cortado por tiempo)" || true
-      git -C "$wt" push -q origin "HEAD:refs/heads/rescate/$n-$(date +%Y%m%d%H%M)" \
-        && log "issue #$n: trabajo a medias guardado en rescate/$n-*" || log "issue #$n: no pude guardar el trabajo a medias"
+      git -C "$wt" branch "$rescate" \
+        && log "issue #$n: trabajo a medias guardado en la rama local $rescate" || log "issue #$n: no pude guardar el trabajo a medias"
     fi
   elif [ "$r" -ne 0 ]; then
     log "issue #$n: el agente terminó con error"
