@@ -175,9 +175,11 @@ $tocadas" >/dev/null
 
 # Un corte de red con GitHub tumba el script (set -e) a mitad de tarea y launchd lo relanza.
 # Lo que quedó «en-curso» no lo trabaja nadie, y saltárselo rompe la cadena: se bloquea y se espera a Sito.
-for n in $(gh issue list -R "$REPO" --state open --label en-curso --json number --jq '.[].number' || true); do
+# Sin `|| true`: si GitHub falla aquí, el script sale y launchd lo relanza, en vez de saltarse la limpieza.
+a_medias="$(gh issue list -R "$REPO" --state open --label agente --label en-curso --json number --jq '.[].number')"
+for n in $a_medias; do
   log "issue #$n: el bucle se reinició a mitad de la tarea; la marco como bloqueada"
-  gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null || true
+  gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null
   gh issue comment "$n" -R "$REPO" --body "El bucle se reinició a mitad de esta tarea. Hace falta revisarla a mano." >/dev/null || true
 done
 
