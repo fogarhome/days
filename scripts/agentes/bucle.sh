@@ -8,12 +8,14 @@
 #   DAYS_DIR       clon local (por defecto ~/proyectos/days)
 #   DAYS_ESPERA    segundos entre vueltas sin trabajo (por defecto 600)
 #   DAYS_UNA_VEZ   si vale 1, hace una sola vuelta y sale
+#   DAYS_LIMITE    segundos máximos del agente que trabaja (por defecto 14400, 4 h)
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" # claude se instala ahí y tmux/systemd no lo cargan
 
 REPO="${DAYS_REPO:-fogarhome/days}"
 DIR="${DAYS_DIR:-$HOME/proyectos/days}"
 ESPERA="${DAYS_ESPERA:-600}"
+LIMITE="${DAYS_LIMITE:-14400}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 LOG="$DIR/../days-bucle.log"
 
@@ -24,6 +26,29 @@ PROTEGIDAS='^(Packages/DaysCore/Sources/AppCore/|\.github/|project\.yml|DESIGN\.
 
 # El trabajador no puede mezclar ni empujar a main: solo a su rama (se añade en trabajar()).
 HERRAMIENTAS='Read Edit Write Glob Grep Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git diff:*) Bash(git log:*) Bash(git mv:*) Bash(git rm:*) Bash(gh issue view:*) Bash(gh issue comment:*) Bash(gh pr create:*) Bash(gh pr view:*) Bash(./scripts/agentes/test-linux.sh:*) Bash(./scripts/agentes/test-app.sh:*) Bash(ls:*) Bash(mkdir:*)'
+
+# Corta un comando que pasa de $1 segundos; macOS no trae `timeout`. Devuelve 124 si lo corta.
+# El 2026-12-07 un agente se quedó colgado 26 h sin error y paró la cola entera.
+con_limite() {
+  local limite="$1" pid vigia r=0
+  shift
+  "$@" &
+  pid=$!
+  ( sleep "$limite"; pkill -TERM -P "$pid" 2>/dev/null; kill -TERM "$pid" 2>/dev/null ) &
+  vigia=$!
+  wait "$pid" || r=$?
+  pkill -P "$vigia" 2>/dev/null || true
+  kill "$vigia" 2>/dev/null || true
+  wait "$vigia" 2>/dev/null || true
+  if [ "$r" -eq 143 ]; then return 124; fi
+  return "$r"
+}
+
+agente_trabajo() {
+  local n="$1" rama="$2" wt="$3"
+  cd "$wt" && claude -p "$(sed "s/{{ISSUE}}/$n/g; s#{{REPO}}#$REPO#g; s#{{RAMA}}#$rama#g" "$AQUI/prompt-trabajo.md")" \
+      --allowedTools "$HERRAMIENTAS Bash(git push -u origin $rama) Bash($(pwd)/scripts/agentes/test-app.sh) Bash($(pwd)/scripts/agentes/test-linux.sh)" --permission-mode acceptEdits >>"$LOG" 2>&1
+}
 
 preparar_clon() {
   [ -d "$DIR/.git" ] || gh repo clone "$REPO" "$DIR"
@@ -52,8 +77,19 @@ trabajar() {
   git -C "$DIR" worktree add -B "$rama" "$wt" origin/main >/dev/null
 
   # 1. El agente que trabaja: implementa, prueba en Linux, empuja y abre el PR.
-  (cd "$wt" && claude -p "$(sed "s/{{ISSUE}}/$n/g; s#{{REPO}}#$REPO#g; s#{{RAMA}}#$rama#g" "$AQUI/prompt-trabajo.md")" \
-      --allowedTools "$HERRAMIENTAS Bash(git push -u origin $rama) Bash($(pwd)/scripts/agentes/test-app.sh) Bash($(pwd)/scripts/agentes/test-linux.sh)" --permission-mode acceptEdits >>"$LOG" 2>&1) || log "issue #$n: el agente terminó con error"
+  local r=0
+  con_limite "$LIMITE" agente_trabajo "$n" "$rama" "$wt" || r=$?
+  if [ "$r" -eq 124 ]; then
+    log "issue #$n: el agente pasó de $LIMITE s; lo corto"
+    # Lo hecho se guarda en una rama aparte: al reintentar la issue, el worktree se borra.
+    if [ -n "$(git -C "$wt" status --porcelain)" ] || [ "$(git -C "$wt" rev-list --count origin/main..HEAD)" -gt 0 ]; then
+      git -C "$wt" add -A && git -C "$wt" commit -qm "Trabajo a medias de la issue #$n (cortado por tiempo)" || true
+      git -C "$wt" push -q origin "HEAD:refs/heads/rescate/$n-$(date +%Y%m%d%H%M)" \
+        && log "issue #$n: trabajo a medias guardado en rescate/$n-*" || log "issue #$n: no pude guardar el trabajo a medias"
+    fi
+  elif [ "$r" -ne 0 ]; then
+    log "issue #$n: el agente terminó con error"
+  fi
 
   local pr
   pr="$(gh pr list -R "$REPO" --head "$rama" --json number --jq '.[0].number // empty')"
