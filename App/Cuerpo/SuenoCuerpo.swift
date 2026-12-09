@@ -7,6 +7,7 @@ import SwiftUI
 /// Pantalla Cuerpo › Sueño (c1.md, tarea 6).
 struct SuenoCuerpo: View {
     let modelo: ModeloCuerpo
+    @AppStorage("estadoGuardadoJSON") private var estadoJSON: String = ""
 
     var body: some View {
         ScrollView {
@@ -18,6 +19,7 @@ struct SuenoCuerpo: View {
                     if let semana = modelo.semanaSuenoHoy {
                         seccionSemana(semana)
                     }
+                    seccionSuenoNecesario
                     if let reg = modelo.regularidadHoy {
                         // shortcut: usa la hora de esta noche; con horarios regulares es parecida a la mediana
                         seccionHorarios(reg, acostarse: noche.acostarse)
@@ -133,6 +135,25 @@ struct SuenoCuerpo: View {
                 .foregroundStyle(Color(DaysColor.tx2))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Sueño necesario (c4-c0.md, tarea 7)
+
+    private var seccionSuenoNecesario: some View {
+        let enfermo: Bool = {
+            guard let data = estadoJSON.data(using: .utf8), !estadoJSON.isEmpty,
+                  let guardado = try? JSONDecoder().decode(EstadoGuardado.self, from: data) else { return false }
+            return estadoVigente(guardado, ahora: modelo.hoy) == .enfermo
+        }()
+        let horas = suenoNecesario(
+            referenciaHoras: modelo.referenciaHorasSueno,
+            esfuerzoHoy: modelo.esfuerzoHoy?.esfuerzo,
+            enfermo: enfermo
+        )
+        return Text(TextosCuerpo.textoSuenoNecesario(horas))
+            .font(.subheadline)
+            .foregroundStyle(Color(DaysColor.tx2))
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Sin dato
