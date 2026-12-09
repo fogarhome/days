@@ -9,6 +9,7 @@
 #   DAYS_ESPERA    segundos entre vueltas sin trabajo (por defecto 600)
 #   DAYS_UNA_VEZ   si vale 1, hace una sola vuelta y sale
 #   DAYS_LIMITE    segundos máximos del agente que trabaja (por defecto 14400, 4 h)
+#   DAYS_LIMITE_REVISOR  segundos máximos del revisor (por defecto 3600, 1 h)
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" # claude se instala ahí y tmux/systemd no lo cargan
 
@@ -16,6 +17,7 @@ REPO="${DAYS_REPO:-fogarhome/days}"
 DIR="${DAYS_DIR:-$HOME/proyectos/days}"
 ESPERA="${DAYS_ESPERA:-600}"
 LIMITE="${DAYS_LIMITE:-14400}"
+LIMITE_REVISOR="${DAYS_LIMITE_REVISOR:-3600}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 LOG="$DIR/../days-bucle.log"
 
@@ -34,7 +36,8 @@ con_limite() {
   shift
   "$@" &
   pid=$!
-  ( sleep "$limite"; pkill -TERM -P "$pid" 2>/dev/null; kill -TERM "$pid" 2>/dev/null ) &
+  # Primero se apuntan los hijos y se corta al padre, para que no siga con la línea siguiente.
+  ( sleep "$limite"; hijos="$(pgrep -P "$pid")"; kill -TERM "$pid" 2>/dev/null; [ -z "$hijos" ] || kill -TERM $hijos 2>/dev/null ) &
   vigia=$!
   wait "$pid" || r=$?
   pkill -P "$vigia" 2>/dev/null || true
@@ -48,6 +51,12 @@ agente_trabajo() {
   local n="$1" rama="$2" wt="$3"
   cd "$wt" && claude -p "$(sed "s/{{ISSUE}}/$n/g; s#{{REPO}}#$REPO#g; s#{{RAMA}}#$rama#g" "$AQUI/prompt-trabajo.md")" \
       --allowedTools "$HERRAMIENTAS Bash(git push -u origin $rama) Bash($(pwd)/scripts/agentes/test-app.sh) Bash($(pwd)/scripts/agentes/test-linux.sh)" --permission-mode acceptEdits >>"$LOG" 2>&1
+}
+
+agente_revisor() {
+  local pr="$1" wt="$2"
+  cd "$wt" && claude -p "$(sed "s/{{PR}}/$pr/g; s#{{REPO}}#$REPO#g" "$AQUI/prompt-revisor.md")" \
+      --allowedTools 'Read Glob Grep Bash(gh pr view:*) Bash(gh pr diff:*) Bash(gh pr comment:*) Bash(gh issue view:*) Bash(git show:*) Bash(git fetch:*)' </dev/null
 }
 
 preparar_clon() {
@@ -140,9 +149,8 @@ revisar_y_mezclar() {
   # 2. Otro agente, sin el contexto del primero, revisa el diff contra las specs.
   log "PR #$pr: CI en verde; pido revisión"
   local veredicto
-  veredicto="$(cd "$wt" && claude -p "$(sed "s/{{PR}}/$pr/g; s#{{REPO}}#$REPO#g" "$AQUI/prompt-revisor.md")" \
-      --allowedTools 'Read Glob Grep Bash(gh pr view:*) Bash(gh pr diff:*) Bash(gh pr comment:*) Bash(gh issue view:*) Bash(git show:*) Bash(git fetch:*)' \
-      2>>"$LOG" | tail -n 1)" || veredicto="" # si el revisor falla, el PR queda para Sito; antes tumbaba el bucle
+  # Con límite: el 2026-12-09 un revisor tardó 6 h y volvió vacío.
+  veredicto="$(con_limite "$LIMITE_REVISOR" agente_revisor "$pr" "$wt" 2>>"$LOG" | tail -n 1)" || veredicto="" # si el revisor falla, el PR queda para Sito; antes tumbaba el bucle
   # Llaves: con locale UTF-8, el bash 3.2 de macOS lee «» como parte del nombre y set -u tumba el bucle.
   log "PR #$pr: veredicto «${veredicto}»"
 
@@ -164,6 +172,16 @@ $tocadas" >/dev/null
   fi
   gh issue edit "$n" -R "$REPO" --remove-label en-curso >/dev/null || true
 }
+
+# Un corte de red con GitHub tumba el script (set -e) a mitad de tarea y launchd lo relanza.
+# Lo que quedó «en-curso» no lo trabaja nadie, y saltárselo rompe la cadena: se bloquea y se espera a Sito.
+# Sin `|| true`: si GitHub falla aquí, el script sale y launchd lo relanza, en vez de saltarse la limpieza.
+a_medias="$(gh issue list -R "$REPO" --state open --label agente --label en-curso --json number --jq '.[].number')"
+for n in $a_medias; do
+  log "issue #$n: el bucle se reinició a mitad de la tarea; la marco como bloqueada"
+  gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null
+  gh issue comment "$n" -R "$REPO" --body "El bucle se reinició a mitad de esta tarea. Hace falta revisarla a mano." >/dev/null || true
+done
 
 while true; do
   preparar_clon
