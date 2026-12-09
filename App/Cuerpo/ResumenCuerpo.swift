@@ -187,7 +187,7 @@ struct ResumenCuerpo: View {
                 } label: {
                     Label("Ahora no", systemImage: Icono.cerrar)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderless)
                 .tint(Color(DaysColor.tx))
             }
         }
