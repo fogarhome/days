@@ -7,7 +7,7 @@ import WatchFalso
 import XCTest
 @testable import Days
 
-/// Capturas de Cuerpo › Resumen y Sueño (k4-c2.md, tarea 7; c1.md, tareas 5-6).
+/// Capturas de Cuerpo: Resumen, DetalleRecuperación, Sueño y DetalleEsfuerzo.
 /// Configuración: .iPhone13Pro, perceptualPrecision 0.98, fecha 2026-03-15, semilla 1, Europe/Madrid.
 @MainActor
 final class CuerpoTests: XCTestCase {
@@ -25,46 +25,54 @@ final class CuerpoTests: XCTestCase {
         calendario.date(from: DateComponents(year: 2026, month: 3, day: 15))!
     }
 
-    // MARK: - Capturas del Resumen
+    override func setUp() {
+        super.setUp()
+        // Limpiar @AppStorage para que cada test parta de estado por defecto (activo).
+        UserDefaults.standard.removeObject(forKey: "estadoGuardadoJSON")
+        UserDefaults.standard.removeObject(forKey: "avisoDescartadoFecha")
+    }
+
+    // MARK: - Capturas del Resumen (c4-c0.md, tarea 6)
 
     func testResumenNormal() {
         capturaResumen(.semanaNormal, nombre: "resumen-normal")
     }
 
-    func testResumenEnfermo() {
-        capturaResumen(.enfermo, nombre: "resumen-enfermo")
+    func testResumenEnfermoAviso() {
+        capturaResumen(.enfermo, nombre: "resumen-enfermo-aviso")
+    }
+
+    func testResumenEstadoLesionado() {
+        fijarEstado(.lesionado, duracion: .sieteDias)
+        capturaResumen(.semanaNormal, nombre: "resumen-estado-lesionado")
+    }
+
+    func testResumenSinDato() {
+        capturaResumen(.relojOlvidado, nombre: "resumen-sin-dato")
     }
 
     func testResumenCalibrando() {
         capturaResumen(.primerosDias, nombre: "resumen-calibrando")
     }
 
-    func testResumenSinReloj() {
-        capturaResumen(.relojOlvidado, nombre: "resumen-sin-reloj")
-    }
-
     func testResumenNormalClaro() {
         capturaResumen(.semanaNormal, nombre: "resumen-normal-claro", esquema: .light)
     }
 
-    func testResumenNormalAX5() {
+    func testResumenAX5() {
         capturaResumen(
-            .semanaNormal, nombre: "resumen-normal-ax5",
+            .semanaNormal, nombre: "resumen-ax5",
             sizeCategory: .accessibilityExtraExtraExtraLarge
         )
     }
 
-    // MARK: - Capturas de Resumen con tarjeta de Sueño (c1.md, tarea 5)
+    // MARK: - Capturas de DetalleRecuperacion (c4-c0.md, tarea 6)
 
-    func testCuerpoResumenConSueno() {
-        capturaResumenAlto(.semanaNormal, nombre: "cuerpo-resumen-con-sueno")
+    func testDetalleRecuperacion() {
+        capturaDetalleRecuperacion(.semanaNormal, nombre: "detalle-recuperacion")
     }
 
-    func testCuerpoResumenSuenoSinDato() {
-        capturaResumenAlto(.relojOlvidado, nombre: "cuerpo-resumen-sueno-sin-dato")
-    }
-
-    // MARK: - Capturas del Detalle (tarea 8)
+    // MARK: - Capturas del Detalle de métrica (tarea 8)
 
     func testDetallePulsoNormal() {
         capturaDetalle(.semanaNormal, metrica: .pulsoReposoSueno, nombre: "detalle-pulso-normal")
@@ -152,7 +160,67 @@ final class CuerpoTests: XCTestCase {
         XCTAssertNotNil(vc.view)
     }
 
+    // MARK: - Textos de Esfuerzo
+
+    func testPalabraEsfuerzoEnLosBordes() {
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(29), "suave")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(30), "moderado")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(54), "moderado")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(55), "alto")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(74), "alto")
+        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(75), "muy alto")
+    }
+
+    func testDuracionEntreno() {
+        let t0 = Date(timeIntervalSince1970: 1_773_532_800)
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(59 * 60)), "59 min")
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(60 * 60)), "1 h 00")
+        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(75 * 60)), "1 h 15")
+    }
+
+    func testMotivoEsfuerzoSinDatoEsSiempreDelDia() {
+        XCTAssertEqual(TextosCuerpo.textoMotivoDia(.sinReloj), "Hoy no llevabas el reloj")
+        XCTAssertEqual(TextosCuerpo.textoMotivoDia(.calibrando(faltan: 3)), "Hoy no hay pulso fuera del sueño")
+    }
+
+    // MARK: - Textos de estado (c4-c0.md, tarea 6)
+
+    func testFraseHoyDeterminista() {
+        // Dos llamadas idénticas dan la misma frase.
+        let a = TextosCuerpo.fraseHoy(nivel: .bien, suenoCorto: false, estado: .activo)
+        let b = TextosCuerpo.fraseHoy(nivel: .bien, suenoCorto: false, estado: .activo)
+        XCTAssertEqual(a, b)
+        // Estados no activos dominan sobre el nivel.
+        XCTAssertEqual(TextosCuerpo.fraseHoy(nivel: .muyBien, suenoCorto: false, estado: .enfermo), "Cuídate y descansa")
+        // Sin nivel + sueño corto.
+        XCTAssert(TextosCuerpo.fraseHoy(nivel: nil, suenoCorto: true, estado: .activo).contains("dormido poco"))
+    }
+
+    func testTextoEstadoPildora() {
+        let cal = calendario
+        let ahora = hoy
+        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.activo, hasta: nil, ahora: ahora, calendario: cal), "Activo")
+        // Enfermo hasta mañana.
+        let manana = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: ahora))!
+        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.enfermo, hasta: manana, ahora: ahora, calendario: cal), "Enfermo hasta mañana")
+        // Vencido → Activo.
+        let ayer = cal.date(byAdding: .day, value: -1, to: ahora)!
+        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.enfermo, hasta: ayer, ahora: ahora, calendario: cal), "Activo")
+        // Varios días → fecha de fin, sin cuenta atrás.
+        let enSiete = cal.date(byAdding: .day, value: 7, to: cal.startOfDay(for: ahora))!
+        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.lesionado, hasta: enSiete, ahora: ahora, calendario: cal), "Lesionado hasta el 22 mar")
+        // Sin fecha de fin → solo el nombre.
+        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.descansando, hasta: nil, ahora: ahora, calendario: cal), "Descansando")
+    }
+
     // MARK: - Helpers
+
+    private func fijarEstado(_ estado: HealthScores.EstadoCuerpo, duracion: HealthScores.DuracionEstado) {
+        let guardado = EstadoGuardado(estado: estado, duracion: duracion, desde: hoy, calendario: calendario)
+        if let data = try? JSONEncoder().encode(guardado) {
+            UserDefaults.standard.set(String(data: data, encoding: .utf8), forKey: "estadoGuardadoJSON")
+        }
+    }
 
     private func capturaResumen(
         _ escenario: EscenarioDePrueba,
@@ -173,16 +241,31 @@ final class CuerpoTests: XCTestCase {
                 .environment(\.sizeCategory, sizeCategory)
         )
         host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        let alto: CGFloat
+        switch sizeCategory {
+        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
+            alto = 3600
+        default:
+            alto = 1200
+        }
+        let config = ViewImageConfig(
+            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
+            size: CGSize(width: 390, height: alto),
+            traits: UITraitCollection(traitsFrom: [
+                UITraitCollection(displayScale: 3),
+                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
+            ])
+        )
         assertSnapshot(
             of: host,
-            as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
+            as: .image(on: config, perceptualPrecision: 0.98),
             named: nombre,
             testName: "cuerpo"
         )
     }
 
-    /// Viewport más alto para que se vea la tarjeta de Sueño al final del resumen.
-    private func capturaResumenAlto(
+    private func capturaDetalleRecuperacion(
         _ escenario: EscenarioDePrueba,
         nombre: String,
         esquema: ColorScheme = .dark,
@@ -193,7 +276,7 @@ final class CuerpoTests: XCTestCase {
         let fuente = escenario.fuente(hoy: h, calendario: cal)
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
-            ResumenCuerpo(modelo: modelo, seccion: .constant(.resumen))
+            DetalleRecuperacion(modelo: modelo)
         }
         let host = UIHostingController(
             rootView: vista
@@ -201,17 +284,9 @@ final class CuerpoTests: XCTestCase {
                 .environment(\.sizeCategory, sizeCategory)
         )
         host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
-        let config = ViewImageConfig(
-            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
-            size: CGSize(width: 390, height: 1100),
-            traits: UITraitCollection(traitsFrom: [
-                UITraitCollection(displayScale: 3),
-                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
-            ])
-        )
         assertSnapshot(
             of: host,
-            as: .image(on: config, perceptualPrecision: 0.98),
+            as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
             named: nombre,
             testName: "cuerpo"
         )
@@ -348,29 +423,6 @@ final class CuerpoTests: XCTestCase {
             testName: "sueno"
         )
     }
-    // MARK: - Textos de Esfuerzo
-
-    func testPalabraEsfuerzoEnLosBordes() {
-        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(29), "suave")
-        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(30), "moderado")
-        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(54), "moderado")
-        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(55), "alto")
-        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(74), "alto")
-        XCTAssertEqual(TextosCuerpo.palabraEsfuerzo(75), "muy alto")
-    }
-
-    func testDuracionEntreno() {
-        let t0 = Date(timeIntervalSince1970: 1_773_532_800)
-        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(59 * 60)), "59 min")
-        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(60 * 60)), "1 h 00")
-        XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(75 * 60)), "1 h 15")
-    }
-
-    func testMotivoEsfuerzoSinDatoEsSiempreDelDia() {
-        XCTAssertEqual(TextosCuerpo.textoMotivoDia(.sinReloj), "Hoy no llevabas el reloj")
-        XCTAssertEqual(TextosCuerpo.textoMotivoDia(.calibrando(faltan: 3)), "Hoy no hay pulso fuera del sueño")
-    }
-
 }
 
 // MARK: - Fuente sin fases para capturas (c1.md, tarea 6)
@@ -430,4 +482,3 @@ private struct FuenteConEntrenoHoy: FuenteDeSalud {
         return (resto + copiadas).sorted { $0.inicio < $1.inicio }
     }
 }
-

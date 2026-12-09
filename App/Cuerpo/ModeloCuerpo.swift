@@ -27,6 +27,9 @@ import HealthScores
     let pasosHoy: Int?
     let energiaActivaHoy: Int?  // kcal
 
+    // Resumen (c4-c0.md, tarea 6)
+    let hayAvisoEnfermedad: Bool
+
     init(fuente: any FuenteDeSalud, hoy: Date, calendario: Calendar) {
         self.hoy = hoy
         self.calendario = calendario
@@ -41,12 +44,15 @@ import HealthScores
         self.recuperacionHoy = rec
 
         // Las seis señales, también en calibración y sin dato.
+        let senalesHoy: [AporteRecuperacion]
         switch rec {
         case .lista(_, _, let aportes):
-            self.senales = aportes
+            senalesHoy = aportes
         case .calibrando, .sinDato:
-            self.senales = ModeloCuerpo.lecturasSinPuntuacion(res: res, dia: diaHoy, calendario: calendario)
+            senalesHoy = ModeloCuerpo.lecturasSinPuntuacion(res: res, dia: diaHoy, calendario: calendario)
         }
+        self.senales = senalesHoy
+        self.hayAvisoEnfermedad = avisoPosibleEnfermedad(senales: senalesHoy)
 
         // Tendencia de 7 días del anillo: de la propia puntuación.
         let desde67 = calendario.date(byAdding: .day, value: -66, to: diaHoy)!

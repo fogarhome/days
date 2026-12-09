@@ -9,6 +9,8 @@ public enum Espacio {
     public static let toqueMinimo: CGFloat = 44
     public static let ptPorHora: CGFloat = 60
     public static let hipnograma: CGFloat = 160
+    /// Lado del anillo pequeño (fila de hoy y tarjetas del Resumen).
+    public static let anilloPequeno: CGFloat = 80
 }
 
 public enum Radio {
