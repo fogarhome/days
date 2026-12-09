@@ -103,6 +103,10 @@ struct EnergiaDiaTests {
 
         // Cada tramo: gasto = 0,5; recarga = 0,25; neto = −0,25
         // Tras 10 tramos: 60 − 2,5 = 57,5
+        for i in 0..<10 {
+            let baja = resultado.puntos[i].valor - resultado.puntos[i + 1].valor
+            #expect(abs(baja - 0.25) < 0.01, "El tramo \(i) bajó \(baja), no 0,25")
+        }
         let esperado = 60.0 - 10 * 0.25
         #expect(abs(resultado.puntos[10].valor - esperado) < 0.01,
                 "Tras 10 tramos la energía debería ser \(esperado), fue \(resultado.puntos[10].valor)")
@@ -193,11 +197,10 @@ struct EnergiaDiaTests {
         // La contabilidad debe cuadrar (sin recortes en 0/100)
         // Si no tocó 0 ni 100, inicio − gastado + recargado = ahora
         let nuncaToco = resultado.puntos.allSatisfy { $0.valor > 0 && $0.valor < 100 }
-        if nuncaToco {
-            let esperado = resultado.inicio - resultado.gastado + resultado.recargado
-            #expect(abs(esperado - resultado.ahora) < 0.01,
-                    "Contabilidad: \(resultado.inicio) − \(resultado.gastado) + \(resultado.recargado) = \(esperado), pero ahora = \(resultado.ahora)")
-        }
+        #expect(nuncaToco)
+        let esperado = resultado.inicio - resultado.gastado + resultado.recargado
+        #expect(abs(esperado - resultado.ahora) < 0.01,
+                "Contabilidad: \(resultado.inicio) − \(resultado.gastado) + \(resultado.recargado) = \(esperado), pero ahora = \(resultado.ahora)")
     }
 
     @Test("Sin pulso ni Recuperación devuelve nil")
@@ -259,22 +262,16 @@ func energiaBajaDuranteElDia() {
     let cal = calendarioUTC()
     let inicio = dia(cal, 2026, 1, 1)
 
-    var sumaAcabaMasBaja = 0
-
     for semilla in cincoSemillas {
         let energias = generarEnergias(
             tramos: [.normal(dias: 28)],
             semilla: semilla, inicio: inicio, cal: cal,
             offsetDesde: 14, offsetHasta: 28)
 
-        for e in energias where e.ahora < e.inicio {
-            sumaAcabaMasBaja += 1
-        }
+        #expect(!energias.isEmpty, "Semilla \(semilla): sin días")
+        #expect(energias.allSatisfy { $0.ahora < $0.inicio },
+                "Semilla \(semilla): algún día normal no acabó con menos energía")
     }
-
-    // La mayoría de los días deberían acabar con menos energía
-    #expect(sumaAcabaMasBaja > 0,
-            "Ningún día normal acabó con menos energía de la que empezó")
 }
 
 @Test("Lo gastado es, de media entre semillas, mayor en entrenoFuerte que en normal")

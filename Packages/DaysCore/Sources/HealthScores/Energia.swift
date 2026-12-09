@@ -50,17 +50,14 @@ public func energiaDia(
     let rec = recuperacion(dia: dia, resumenes: resumenes, calendario: calendario)
 
     let valorInicio: Double
-    var provisional: Bool
-    let hayRecuperacion: Bool
+    let provisional: Bool
     switch rec {
     case .lista(let puntuacion, _, _):
         valorInicio = Double(puntuacion)
         provisional = false
-        hayRecuperacion = true
     default:
         valorInicio = 60
         provisional = true
-        hayRecuperacion = false
     }
 
     // Comprobar si hay datos: al menos pulso O Recuperación
@@ -69,7 +66,7 @@ public func energiaDia(
     let todosPulsos = fuente.muestras(.pulso, desde: prevDia, hasta: finDia)
         .filter { $0.inicio >= inicioDia && $0.inicio < finDia }
 
-    guard !todosPulsos.isEmpty || hayRecuperacion else { return nil }
+    guard !todosPulsos.isEmpty || !provisional else { return nil }
 
     // Tramos de sueño del día
     let todasSueno = fuente.muestras(.sueno, desde: prevDia, hasta: finDia)
@@ -100,15 +97,6 @@ public func energiaDia(
 
     // Tramos de energía: 15 min desde despertar hasta 'hasta'
     let hastaEfectivo = min(hasta, finDia)
-    guard hastaEfectivo > despertar else {
-        return EnergiaDia(
-            dia: inicioDia, inicio: valorInicio, ahora: valorInicio,
-            gastado: 0, recargado: 0,
-            puntos: [PuntoEnergia(momento: despertar, valor: valorInicio)],
-            provisional: provisional
-        )
-    }
-
     let numTramos = Int((hastaEfectivo.timeIntervalSince(despertar) / 900).rounded(.down))
     guard numTramos > 0 else {
         return EnergiaDia(
