@@ -159,19 +159,24 @@ private func muestrasQueCuentan(
     finDia: Date,
     calendario: Calendar
 ) -> [MuestraSalud] {
-    // Sueño
-    let tramosSueno = tramosSuenoDia(fuente: fuente, dia: dia, finDia: finDia, calendario: calendario)
-
-    // Entrenos del día
-    let entrenosMuestras = fuente.muestras(.entreno, desde: dia, hasta: finDia)
-    let intervalosEntreno: [(inicio: Date, fin: Date)] = entrenosMuestras.compactMap { m in
-        guard case .entreno = m.contenido else { return nil }
-        return (m.inicio, m.fin)
-    }
-
-    // Pulsos del día
     let prevDia = calendario.date(byAdding: .day, value: -1, to: dia)
         .map { calendario.startOfDay(for: $0) } ?? dia.addingTimeInterval(-86400)
+
+    // Sueño: fases enCama que solapan el día (también la noche que empieza antes de medianoche)
+    let tramosSueno: [(inicio: Date, fin: Date)] = fuente.muestras(.sueno, desde: prevDia, hasta: finDia)
+        .compactMap { m in
+            guard case .faseSueno(.enCama) = m.contenido, m.fin > dia, m.inicio < finDia else { return nil }
+            return (m.inicio, m.fin)
+        }
+
+    // Entrenos que tocan el día, contando sus 10 min posteriores (también los que cruzan medianoche)
+    let intervalosEntreno: [(inicio: Date, fin: Date)] = fuente.muestras(.entreno, desde: prevDia, hasta: finDia)
+        .compactMap { m in
+            guard case .entreno = m.contenido, m.fin.addingTimeInterval(600) > dia else { return nil }
+            return (m.inicio, m.fin)
+        }
+
+    // Pulsos del día
     let todosPulsos = fuente.muestras(.pulso, desde: prevDia, hasta: finDia)
         .filter { $0.inicio >= dia && $0.inicio < finDia }
 

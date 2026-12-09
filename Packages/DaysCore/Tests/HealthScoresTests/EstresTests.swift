@@ -147,6 +147,35 @@ struct EstresDiaTests {
         #expect(resultado == nil)
     }
 
+    @Test("El sueño que empieza antes de medianoche no cuenta como despierto")
+    func suenoAntesDeMedianoche() {
+        let dia = fecha(cal, 2026, 3, 15)
+        let cama = sueno(.enCama,
+                         inicio: fecha(cal, 2026, 3, 15, 23, 0),
+                         fin: fecha(cal, 2026, 3, 16, 7, 0))
+        let despierto = pulso(90, inicio: fecha(cal, 2026, 3, 15, 12, 0))
+        let dormido = pulso(50, inicio: fecha(cal, 2026, 3, 15, 23, 30))
+
+        let fuente = fuenteConReferenciaEstable(cal: cal, dia: dia, extra: [cama, despierto, dormido])
+        let resultado = estresDia(dia: dia, fuente: fuente, calendario: cal)!
+        // Solo cuenta la muestra de las 12:00
+        #expect(resultado.minutosPorBanda.reduce(0, +) == 10)
+        #expect(resultado.tramos[94] == nil)
+    }
+
+    @Test("Un entreno que cruza la medianoche descarta las muestras del día siguiente")
+    func entrenoQueCruzaMedianoche() {
+        let dia = fecha(cal, 2026, 3, 15)
+        let e = entreno("Correr",
+                        inicio: fecha(cal, 2026, 3, 14, 23, 30),
+                        fin: fecha(cal, 2026, 3, 15, 0, 30),
+                        pulsoMedio: 150, pulsoMaximo: 180)
+        let p = pulso(150, inicio: fecha(cal, 2026, 3, 15, 0, 15))
+
+        let fuente = fuenteConReferenciaEstable(cal: cal, dia: dia, extra: [e, p])
+        #expect(estresDia(dia: dia, fuente: fuente, calendario: cal) == nil)
+    }
+
     @Test("Una muestra dentro de un entreno no cuenta")
     func muestraEnEntreno() {
         let dia = fecha(cal, 2026, 3, 15)
@@ -370,6 +399,7 @@ func estresEnRangoConWatchFalso(semilla: UInt64) {
         tramos: [.normal(dias: 14), .pocoSueno(dias: 7), .entrenoFuerte(dias: 7)],
         semilla: semilla, inicio: inicio, cal: cal)
 
+    #expect(!estreses.isEmpty)
     for e in estreses {
         #expect(e.estres >= 0 && e.estres <= 3,
                 "Semilla \(semilla): estrés \(e.estres) fuera de rango en día \(e.dia)")
