@@ -27,9 +27,10 @@ final class CuerpoTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        // Limpiar @AppStorage para que cada test parta de estado por defecto (activo).
+        // Limpiar @AppStorage para que cada test parta de estado por defecto.
         UserDefaults.standard.removeObject(forKey: "estadoGuardadoJSON")
         UserDefaults.standard.removeObject(forKey: "avisoDescartadoFecha")
+        UserDefaults.standard.removeObject(forKey: "tarjetasConfigJSON")
     }
 
     // MARK: - Capturas del Resumen (c4-c0.md, tarea 6)
@@ -64,6 +65,37 @@ final class CuerpoTests: XCTestCase {
             .semanaNormal, nombre: "resumen-ax5",
             sizeCategory: .accessibilityExtraExtraExtraLarge
         )
+    }
+
+    // MARK: - Capturas de tarjetas y sueño necesario (c4-c0.md, tarea 7)
+
+    func testResumenEditarTarjetas() {
+        let vista = HojaEditarTarjetas(config: .porDefecto) { _ in }
+        let host = UIHostingController(
+            rootView: vista
+                .preferredColorScheme(.dark)
+                .environment(\.sizeCategory, .large)
+        )
+        host.overrideUserInterfaceStyle = .dark
+        assertSnapshot(
+            of: host,
+            as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
+            named: "resumen-editar-tarjetas",
+            testName: "cuerpo"
+        )
+    }
+
+    func testResumenTarjetasOcultas() {
+        ocultarTodasTarjetas()
+        capturaResumen(.semanaNormal, nombre: "resumen-tarjetas-ocultas")
+    }
+
+    func testSuenoNecesario() {
+        capturaSueno(.semanaNormal, nombre: "sueno-necesario")
+    }
+
+    func testEsfuerzoSinRangoLesionado() {
+        capturaEsfuerzo(.semanaNormal, nombre: "esfuerzo-sin-rango-lesionado", mostrarRango: false)
     }
 
     // MARK: - Capturas de DetalleRecuperacion (c4-c0.md, tarea 6)
@@ -215,6 +247,13 @@ final class CuerpoTests: XCTestCase {
 
     // MARK: - Helpers
 
+    private func ocultarTodasTarjetas() {
+        let config = ConfigTarjetas(orden: TarjetaCuerpo.allCases, visibles: [])
+        if let data = try? JSONEncoder().encode(config) {
+            UserDefaults.standard.set(String(data: data, encoding: .utf8), forKey: "tarjetasConfigJSON")
+        }
+    }
+
     private func fijarEstado(_ estado: HealthScores.EstadoCuerpo, duracion: HealthScores.DuracionEstado) {
         let guardado = EstadoGuardado(estado: estado, duracion: duracion, desde: hoy, calendario: calendario)
         if let data = try? JSONEncoder().encode(guardado) {
@@ -327,7 +366,8 @@ final class CuerpoTests: XCTestCase {
         nombre: String,
         esquema: ColorScheme = .dark,
         sizeCategory: ContentSizeCategory = .large,
-        conEntrenoHoy: Bool = false
+        conEntrenoHoy: Bool = false,
+        mostrarRango: Bool = true
     ) {
         let cal = calendario
         let h = hoy
@@ -336,7 +376,7 @@ final class CuerpoTests: XCTestCase {
             ? FuenteConEntrenoHoy(base: base, hoy: h, calendario: cal) : base
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
-            DetalleEsfuerzo(modelo: modelo)
+            DetalleEsfuerzo(modelo: modelo, mostrarRango: mostrarRango)
         }
         let host = UIHostingController(
             rootView: vista

@@ -8,6 +8,31 @@ enum SeccionCuerpo: String, CaseIterable {
     case resumen, sueno
 }
 
+/// Tarjetas editables del Resumen (c4-c0.md, tarea 7).
+enum TarjetaCuerpo: String, CaseIterable, Codable, Identifiable {
+    case monitorSalud, sueno, esfuerzo
+    var id: String { rawValue }
+
+    var nombre: String {
+        switch self {
+        case .monitorSalud: "Monitor de salud"
+        case .sueno:        "Sueño"
+        case .esfuerzo:     "Esfuerzo"
+        }
+    }
+}
+
+/// Orden y visibilidad de las tarjetas, persistida en @AppStorage (c4-c0.md, tarea 7).
+struct ConfigTarjetas: Codable, Equatable {
+    var orden: [TarjetaCuerpo]
+    var visibles: Set<TarjetaCuerpo>
+
+    static let porDefecto = ConfigTarjetas(
+        orden: TarjetaCuerpo.allCases,
+        visibles: Set(TarjetaCuerpo.allCases)
+    )
+}
+
 /// Pantalla Cuerpo › Resumen (c4-c0.md, tarea 6).
 /// Frase de hoy, tres anillos, píldora de estado, aviso de enfermedad y tarjetas.
 struct ResumenCuerpo: View {
@@ -16,7 +41,9 @@ struct ResumenCuerpo: View {
 
     @AppStorage("estadoGuardadoJSON") private var estadoJSON: String = ""
     @AppStorage("avisoDescartadoFecha") private var avisoDescartadoFecha: String = ""
+    @AppStorage("tarjetasConfigJSON") private var tarjetasJSON: String = ""
     @State private var mostrarHojaEstado = false
+    @State private var mostrarEditarTarjetas = false
     @State private var navegarRecuperacion = false
     @State private var navegarEsfuerzo = false
 
@@ -39,6 +66,15 @@ struct ResumenCuerpo: View {
         return ps.puntuacion < 60
     }
 
+    private var configTarjetas: ConfigTarjetas {
+        guard let data = tarjetasJSON.data(using: .utf8), !tarjetasJSON.isEmpty,
+              let config = try? JSONDecoder().decode(ConfigTarjetas.self, from: data),
+              Set(config.orden) == Set(TarjetaCuerpo.allCases) else {
+            return .porDefecto
+        }
+        return config
+    }
+
     private var debeMostrarAviso: Bool {
         guard estado == .activo, modelo.hayAvisoEnfermedad else { return false }
         let hoyStr = fechaStr(modelo.calendario.startOfDay(for: modelo.hoy))
@@ -53,12 +89,7 @@ struct ResumenCuerpo: View {
                 if debeMostrarAviso {
                     seccionAviso
                 }
-                tarjetaSenales
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                tarjetaSueno
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                tarjetaEsfuerzo
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                seccionTarjetas
             }
             .padding(.horizontal, Espacio.margen)
             .padding(.bottom, Espacio.grupo)
@@ -75,6 +106,15 @@ struct ResumenCuerpo: View {
                     alTocar: { mostrarHojaEstado = true }
                 )
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Editar") { mostrarEditarTarjetas = true }
+            }
+        }
+        .sheet(isPresented: $mostrarEditarTarjetas) {
+            HojaEditarTarjetas(config: configTarjetas) { nuevaConfig in
+                guardarConfig(nuevaConfig)
+            }
+            .presentationDetents([.medium])
         }
         .sheet(isPresented: $mostrarHojaEstado) {
             HojaEstado(
@@ -90,7 +130,7 @@ struct ResumenCuerpo: View {
             DetalleRecuperacion(modelo: modelo)
         }
         .navigationDestination(isPresented: $navegarEsfuerzo) {
-            DetalleEsfuerzo(modelo: modelo)
+            DetalleEsfuerzo(modelo: modelo, mostrarRango: estado == .activo)
         }
     }
 
@@ -198,6 +238,35 @@ struct ResumenCuerpo: View {
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Aviso de posible enfermedad")
+    }
+
+    // MARK: - Tarjetas dinámicas (c4-c0.md, tarea 7)
+
+    @ViewBuilder
+    private var seccionTarjetas: some View {
+        let config = configTarjetas
+        let visibles = config.orden.filter { config.visibles.contains($0) }
+        if visibles.isEmpty {
+            Button { mostrarEditarTarjetas = true } label: {
+                Text("Has ocultado todas las tarjetas \u{00B7} Editar")
+                    .font(.subheadline)
+                    .foregroundStyle(Color(DaysColor.tx2))
+                    .frame(maxWidth: .infinity, minHeight: Espacio.toqueMinimo, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            ForEach(visibles) { tarjeta in
+                Group {
+                    switch tarjeta {
+                    case .monitorSalud: tarjetaSenales
+                    case .sueno:        tarjetaSueno
+                    case .esfuerzo:     tarjetaEsfuerzo
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 
     // MARK: - Tarjeta de señales (Monitor de salud)
@@ -331,6 +400,15 @@ struct ResumenCuerpo: View {
         estadoJSON = String(data: data, encoding: .utf8) ?? ""
     }
 
+    private func guardarConfig(_ config: ConfigTarjetas) {
+        if config == .porDefecto {
+            tarjetasJSON = ""
+        } else {
+            guard let data = try? JSONEncoder().encode(config) else { return }
+            tarjetasJSON = String(data: data, encoding: .utf8) ?? ""
+        }
+    }
+
     private func fechaStr(_ date: Date) -> String {
         let c = modelo.calendario.dateComponents([.year, .month, .day], from: date)
         return "\(c.year!)-\(c.month!)-\(c.day!)"
@@ -415,6 +493,67 @@ private struct HojaEstado: View {
         .onAppear {
             estadoElegido = estadoActual
         }
+    }
+}
+
+// MARK: - Hoja de editar tarjetas (c4-c0.md, tarea 7)
+
+/// Hoja para ocultar, mostrar y reordenar las tarjetas del Resumen.
+struct HojaEditarTarjetas: View {
+    @State private var config: ConfigTarjetas
+    let alGuardar: (ConfigTarjetas) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    init(config: ConfigTarjetas, alGuardar: @escaping (ConfigTarjetas) -> Void) {
+        _config = State(initialValue: config)
+        self.alGuardar = alGuardar
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(config.orden) { tarjeta in
+                    Toggle(tarjeta.nombre, isOn: binding(for: tarjeta))
+                        .tint(Color(DaysColor.tx2))
+                        .frame(minHeight: Espacio.toqueMinimo)
+                }
+                .onMove { from, to in
+                    config.orden.move(fromOffsets: from, toOffset: to)
+                }
+                .deleteDisabled(true)
+            }
+            .navigationTitle("Editar tarjetas")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cerrar") {
+                        alGuardar(config)
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Restaurar") {
+                        config = .porDefecto
+                    }
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+        }
+        // Se guarda también al cerrar deslizando o tocando fuera, no solo con «Cerrar».
+        .onDisappear { alGuardar(config) }
+    }
+
+    private func binding(for tarjeta: TarjetaCuerpo) -> Binding<Bool> {
+        Binding(
+            get: { config.visibles.contains(tarjeta) },
+            set: { visible in
+                if visible {
+                    config.visibles.insert(tarjeta)
+                } else {
+                    config.visibles.remove(tarjeta)
+                }
+            }
+        )
     }
 }
 

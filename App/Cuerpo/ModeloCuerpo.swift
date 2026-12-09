@@ -27,6 +27,9 @@ import HealthScores
     let pasosHoy: Int?
     let energiaActivaHoy: Int?  // kcal
 
+    // Sueño necesario (c4-c0.md, tarea 7)
+    let referenciaHorasSueno: Double
+
     // Resumen (c4-c0.md, tarea 6)
     let hayAvisoEnfermedad: Bool
 
@@ -67,6 +70,7 @@ import HealthScores
         let nocheHoy = noches.last { calendario.startOfDay(for: $0.dia) == diaHoy }
         self.nocheSuenoHoy = nocheHoy
         let ref = referenciaSueno(noches: noches, dia: diaHoy, calendario: calendario)
+        self.referenciaHorasSueno = ref.horas
         if let nocheHoy {
             self.puntuacionSuenoHoy = puntuacionSueno(nocheHoy, referenciaHoras: ref.horas, referenciaProvisional: ref.provisional)
         } else {

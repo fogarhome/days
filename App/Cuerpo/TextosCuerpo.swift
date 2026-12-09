@@ -328,6 +328,13 @@ enum TextosCuerpo {
         "\(Int(bpm.rounded())) lpm"
     }
 
+    // MARK: - Sueño necesario (c4-c0.md, tarea 7)
+
+    /// «Esta noche te vendría bien dormir unas 8 h 15»
+    static func textoSuenoNecesario(_ horas: Double) -> String {
+        "Esta noche te vendría bien dormir unas \(valorConUnidad(horas, metrica: .duracionSueno))"
+    }
+
     // MARK: - Frase de hoy (c4-c0.md, tarea 6)
 
     /// Frase que encabeza el Resumen según la Recuperación, el Sueño y el estado.

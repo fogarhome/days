@@ -6,6 +6,7 @@ import SwiftUI
 /// Pantalla de detalle del esfuerzo del día (c4-c0.md, tarea 5).
 struct DetalleEsfuerzo: View {
     let modelo: ModeloCuerpo
+    var mostrarRango: Bool = true
 
     var body: some View {
         ScrollView {
@@ -45,7 +46,7 @@ struct DetalleEsfuerzo: View {
             Text(TextosCuerpo.activoPasivo(activo: esf.activo, pasivo: esf.pasivo))
                 .font(.subheadline)
                 .foregroundStyle(Color(DaysColor.tx2))
-            if let rango = modelo.rangoHoy {
+            if mostrarRango, let rango = modelo.rangoHoy {
                 let pos = rango.posicion(esf.esfuerzo)
                 Text(TextosCuerpo.textoRango(bajo: rango.bajo, alto: rango.alto, posicion: pos))
                     .font(.footnote)
