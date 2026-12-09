@@ -285,7 +285,7 @@ private func zonaDeReserva(_ reserva: Double) -> Int? {
 }
 
 /// Tramos de sueño del día: intervalos fusionados de enCama que terminan en [inicioDia, finDia).
-private func tramosSuenoDia(
+func tramosSuenoDia(
     fuente: any FuenteDeSalud,
     dia: Date,
     finDia: Date,
