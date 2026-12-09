@@ -236,8 +236,9 @@ struct EstresDiaTests {
     @Test("El estrés del día está entre 0 y 3")
     func estresEnRango() {
         let dia = fecha(cal, 2026, 3, 15)
+        let pulsos: [Double] = [60, 180, 75, 165, 90, 150, 105, 135, 120, 180]
         let muestras = (0..<10).map {
-            pulso(Double.random(in: 60...180), inicio: fecha(cal, 2026, 3, 15, 10, $0 * 5))
+            pulso(pulsos[$0], inicio: fecha(cal, 2026, 3, 15, 10, $0 * 5))
         }
         let fuente = fuenteConReferenciaEstable(cal: cal, dia: dia, extra: muestras)
         let resultado = estresDia(dia: dia, fuente: fuente, calendario: cal)!
