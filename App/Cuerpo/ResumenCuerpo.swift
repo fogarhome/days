@@ -251,7 +251,8 @@ struct ResumenCuerpo: View {
                 Text("Has ocultado todas las tarjetas \u{00B7} Editar")
                     .font(.subheadline)
                     .foregroundStyle(Color(DaysColor.tx2))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: Espacio.toqueMinimo, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         } else {
@@ -513,6 +514,7 @@ struct HojaEditarTarjetas: View {
             List {
                 ForEach(config.orden) { tarjeta in
                     Toggle(tarjeta.nombre, isOn: binding(for: tarjeta))
+                        .tint(Color(DaysColor.tx2))
                         .frame(minHeight: Espacio.toqueMinimo)
                 }
                 .onMove { from, to in
@@ -537,6 +539,8 @@ struct HojaEditarTarjetas: View {
             }
             .environment(\.editMode, .constant(.active))
         }
+        // Se guarda también al cerrar deslizando o tocando fuera, no solo con «Cerrar».
+        .onDisappear { alGuardar(config) }
     }
 
     private func binding(for tarjeta: TarjetaCuerpo) -> Binding<Bool> {
