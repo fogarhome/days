@@ -218,6 +218,12 @@ corregir() {
   sleep 30 # que la CI nueva arranque antes de mirarla
 }
 
+# Tres intentos (ahora, a los 2 min y a los 5 min más): el 2026-12-10 un corte con GitHub
+# dejó un PR para Sito sin ronda de corrección.
+reintentar() {
+  "$@" || { sleep 120; "$@"; } || { sleep 300; "$@"; }
+}
+
 dejar_para_sito() {
   local pr="$1" n="$2"
   gh pr edit "$pr" -R "$REPO" --add-label revisar-sito >/dev/null
@@ -239,8 +245,7 @@ revisar_y_mezclar() {
       log "PR #$pr: CI en rojo"
       if [ "$ronda" -lt "$RONDAS" ]; then
         ronda=$((ronda + 1))
-        # Hasta 3 intentos: el 2026-12-10 un corte con GitHub dejó el PR para Sito sin ronda.
-        { guardar_fallo_ci "$pr" "$wt" || { sleep 120; guardar_fallo_ci "$pr" "$wt"; } || { sleep 300; guardar_fallo_ci "$pr" "$wt"; }; } \
+        reintentar guardar_fallo_ci "$pr" "$wt" \
           && corregir "$pr" "$n" "$wt" "$rama" "la CI está en rojo; las líneas del fallo están en .fallo-ci.txt." && continue
       fi
       dejar_para_sito "$pr" "$n"
@@ -256,7 +261,7 @@ revisar_y_mezclar() {
 
     if [ "$veredicto" = "VEREDICTO: CAMBIOS" ] && [ "$ronda" -lt "$RONDAS" ]; then
       ronda=$((ronda + 1))
-      { guardar_revision "$pr" "$wt" || { sleep 120; guardar_revision "$pr" "$wt"; }; } \
+      reintentar guardar_revision "$pr" "$wt" \
         && corregir "$pr" "$n" "$wt" "$rama" "el revisor pidió cambios; su revisión está en .revision.txt." && continue
       dejar_para_sito "$pr" "$n"
       return
