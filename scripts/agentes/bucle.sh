@@ -156,7 +156,7 @@ trabajar() {
 }
 
 # Verde solo si todas las comprobaciones pasan. `gh pr checks --watch` da por buena una cancelación,
-# y GitHub cancela la de macOS cuando no tiene máquinas libres: entonces se relanza, hasta 3 veces.
+# y GitHub cancela (o da por fallida) la de macOS cuando no tiene máquinas libres: entonces se relanza, hasta 5 veces.
 ci_verde() {
   local pr="$1" intento estados oid run
   for intento in 1 2 3 4 5; do
