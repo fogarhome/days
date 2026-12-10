@@ -411,6 +411,34 @@ enum TextosCuerpo {
         return texto
     }
 
+    // MARK: - Estrés y energía (c3.md, tarea 4)
+
+    /// «tranquilo», «algo de estrés», «bastante estrés».
+    static func palabraEstres(_ estres: Double) -> String {
+        if estres < 1 { return "tranquilo" }
+        if estres < 2 { return "algo de estrés" }
+        return "bastante estrés"
+    }
+
+    /// «Has gastado 48 · has recargado 12 · empezaste en 72»
+    static func resumenEnergia(gastado: Double, recargado: Double, inicio: Double) -> String {
+        "Has gastado \(Int(gastado.rounded())) \u{00B7} has recargado \(Int(recargado.rounded())) \u{00B7} empezaste en \(Int(inicio.rounded()))"
+    }
+
+    /// «180 min tranquilo, 90 min medio, 20 min alto»
+    static func resumenBandas(_ minutos: [Int]) -> String {
+        guard minutos.count >= 3 else { return "" }
+        return "\(minutos[0]) min tranquilo, \(minutos[1]) min medio, \(minutos[2]) min alto"
+    }
+
+    /// «Estrés y energía, energía 42, estrés 1,2 algo de estrés»
+    static func etiquetaAccesibleEstresEnergia(energia: Int?, estres: Double?) -> String {
+        var partes: [String] = ["Estrés y energía"]
+        if let e = energia { partes.append("energía \(e)") }
+        if let s = estres { partes.append("estrés \(formatearDecimal(s, decimales: 1)), \(palabraEstres(s))") }
+        return partes.joined(separator: ", ")
+    }
+
     // MARK: - Privado
 
     private static func formatearDecimal(_ valor: Double, decimales: Int) -> String {

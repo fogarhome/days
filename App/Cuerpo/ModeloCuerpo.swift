@@ -27,6 +27,11 @@ import HealthScores
     let pasosHoy: Int?
     let energiaActivaHoy: Int?  // kcal
 
+    // Estrés y energía (c3.md, tarea 4)
+    let estresHoy: EstresDia?
+    let energiaHoy: EnergiaDia?
+    let estresSemana: [EstresDia]
+
     // Sueño necesario (c4-c0.md, tarea 7)
     let referenciaHorasSueno: Double
 
@@ -91,6 +96,12 @@ import HealthScores
         self.rangoHoy = rangoEsfuerzo(esfuerzos: esfs, dia: diaHoy, nivelRecuperacion: nivelRec, calendario: calendario)
         self.bandaHoy = bandaEsfuerzo(esfuerzos: esfs, dia: diaHoy, calendario: calendario)
 
+        // Estrés y energía (c3.md, tarea 4)
+        self.estresHoy = estresDia(dia: diaHoy, fuente: fuente, calendario: calendario)
+        self.energiaHoy = energiaDia(dia: diaHoy, hasta: hoy, fuente: fuente, calendario: calendario)
+        let hace7 = calendario.date(byAdding: .day, value: -6, to: diaHoy)!
+        self.estresSemana = estresesDia(desde: hace7, hasta: manana, fuente: fuente, calendario: calendario)
+
         // Pasos y energía activa de hoy
         if let p = res.last(where: { calendario.startOfDay(for: $0.dia) == diaHoy })?.valores[.pasos] {
             self.pasosHoy = Int(p.rounded())
@@ -130,6 +141,14 @@ import HealthScores
         guard esfuerzoHoy == nil else { return nil }
         let diaHoy = calendario.startOfDay(for: hoy)
         // Siempre hay motivo: el esfuerzo es del día (no de la noche) y no calibra.
+        let resumenHoy = resumenes.first { calendario.startOfDay(for: $0.dia) == diaHoy }
+        return (resumenHoy?.sinReloj ?? true) ? .sinReloj : .sinLecturas
+    }
+
+    /// Motivo por el que no hay datos de estrés y energía hoy (c3.md, tarea 4).
+    var motivoSinDatoEstres: MotivoSinDato? {
+        guard estresHoy == nil, energiaHoy == nil else { return nil }
+        let diaHoy = calendario.startOfDay(for: hoy)
         let resumenHoy = resumenes.first { calendario.startOfDay(for: $0.dia) == diaHoy }
         return (resumenHoy?.sinReloj ?? true) ? .sinReloj : .sinLecturas
     }
