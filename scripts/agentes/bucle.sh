@@ -82,6 +82,12 @@ siguiente_issue() {
     --json number,title --limit 1 --jq '.[0] | "\(.number)\t\(.title)"'
 }
 
+# PR abierto de esa rama en el propio repo: el repo es público y un fork puede usar el mismo nombre.
+pr_propio() {
+  gh pr list -R "$REPO" --head "$1" --json number,isCrossRepository \
+    --jq '[.[] | select(.isCrossRepository | not)][0].number // empty'
+}
+
 # Lo hecho se guarda en una rama local aparte (sin push: el repo es público), porque
 # al reintentar la issue el worktree se borra y su rama vuelve a origin/main.
 guardar_rescate() {
@@ -108,9 +114,10 @@ trabajar() {
 
   # Si ya hay PR de esta rama (el bucle se reinició a mitad), se sigue desde él en vez de rehacerla.
   local pr
-  pr="$(gh pr list -R "$REPO" --head "$rama" --json number --jq '.[0].number // empty')"
+  pr="$(pr_propio "$rama")"
   if [ -n "$pr" ]; then
     log "issue #$n: ya tiene el PR #$pr; sigo desde ahí"
+    guardar_rescate "$n" "$wt" "antes de retomar el PR"
     rm -rf "$wt"
     git -C "$DIR" worktree prune
     git -C "$DIR" worktree add -B "$rama" "$wt" "origin/$rama" >/dev/null
@@ -133,7 +140,7 @@ trabajar() {
     log "issue #$n: el agente terminó con error"
   fi
 
-  pr="$(gh pr list -R "$REPO" --head "$rama" --json number --jq '.[0].number // empty')"
+  pr="$(pr_propio "$rama")"
   if [ -z "$pr" ]; then
     log "issue #$n: sin PR; la marco como bloqueada"
     gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null
@@ -166,11 +173,26 @@ ci_verde() {
 }
 
 # Las líneas útiles del último fallo de la CI, para la ronda de corrección (no se suben: .git/info/exclude).
+# Se busca la ejecución por el commit del PR, no por la rama (un fork puede llamarse igual).
+# Devuelve 1 si no hay líneas de fallo (CI sin checks o cancelada): entonces no se gasta ronda.
 guardar_fallo_ci() {
-  local rama="$1" wt="$2" run
-  run="$(gh run list -R "$REPO" --branch "$rama" --limit 1 --json databaseId --jq '.[0].databaseId')"
+  local pr="$1" wt="$2" oid run
+  oid="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
+  run="$(gh run list -R "$REPO" --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+  [ -n "$run" ] || return 1
   gh run view "$run" -R "$REPO" --log-failed 2>/dev/null | sed 's/^.*Z //' \
     | grep -E "error|Error|fail|FAIL|does not match|✘" | tail -n 80 >"$wt/.fallo-ci.txt" || true
+  [ -s "$wt/.fallo-ci.txt" ]
+}
+
+# El último comentario del revisor, solo de la cuenta del bucle: el corrector no lee comentarios de terceros.
+guardar_revision() {
+  local pr="$1" wt="$2" yo
+  yo="$(gh api user --jq .login)"
+  gh pr view "$pr" -R "$REPO" --json comments \
+    --jq "[.comments[] | select(.author.login == \"$yo\" and (.body | startswith(\"## Revisión\")))] | last | .body // empty" \
+    >"$wt/.revision.txt"
+  [ -s "$wt/.revision.txt" ]
 }
 
 # Una ronda de corrección. Devuelve 1 si el agente no empujó nada nuevo.
@@ -180,7 +202,7 @@ corregir() {
   log "PR #$pr: ronda de corrección ($motivo)"
   con_limite "$LIMITE" agente_corregir "$n" "$rama" "$wt" "$pr" "$motivo" || r=$?
   [ "$r" -eq 0 ] || log "PR #$pr: la corrección terminó con código $r"
-  rm -f "$wt/.fallo-ci.txt"
+  rm -f "$wt/.fallo-ci.txt" "$wt/.revision.txt"
   despues="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
   if [ "$antes" = "$despues" ]; then
     log "PR #$pr: la corrección no subió nada"
@@ -199,7 +221,10 @@ dejar_para_sito() {
 
 revisar_y_mezclar() {
   local pr="$1" n="$2" wt="$3" rama="$4" ronda=0 veredicto tocadas
-  grep -qxF '.fallo-ci.txt' "$DIR/.git/info/exclude" 2>/dev/null || echo '.fallo-ci.txt' >>"$DIR/.git/info/exclude"
+  local f
+  for f in .fallo-ci.txt .revision.txt; do
+    grep -qxF "$f" "$DIR/.git/info/exclude" 2>/dev/null || echo "$f" >>"$DIR/.git/info/exclude"
+  done
   log "PR #$pr: espero la CI"
   sleep 30
   while true; do
@@ -207,8 +232,8 @@ revisar_y_mezclar() {
       log "PR #$pr: CI en rojo"
       if [ "$ronda" -lt "$RONDAS" ]; then
         ronda=$((ronda + 1))
-        guardar_fallo_ci "$rama" "$wt"
-        corregir "$pr" "$n" "$wt" "$rama" "la CI está en rojo." && continue
+        guardar_fallo_ci "$pr" "$wt" \
+          && corregir "$pr" "$n" "$wt" "$rama" "la CI está en rojo; las líneas del fallo están en .fallo-ci.txt." && continue
       fi
       dejar_para_sito "$pr" "$n"
       return
@@ -223,7 +248,8 @@ revisar_y_mezclar() {
 
     if [ "$veredicto" = "VEREDICTO: CAMBIOS" ] && [ "$ronda" -lt "$RONDAS" ]; then
       ronda=$((ronda + 1))
-      corregir "$pr" "$n" "$wt" "$rama" "el revisor pidió cambios en su último comentario del PR." && continue
+      guardar_revision "$pr" "$wt" \
+        && corregir "$pr" "$n" "$wt" "$rama" "el revisor pidió cambios; su revisión está en .revision.txt." && continue
       dejar_para_sito "$pr" "$n"
       return
     fi
@@ -252,7 +278,7 @@ $tocadas" >/dev/null
 # Ahora se reintenta (trabajar() sigue desde el PR si ya existe); solo se bloquea al tercer reinicio.
 a_medias="$(gh issue list -R "$REPO" --state open --label agente --label en-curso --json number --jq '.[].number')"
 for n in $a_medias; do
-  reinicios="$(gh issue view "$n" -R "$REPO" --json comments --jq '[.comments[].body | select(startswith("El bucle se reinició"))] | length')"
+  reinicios="$(gh issue view "$n" -R "$REPO" --json comments --jq '[.comments[].body | select(startswith("El bucle retoma"))] | length')"
   if [ "$reinicios" -ge 2 ]; then
     log "issue #$n: el bucle se reinició a mitad por tercera vez; la marco como bloqueada"
     gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null
@@ -260,9 +286,12 @@ for n in $a_medias; do
   else
     log "issue #$n: el bucle se reinició a mitad de la tarea; la retomo"
     gh issue edit "$n" -R "$REPO" --remove-label en-curso >/dev/null
-    gh issue comment "$n" -R "$REPO" --body "El bucle se reinició a mitad de esta tarea; la retoma." >/dev/null || true
+    gh issue comment "$n" -R "$REPO" --body "El bucle retoma esta tarea: se reinició a mitad." >/dev/null || true
   fi
 done
+# `siguiente_issue` busca por el índice, que tarda en ver que ya no tiene `en-curso`:
+# sin esperar, cogería la issue siguiente de la cadena antes que la retomada.
+[ -z "$a_medias" ] || sleep 60
 
 while true; do
   preparar_clon
