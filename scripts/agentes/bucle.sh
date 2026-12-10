@@ -91,9 +91,9 @@ pr_propio() {
 # Lo hecho se guarda en una rama local aparte (sin push: el repo es público), porque
 # al reintentar la issue el worktree se borra y su rama vuelve a origin/main.
 guardar_rescate() {
-  local n="$1" wt="$2" motivo="$3" rescate
+  local n="$1" wt="$2" motivo="$3" base="${4:-origin/main}" rescate
   [ -d "$wt" ] || return 0
-  if [ -n "$(git -C "$wt" status --porcelain)" ] || [ "$(git -C "$wt" rev-list --count origin/main..HEAD 2>/dev/null || echo 0)" -gt 0 ]; then
+  if [ -n "$(git -C "$wt" status --porcelain)" ] || [ "$(git -C "$wt" rev-list --count "$base..HEAD" 2>/dev/null || echo 0)" -gt 0 ]; then
     rescate="rescate/$n-$(date +%Y%m%d%H%M)"
     git -C "$wt" add -A && git -C "$wt" commit -qm "Trabajo a medias de la issue #$n ($motivo)" || true
     git -C "$wt" branch "$rescate" \
@@ -117,7 +117,8 @@ trabajar() {
   pr="$(pr_propio "$rama")"
   if [ -n "$pr" ]; then
     log "issue #$n: ya tiene el PR #$pr; sigo desde ahí"
-    guardar_rescate "$n" "$wt" "antes de retomar el PR"
+    git -C "$DIR" fetch -q origin "$rama" || true
+    guardar_rescate "$n" "$wt" "antes de retomar el PR" "origin/$rama"
     rm -rf "$wt"
     git -C "$DIR" worktree prune
     git -C "$DIR" worktree add -B "$rama" "$wt" "origin/$rama" >/dev/null
@@ -128,7 +129,10 @@ trabajar() {
   guardar_rescate "$n" "$wt" "antes de rehacerla"
   rm -rf "$wt"
   git -C "$DIR" worktree prune
-  git -C "$DIR" worktree add -B "$rama" "$wt" origin/main >/dev/null
+  # Si el agente llegó a empujar la rama pero no abrió el PR, se parte de ella: si no, su push se rechazaría.
+  local base=origin/main
+  git -C "$DIR" rev-parse -q --verify "refs/remotes/origin/$rama" >/dev/null && base="origin/$rama"
+  git -C "$DIR" worktree add -B "$rama" "$wt" "$base" >/dev/null
 
   # 1. El agente que trabaja: implementa, prueba en Linux, empuja y abre el PR.
   local r=0
@@ -154,7 +158,7 @@ trabajar() {
 # Verde solo si todas las comprobaciones pasan. `gh pr checks --watch` da por buena una cancelación,
 # y GitHub cancela la de macOS cuando no tiene máquinas libres: entonces se relanza, hasta 3 veces.
 ci_verde() {
-  local pr="$1" intento estados rama run
+  local pr="$1" intento estados oid run
   for intento in 1 2 3; do
     gh pr checks "$pr" -R "$REPO" --watch >/dev/null 2>&1 || true
     estados=",$(gh pr checks "$pr" -R "$REPO" --json bucket --jq '[.[].bucket] | unique | join(",")' 2>/dev/null || true),"
@@ -163,8 +167,10 @@ ci_verde() {
       *,fail,*|,,) return 1 ;;
       *,cancel,*)
         log "PR #$pr: CI cancelada por GitHub; la relanzo ($intento/3)"
-        rama="$(gh pr view "$pr" -R "$REPO" --json headRefName --jq .headRefName)"
-        run="$(gh run list -R "$REPO" --branch "$rama" --limit 1 --json databaseId --jq '.[0].databaseId')"
+        # Por el commit del PR, no por la rama: un fork puede llamarse igual.
+        oid="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
+        run="$(gh run list -R "$REPO" --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+        [ -n "$oid" ] && [ -n "$run" ] || return 1
         gh run rerun "$run" -R "$REPO" --failed >/dev/null || return 1
         sleep 30 ;;
     esac
@@ -178,6 +184,7 @@ ci_verde() {
 guardar_fallo_ci() {
   local pr="$1" wt="$2" oid run
   oid="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
+  [ -n "$oid" ] || return 1
   run="$(gh run list -R "$REPO" --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
   [ -n "$run" ] || return 1
   gh run view "$run" -R "$REPO" --log-failed 2>/dev/null | sed 's/^.*Z //' \
@@ -198,12 +205,12 @@ guardar_revision() {
 # Una ronda de corrección. Devuelve 1 si el agente no empujó nada nuevo.
 corregir() {
   local pr="$1" n="$2" wt="$3" rama="$4" motivo="$5" antes despues r=0
-  antes="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
+  antes="$(git -C "$wt" ls-remote origin "refs/heads/$rama" | cut -f1)"
   log "PR #$pr: ronda de corrección ($motivo)"
   con_limite "$LIMITE" agente_corregir "$n" "$rama" "$wt" "$pr" "$motivo" || r=$?
   [ "$r" -eq 0 ] || log "PR #$pr: la corrección terminó con código $r"
   rm -f "$wt/.fallo-ci.txt" "$wt/.revision.txt"
-  despues="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
+  despues="$(git -C "$wt" ls-remote origin "refs/heads/$rama" | cut -f1)"
   if [ "$antes" = "$despues" ]; then
     log "PR #$pr: la corrección no subió nada"
     return 1
@@ -278,7 +285,9 @@ $tocadas" >/dev/null
 # Ahora se reintenta (trabajar() sigue desde el PR si ya existe); solo se bloquea al tercer reinicio.
 a_medias="$(gh issue list -R "$REPO" --state open --label agente --label en-curso --json number --jq '.[].number')"
 for n in $a_medias; do
-  reinicios="$(gh issue view "$n" -R "$REPO" --json comments --jq '[.comments[].body | select(startswith("El bucle retoma"))] | length')"
+  # Solo cuentan los de la cuenta del bucle (repo público) y desde el último bloqueo (si Sito la desbloquea, vuelve a cero).
+  yo="$(gh api user --jq .login)"
+  reinicios="$(gh issue view "$n" -R "$REPO" --json comments --jq "[.comments[] | select(.author.login == \"$yo\") | .body] | (map(startswith(\"El bucle se reinició a mitad de esta tarea por tercera vez\")) | rindex(true) // -1) as \$b | .[\$b+1:] | map(select(startswith(\"El bucle retoma\"))) | length")"
   if [ "$reinicios" -ge 2 ]; then
     log "issue #$n: el bucle se reinició a mitad por tercera vez; la marco como bloqueada"
     gh issue edit "$n" -R "$REPO" --remove-label en-curso --add-label bloqueada >/dev/null
