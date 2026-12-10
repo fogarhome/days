@@ -156,24 +156,29 @@ trabajar() {
 }
 
 # Verde solo si todas las comprobaciones pasan. `gh pr checks --watch` da por buena una cancelación,
-# y GitHub cancela la de macOS cuando no tiene máquinas libres: entonces se relanza, hasta 3 veces.
+# y GitHub cancela (o da por fallida) la de macOS cuando no tiene máquinas libres: entonces se relanza, hasta 5 veces.
 ci_verde() {
   local pr="$1" intento estados oid run
-  for intento in 1 2 3; do
+  for intento in 1 2 3 4 5; do
     gh pr checks "$pr" -R "$REPO" --watch >/dev/null 2>&1 || true
     estados=",$(gh pr checks "$pr" -R "$REPO" --json bucket --jq '[.[].bucket] | unique | join(",")' 2>/dev/null || true),"
-    case "$estados" in
-      ,pass,) return 0 ;;
-      *,fail,*|,,) return 1 ;;
-      *,cancel,*)
-        log "PR #$pr: CI cancelada por GitHub; la relanzo ($intento/3)"
-        # Por el commit del PR, no por la rama: un fork puede llamarse igual.
-        oid="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
-        run="$(gh run list -R "$REPO" --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
-        [ -n "$oid" ] && [ -n "$run" ] || return 1
-        gh run rerun "$run" -R "$REPO" --failed >/dev/null || return 1
-        sleep 30 ;;
-    esac
+    [ "$estados" = ",pass," ] && return 0
+    [ "$estados" = ",," ] && return 1
+    # Aún en curso (un corte de red puede cortar el --watch antes de tiempo): se vuelve a esperar.
+    if [[ "$estados" == *,pending,* && "$estados" != *,fail,* ]]; then sleep 60; continue; fi
+    # Por el commit del PR, no por la rama: un fork puede llamarse igual.
+    oid="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
+    run="$(gh run list -R "$REPO" --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+    [ -n "$oid" ] && [ -n "$run" ] || return 1
+    # Sin máquina: GitHub cancela o da por fallido un job que no llegó a arrancar (2026-12-10, macOS
+    # «capacity constraints»). Si ningún job fallido ejecutó un paso, no es el código: se relanza.
+    if [[ "$estados" == *,fail,* ]] && [ "$(gh run view "$run" -R "$REPO" --json jobs \
+         --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | (.steps | length)] | (length > 0 and all(. == 0))')" != true ]; then
+      return 1
+    fi
+    log "PR #$pr: GitHub no llegó a pasar la CI (cancelada o sin máquina); la relanzo ($intento/5)"
+    gh run rerun "$run" -R "$REPO" --failed >/dev/null || return 1
+    sleep 60
   done
   return 1
 }
@@ -218,6 +223,12 @@ corregir() {
   sleep 30 # que la CI nueva arranque antes de mirarla
 }
 
+# Tres intentos (ahora, a los 2 min y a los 5 min más): el 2026-12-10 un corte con GitHub
+# dejó un PR para Sito sin ronda de corrección.
+reintentar() {
+  "$@" || { sleep 120; "$@"; } || { sleep 300; "$@"; }
+}
+
 dejar_para_sito() {
   local pr="$1" n="$2"
   gh pr edit "$pr" -R "$REPO" --add-label revisar-sito >/dev/null
@@ -239,7 +250,7 @@ revisar_y_mezclar() {
       log "PR #$pr: CI en rojo"
       if [ "$ronda" -lt "$RONDAS" ]; then
         ronda=$((ronda + 1))
-        guardar_fallo_ci "$pr" "$wt" \
+        reintentar guardar_fallo_ci "$pr" "$wt" \
           && corregir "$pr" "$n" "$wt" "$rama" "la CI está en rojo; las líneas del fallo están en .fallo-ci.txt." && continue
       fi
       dejar_para_sito "$pr" "$n"
@@ -255,7 +266,7 @@ revisar_y_mezclar() {
 
     if [ "$veredicto" = "VEREDICTO: CAMBIOS" ] && [ "$ronda" -lt "$RONDAS" ]; then
       ronda=$((ronda + 1))
-      guardar_revision "$pr" "$wt" \
+      reintentar guardar_revision "$pr" "$wt" \
         && corregir "$pr" "$n" "$wt" "$rama" "el revisor pidió cambios; su revisión está en .revision.txt." && continue
       dejar_para_sito "$pr" "$n"
       return
