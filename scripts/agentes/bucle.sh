@@ -36,8 +36,11 @@ con_limite() {
   shift
   "$@" &
   pid=$!
+  # Se mira la hora real cada 30 s: un `sleep "$limite"` no cuenta el tiempo con el Mac dormido.
   # Primero se apuntan los hijos y se corta al padre, para que no siga con la línea siguiente.
-  ( sleep "$limite"; hijos="$(pgrep -P "$pid")"; kill -TERM "$pid" 2>/dev/null; [ -z "$hijos" ] || kill -TERM $hijos 2>/dev/null ) &
+  ( fin=$(( $(date +%s) + limite ))
+    while [ "$(date +%s)" -lt "$fin" ]; do sleep 30; done
+    hijos="$(pgrep -P "$pid")"; kill -TERM "$pid" 2>/dev/null; [ -z "$hijos" ] || kill -TERM $hijos 2>/dev/null ) &
   vigia=$!
   wait "$pid" || r=$?
   pkill -P "$vigia" 2>/dev/null || true
