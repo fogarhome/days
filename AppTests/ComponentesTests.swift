@@ -364,6 +364,103 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
+    // MARK: - CurvaEnergia (tarea 3, c3)
+
+    /// Base: 15 de marzo de 2026, 07:00 en Europe/Madrid (despertar).
+    private var baseCurva: Date {
+        calGrafica.date(from: DateComponents(year: 2026, month: 3, day: 15, hour: 7))!
+    }
+
+    /// Puntos de energía de un día normal: empieza en 72, baja gradualmente.
+    private var puntosCurva: [(Date, Double)] {
+        (0..<40).map { i in
+            let fecha = baseCurva.addingTimeInterval(Double(i) * 15 * 60)
+            let valor = 72.0 - Double(i) * 0.8 + (i % 8 == 0 ? 1.5 : 0)
+            return (fecha, max(0, min(100, valor)))
+        }
+    }
+
+    func testCurvaEnergia() {
+        let ahora = puntosCurva.last!.0
+        capturaAncha(
+            CurvaEnergia(puntos: puntosCurva, ahora: ahora)
+                .environment(\.locale, Locale(identifier: "es_ES"))
+                .environment(\.calendar, calGrafica)
+                .environment(\.timeZone, calGrafica.timeZone),
+            nombre: "curva-energia"
+        )
+    }
+
+    func testCurvaEnergiaPequena() {
+        capturaAncha(
+            CurvaEnergia(puntos: puntosCurva, ahora: puntosCurva.last!.0, pequena: true),
+            nombre: "curva-energia-pequena",
+            ancho: 180
+        )
+    }
+
+    // MARK: - BarraEstres24h (tarea 3, c3)
+
+    /// 96 tramos con datos de día: noche nil, vigilia con niveles variados.
+    private var tramosEstres: [Double?] {
+        (0..<96).map { i -> Double? in
+            // 0-27 (00:00–07:00) y 89-95 (22:15–24:00): noche, sin dato
+            if i < 28 || i > 88 { return nil }
+            let base = sin(Double(i - 28) * 0.1) * 1.2 + 0.6
+            return max(0, min(3, base))
+        }
+    }
+
+    /// 96 tramos con huecos intermedios (reloj quitado).
+    private var tramosEstresHuecos: [Double?] {
+        var tramos: [Double?] = Array(repeating: nil, count: 96)
+        for i in 28..<44 { tramos[i] = 0.5 }
+        // Hueco 44–52: sin reloj
+        for i in 52..<72 { tramos[i] = 1.8 }
+        // Hueco 72–80
+        for i in 80..<88 { tramos[i] = 0.3 }
+        return tramos
+    }
+
+    func testBarraEstres() {
+        capturaAncha(
+            BarraEstres24h(
+                tramos: tramosEstres,
+                resumenAccesible: "Estrés: 200 min tranquilo, 80 min medio, 10 min alto"
+            ),
+            nombre: "barra-estres"
+        )
+    }
+
+    func testBarraEstresHuecos() {
+        capturaAncha(
+            BarraEstres24h(
+                tramos: tramosEstresHuecos,
+                resumenAccesible: "Estrés: con huecos por reloj quitado"
+            ),
+            nombre: "barra-estres-huecos"
+        )
+    }
+
+    func testComponentesC3AX5() {
+        let ahora = puntosCurva.last!.0
+        let vista = VStack(spacing: Espacio.grupo) {
+            CurvaEnergia(puntos: puntosCurva, ahora: ahora)
+            BarraEstres24h(
+                tramos: tramosEstres,
+                resumenAccesible: "Estrés: 200 min tranquilo, 80 min medio, 10 min alto"
+            )
+        }
+        .environment(\.locale, Locale(identifier: "es_ES"))
+        .environment(\.calendar, calGrafica)
+        .environment(\.timeZone, calGrafica.timeZone)
+        capturaAncha(
+            vista,
+            nombre: "componentes-c3-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
     // MARK: - Helpers
 
     private func anillo(
