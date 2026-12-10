@@ -159,21 +159,24 @@ trabajar() {
 # y GitHub cancela la de macOS cuando no tiene máquinas libres: entonces se relanza, hasta 3 veces.
 ci_verde() {
   local pr="$1" intento estados oid run
-  for intento in 1 2 3; do
+  for intento in 1 2 3 4 5; do
     gh pr checks "$pr" -R "$REPO" --watch >/dev/null 2>&1 || true
     estados=",$(gh pr checks "$pr" -R "$REPO" --json bucket --jq '[.[].bucket] | unique | join(",")' 2>/dev/null || true),"
-    case "$estados" in
-      ,pass,) return 0 ;;
-      *,fail,*|,,) return 1 ;;
-      *,cancel,*)
-        log "PR #$pr: CI cancelada por GitHub; la relanzo ($intento/3)"
-        # Por el commit del PR, no por la rama: un fork puede llamarse igual.
-        oid="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
-        run="$(gh run list -R "$REPO" --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
-        [ -n "$oid" ] && [ -n "$run" ] || return 1
-        gh run rerun "$run" -R "$REPO" --failed >/dev/null || return 1
-        sleep 30 ;;
-    esac
+    [ "$estados" = ",pass," ] && return 0
+    [ "$estados" = ",," ] && return 1
+    # Por el commit del PR, no por la rama: un fork puede llamarse igual.
+    oid="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
+    run="$(gh run list -R "$REPO" --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+    [ -n "$oid" ] && [ -n "$run" ] || return 1
+    # Sin máquina: GitHub cancela o da por fallido un job que no llegó a arrancar (2026-12-10, macOS
+    # «capacity constraints»). Si ningún job fallido ejecutó un paso, no es el código: se relanza.
+    if [[ "$estados" != *,cancel,* ]] && [ "$(gh run view "$run" -R "$REPO" --json jobs \
+         --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | (.steps | length)] | (length > 0 and all(. == 0))')" != true ]; then
+      return 1
+    fi
+    log "PR #$pr: GitHub no llegó a pasar la CI (cancelada o sin máquina); la relanzo ($intento/5)"
+    gh run rerun "$run" -R "$REPO" --failed >/dev/null || return 1
+    sleep 60
   done
   return 1
 }
