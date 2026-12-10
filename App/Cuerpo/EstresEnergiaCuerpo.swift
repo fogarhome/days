@@ -25,6 +25,11 @@ struct EstresEnergiaCuerpo: View {
         }
         .background(Color(DaysColor.bg))
         .navigationTitle("Cuerpo")
+        // CurvaEnergia y la gráfica semanal leen del entorno; sin esto
+        // la CI (UTC) agrupa días y formatea horas con otra zona horaria.
+        .environment(\.calendar, modelo.calendario)
+        .environment(\.timeZone, modelo.calendario.timeZone)
+        .environment(\.locale, Locale(identifier: "es_ES"))
     }
 
     // MARK: - Energía
