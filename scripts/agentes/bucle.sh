@@ -164,6 +164,8 @@ ci_verde() {
     estados=",$(gh pr checks "$pr" -R "$REPO" --json bucket --jq '[.[].bucket] | unique | join(",")' 2>/dev/null || true),"
     [ "$estados" = ",pass," ] && return 0
     [ "$estados" = ",," ] && return 1
+    # Aún en curso (un corte de red puede cortar el --watch antes de tiempo): se vuelve a esperar.
+    if [[ "$estados" == *,pending,* && "$estados" != *,fail,* ]]; then sleep 60; continue; fi
     # Por el commit del PR, no por la rama: un fork puede llamarse igual.
     oid="$(gh pr view "$pr" -R "$REPO" --json headRefOid --jq .headRefOid)"
     run="$(gh run list -R "$REPO" --commit "$oid" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
