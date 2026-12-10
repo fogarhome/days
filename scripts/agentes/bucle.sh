@@ -172,7 +172,7 @@ ci_verde() {
     [ -n "$oid" ] && [ -n "$run" ] || return 1
     # Sin máquina: GitHub cancela o da por fallido un job que no llegó a arrancar (2026-12-10, macOS
     # «capacity constraints»). Si ningún job fallido ejecutó un paso, no es el código: se relanza.
-    if [[ "$estados" != *,cancel,* ]] && [ "$(gh run view "$run" -R "$REPO" --json jobs \
+    if [[ "$estados" == *,fail,* ]] && [ "$(gh run view "$run" -R "$REPO" --json jobs \
          --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | (.steps | length)] | (length > 0 and all(. == 0))')" != true ]; then
       return 1
     fi
