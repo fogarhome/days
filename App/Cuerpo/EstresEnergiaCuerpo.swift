@@ -1,0 +1,217 @@
+#if !TIENDA
+import Charts
+import DesignSystem
+import HealthScores
+import SwiftUI
+
+/// Pantalla Cuerpo › Estrés y energía (c3.md, tarea 4).
+struct EstresEnergiaCuerpo: View {
+    let modelo: ModeloCuerpo
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Espacio.grupo) {
+                if modelo.estresHoy != nil || modelo.energiaHoy != nil {
+                    seccionEnergia
+                    seccionEstres
+                    seccionBandas
+                    seccionSemana
+                } else {
+                    seccionSinDato
+                }
+            }
+            .padding(.horizontal, Espacio.margen)
+            .padding(.bottom, Espacio.grupo)
+        }
+        .background(Color(DaysColor.bg))
+        .navigationTitle("Cuerpo")
+        // CurvaEnergia y la gráfica semanal leen del entorno; sin esto
+        // la CI (UTC) agrupa días y formatea horas con otra zona horaria.
+        .environment(\.calendar, modelo.calendario)
+        .environment(\.timeZone, modelo.calendario.timeZone)
+        .environment(\.locale, Locale(identifier: "es_ES"))
+    }
+
+    // MARK: - Energía
+
+    @ViewBuilder
+    private var seccionEnergia: some View {
+        if let energia = modelo.energiaHoy {
+            VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+                Text("Energía")
+                    .font(.headline)
+                    .foregroundStyle(Color(DaysColor.tx))
+
+                HStack(alignment: .firstTextBaseline, spacing: Espacio.elementoEnGrupo) {
+                    Text("\(Int(energia.ahora.rounded()))")
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .foregroundStyle(Color(DaysColor.cuerpo))
+                        .monospacedDigit()
+                    Text("de 100")
+                        .font(.subheadline)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+
+                CurvaEnergia(
+                    puntos: energia.puntos.map { ($0.momento, $0.valor) },
+                    ahora: energia.puntos.last?.momento
+                )
+
+                Text(TextosCuerpo.resumenEnergia(
+                    gastado: energia.gastado,
+                    recargado: energia.recargado,
+                    inicio: energia.inicio
+                ))
+                .font(.footnote)
+                .foregroundStyle(Color(DaysColor.tx2))
+
+                if energia.provisional {
+                    Text("sin Recuperación, inicio provisional")
+                        .font(.footnote)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+            }
+        }
+    }
+
+    // MARK: - Estrés
+
+    @ViewBuilder
+    private var seccionEstres: some View {
+        if let estres = modelo.estresHoy {
+            VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+                Text("Estrés del día")
+                    .font(.headline)
+                    .foregroundStyle(Color(DaysColor.tx))
+
+                HStack(alignment: .firstTextBaseline, spacing: Espacio.elementoEnGrupo) {
+                    Text(formatearEstres(estres.estres))
+                        .font(.system(.title2, design: .rounded, weight: .semibold))
+                        .foregroundStyle(Color(DaysColor.cuerpo))
+                        .monospacedDigit()
+                    Text(TextosCuerpo.palabraEstres(estres.estres))
+                        .font(.subheadline)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+
+                BarraEstres24h(
+                    tramos: estres.tramos,
+                    resumenAccesible: TextosCuerpo.resumenBandas(estres.minutosPorBanda)
+                )
+
+                if estres.tranquilo.provisional {
+                    Text("referencia provisional")
+                        .font(.footnote)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+            }
+        }
+    }
+
+    // MARK: - Bandas
+
+    @ViewBuilder
+    private var seccionBandas: some View {
+        if let estres = modelo.estresHoy {
+            VStack(spacing: 0) {
+                filaBanda(icono: Icono.pulso, nombre: "Tranquilo", minutos: estres.minutosPorBanda[0])
+                filaBanda(icono: Icono.pulso, nombre: "Medio", minutos: estres.minutosPorBanda[1])
+                filaBanda(icono: Icono.pulso, nombre: "Alto", minutos: estres.minutosPorBanda[2])
+            }
+        }
+    }
+
+    private func filaBanda(icono: String, nombre: String, minutos: Int) -> some View {
+        FilaSenal(
+            icono: icono,
+            nombre: nombre,
+            valor: "\(minutos) min",
+            estado: ""
+        )
+    }
+
+    // MARK: - Esta semana
+
+    @ViewBuilder
+    private var seccionSemana: some View {
+        if !modelo.estresSemana.isEmpty {
+            VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+                Text("Esta semana")
+                    .font(.headline)
+                    .foregroundStyle(Color(DaysColor.tx))
+
+                Chart(modelo.estresSemana, id: \.dia) { dia in
+                    BarMark(
+                        x: .value("Día", dia.dia, unit: .day),
+                        y: .value("Estrés", dia.estres)
+                    )
+                    .foregroundStyle(Color(DaysColor.cuerpo))
+                    .cornerRadius(Radio.asa)
+                }
+                // El calendario va en el propio Chart: .stride(by: .day) y unit: .day
+                // lo usan para agrupar; en la CI (UTC) sin esto los días se desplazan.
+                .environment(\.calendar, modelo.calendario)
+                .environment(\.timeZone, modelo.calendario.timeZone)
+                .environment(\.locale, Locale(identifier: "es_ES"))
+                .chartYScale(domain: 0...3)
+                .chartYAxis {
+                    AxisMarks(values: [0, 1, 2, 3]) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                            .foregroundStyle(Color(DaysColor.rejilla))
+                        AxisValueLabel()
+                            .foregroundStyle(Color(DaysColor.tx2))
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .day)) { valor in
+                        AxisValueLabel {
+                            if let fecha = valor.as(Date.self) {
+                                Text(diaSemanaCorto(fecha))
+                                    .foregroundStyle(Color(DaysColor.tx2))
+                            }
+                        }
+                    }
+                }
+                .frame(height: 120)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(resumenAccesibleSemana)
+            }
+        }
+    }
+
+    private var resumenAccesibleSemana: String {
+        let media = modelo.estresSemana.isEmpty ? 0 :
+            modelo.estresSemana.map(\.estres).reduce(0, +) / Double(modelo.estresSemana.count)
+        return "Estrés de la semana, media \(formatearEstres(media))"
+    }
+
+    private func diaSemanaCorto(_ fecha: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_ES")
+        f.calendar = modelo.calendario
+        f.timeZone = modelo.calendario.timeZone
+        f.dateFormat = "E"
+        return f.string(from: fecha).prefix(1).uppercased()
+    }
+
+    // MARK: - Sin dato
+
+    @ViewBuilder
+    private var seccionSinDato: some View {
+        Text("Sin datos de estrés y energía")
+            .font(.title3)
+            .foregroundStyle(Color(DaysColor.tx))
+            .frame(maxWidth: .infinity)
+            .padding(.top, Espacio.grupo)
+        if let motivo = modelo.motivoSinDatoEstres {
+            PorQueNoHayDatos(motivo: TextosCuerpo.textoMotivoDia(motivo))
+        }
+    }
+
+    // MARK: - Privado
+
+    private func formatearEstres(_ valor: Double) -> String {
+        String(format: "%.1f", valor).replacingOccurrences(of: ".", with: ",")
+    }
+}
+#endif
