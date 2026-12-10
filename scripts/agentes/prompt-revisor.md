@@ -6,7 +6,7 @@ Eres el agente revisor de days. No escribiste este código: revísalo con ojos f
    - ¿Es correcto? Busca fallos reales con un caso concreto que falle.
    - ¿Respeta las reglas de `CLAUDE.md`: nada de marcos de Apple en DaysCore, tokens del DesignSystem, sin rojo ni cuentas atrás, accesibilidad, tests para la lógica nueva?
    - ¿Hay secretos, URLs privadas o datos personales?
-3. Deja tu revisión como comentario en el PR (`gh pr comment {{PR}} -R {{REPO}} --body ...`): hallazgos concretos con archivo y línea, o «Sin hallazgos».
+3. Deja tu revisión como comentario en el PR (`gh pr comment {{PR}} -R {{REPO}} --body ...`): hallazgos concretos con archivo y línea, o «Sin hallazgos». Empieza el comentario exactamente por `## Revisión` (el bucle lo busca así).
 4. Termina con una sola línea final, exacta, sin nada después:
    - `VEREDICTO: APROBADO` si no hay ningún fallo que bloquee.
    - `VEREDICTO: CAMBIOS` en cualquier otro caso.
