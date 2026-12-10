@@ -383,7 +383,10 @@ final class ComponentesTests: XCTestCase {
     func testCurvaEnergia() {
         let ahora = puntosCurva.last!.0
         capturaAncha(
-            CurvaEnergia(puntos: puntosCurva, ahora: ahora),
+            CurvaEnergia(puntos: puntosCurva, ahora: ahora)
+                .environment(\.locale, Locale(identifier: "es_ES"))
+                .environment(\.calendar, calGrafica)
+                .environment(\.timeZone, calGrafica.timeZone),
             nombre: "curva-energia"
         )
     }
@@ -448,6 +451,9 @@ final class ComponentesTests: XCTestCase {
                 resumenAccesible: "Estrés: 200 min tranquilo, 80 min medio, 10 min alto"
             )
         }
+        .environment(\.locale, Locale(identifier: "es_ES"))
+        .environment(\.calendar, calGrafica)
+        .environment(\.timeZone, calGrafica.timeZone)
         capturaAncha(
             vista,
             nombre: "componentes-c3-ax5",
