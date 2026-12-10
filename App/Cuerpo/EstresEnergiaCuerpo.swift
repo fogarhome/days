@@ -148,6 +148,11 @@ struct EstresEnergiaCuerpo: View {
                     .foregroundStyle(Color(DaysColor.cuerpo))
                     .cornerRadius(Radio.asa)
                 }
+                // El calendario va en el propio Chart: .stride(by: .day) y unit: .day
+                // lo usan para agrupar; en la CI (UTC) sin esto los días se desplazan.
+                .environment(\.calendar, modelo.calendario)
+                .environment(\.timeZone, modelo.calendario.timeZone)
+                .environment(\.locale, Locale(identifier: "es_ES"))
                 .chartYScale(domain: 0...3)
                 .chartYAxis {
                     AxisMarks(values: [0, 1, 2, 3]) { _ in
