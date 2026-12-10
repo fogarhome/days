@@ -98,6 +98,17 @@ private struct EjesConEstilo: ViewModifier {
     let pequena: Bool
     let esAX: Bool
 
+    @Environment(\.calendar) private var calendario
+    @Environment(\.timeZone) private var zona
+    @Environment(\.locale) private var idioma
+
+    /// Horas en el idioma y la zona del entorno: un `.dateTime` suelto usa los de la máquina
+    /// (12 h y Madrid en un Mac, 24 h y UTC en la CI) y las capturas no casaban.
+    private var formatoHora: Date.FormatStyle {
+        Date.FormatStyle(locale: idioma, calendar: calendario, timeZone: zona)
+            .hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+    }
+
     func body(content: Content) -> some View {
         if pequena {
             content
@@ -107,7 +118,7 @@ private struct EjesConEstilo: ViewModifier {
                     AxisMarks(values: .automatic(desiredCount: esAX ? 2 : 4)) { _ in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                             .foregroundStyle(Color(DaysColor.rejilla))
-                        AxisValueLabel(format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute(.twoDigits))
+                        AxisValueLabel(format: formatoHora)
                             .foregroundStyle(Color(DaysColor.tx2))
                     }
                 }
