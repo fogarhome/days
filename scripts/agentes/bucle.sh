@@ -239,7 +239,8 @@ revisar_y_mezclar() {
       log "PR #$pr: CI en rojo"
       if [ "$ronda" -lt "$RONDAS" ]; then
         ronda=$((ronda + 1))
-        guardar_fallo_ci "$pr" "$wt" \
+        # Hasta 3 intentos: el 2026-12-10 un corte con GitHub dejó el PR para Sito sin ronda.
+        { guardar_fallo_ci "$pr" "$wt" || { sleep 120; guardar_fallo_ci "$pr" "$wt"; } || { sleep 300; guardar_fallo_ci "$pr" "$wt"; }; } \
           && corregir "$pr" "$n" "$wt" "$rama" "la CI está en rojo; las líneas del fallo están en .fallo-ci.txt." && continue
       fi
       dejar_para_sito "$pr" "$n"
@@ -255,7 +256,7 @@ revisar_y_mezclar() {
 
     if [ "$veredicto" = "VEREDICTO: CAMBIOS" ] && [ "$ronda" -lt "$RONDAS" ]; then
       ronda=$((ronda + 1))
-      guardar_revision "$pr" "$wt" \
+      { guardar_revision "$pr" "$wt" || { sleep 120; guardar_revision "$pr" "$wt"; }; } \
         && corregir "$pr" "$n" "$wt" "$rama" "el revisor pidió cambios; su revisión está en .revision.txt." && continue
       dejar_para_sito "$pr" "$n"
       return
