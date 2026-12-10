@@ -1,39 +1,51 @@
 # Teclado de dictado
 
-Copia de trabajo de la spec y del plan del teclado de dictado. La fuente está en el vault, en «DYS Spec - Teclado de dictado» (2026-12-10). Es parte del módulo Fogar.
+Copia de trabajo de la spec y del plan del teclado de dictado. La fuente está en el vault, en «DYS Spec - Teclado de dictado» (2026-12-10; revisada el mismo día: proveedor intercambiable y sin iniciar sesión). Es parte del módulo Fogar.
 
 ## Spec
 
 ### Para qué
-Un teclado de days para dictar en cualquier app del iPhone. Funciona como los teclados de dictado tipo Wispr Flow, pero contra el gateway de Fogar (`/speech/dictation`). days **solo es cliente**: transcribir, corregir y aprender vocabulario es cosa del gateway y del transcriptor. Sin conexión con el gateway, el teclado dice que no está disponible y no hay plan B: el dictado de Apple ya está en el teclado del sistema.
+Un teclado de days para dictar en cualquier app del iPhone. Funciona como los teclados de dictado tipo Wispr Flow, contra un **proveedor de transcripción intercambiable**. El primero y único por ahora es el gateway de Fogar (`/speech/dictation`).
+
+days **solo es cliente**: transcribir, corregir y aprender vocabulario es cosa del proveedor. Sin conexión con el proveedor, el teclado dice que no está disponible y no hay plan B: el dictado de Apple ya está en el teclado del sistema.
 
 ### Cómo funciona
 1. En cualquier app, la persona cambia al teclado de days y toca el micro.
 2. Si days no tiene una sesión de dictado abierta, se abre un momento (`days://dictar`), enciende el micrófono y enseña «Vuelve a tu app». Desde iOS 26.4 la vuelta es a mano: se desliza por el borde de abajo o se toca «← App».
-3. La persona habla y toca otra vez para terminar. days manda el audio al gateway y deja el texto en el contenedor compartido. El teclado lo inserta.
+3. La persona habla y toca otra vez para terminar. days manda el audio al proveedor y deja el texto en el contenedor compartido. El teclado lo inserta.
 4. Mientras la sesión siga abierta, los siguientes dictados no abren days. La sesión se cierra sola tras 5 minutos sin dictar.
 
 **Por qué así:** Apple no deja que un teclado use el micrófono. Una app en segundo plano puede seguir grabando lo que ya grababa, pero no puede empezar a grabar. Por eso graba la app, el micrófono sigue encendido durante la sesión y el teclado solo hace de botón. Fuera de una toma, el audio no se envía.
 
+### Proveedor intercambiable (puertos y adaptadores)
+- **El puerto** es `ProveedorDictado`, en `DaysCore`. Abre una toma, recibe audio float32 mono a 16 kHz y, al terminar, devuelve texto y motivo de cierre.
+- **Nada fuera del adaptador** sabe qué hay detrás: ni el servicio de dictado, ni el teclado, ni la pantalla.
+- **Un adaptador** son dos piezas: la lógica de su protocolo, pura y probada en `DaysCore`, y su transporte, en la app. Cada adaptador declara sus campos de configuración.
+- **Adaptador de hoy: el gateway de Fogar.**
+  - Pide dirección y clave de aparato.
+  - La clave la crea el administrador con `fogar-gw clients add --name "days" --type app` (por defecto con el permiso `conversations:write`) y se pega en days. **No se inicia sesión.**
+- **Adaptadores futuros** (ElevenLabs u otros) se añaden sin tocar el puerto, solo si se pueden hacer sin meter lógica de corrección en el cliente.
+
 ### Reglas
-- **El teclado nunca tiene la clave ni sale a internet.** La clave del aparato vive en el Llavero de la app y la contraseña no se guarda.
-- **Inicio de sesión como aparato personal:** `POST /auth/login` con `client_type: "app"`, `capabilities: ["mic"]` y `scopes: ["conversations:write"]` (protocolo del gateway, §0).
+- **El teclado nunca tiene la clave ni sale a internet.** La clave vive en el Llavero de la app.
 - **Solo HTTPS y WSS**, sin excepciones de App Transport Security.
-- **Una toma es una conexión** a `/speech/dictation`:
+- **Gateway:** una toma es una conexión a `/speech/dictation`:
   - saludo `{"protocol": 5, "token"}`;
   - audio PCM float32 little-endian, mono y a 16 kHz;
   - `{"type": "end"}` al parar;
   - nunca dos tomas a la vez.
-- **No se pierde lo dictado.** Si la toma no acaba en `1000`, se inserta lo que haya llegado (las `transcription` más el último `transcription_partial`) y el teclado avisa de que puede faltar el final.
+- **No se pierde lo dictado.** Si la toma no acaba bien, se inserta lo que haya llegado y el teclado avisa de que puede faltar el final.
 - **Un resultado que llega con el teclado oculto no se inserta solo.** Se guarda 2 minutos y el teclado ofrece «Insertar último dictado».
 - **`days://dictar` solo empieza una toma con el id de un solo uso** que dejó el teclado en el contenedor compartido, y con menos de 30 s de antigüedad.
 - El dictado es del módulo Fogar: en la app va dentro de `#if !TIENDA`.
 
 ### Fuera de alcance
-- Corrección con IA y vocabulario (gateway y transcriptor).
+- Más adaptadores que el del gateway.
+- Iniciar sesión o emparejar con código.
+- Corrección con IA y vocabulario (son del proveedor).
 - Dictado de Apple, cola sin conexión y texto en directo.
 - Grabar dentro del teclado (vista web oculta).
-- QWERTY, Watch, widgets y emparejar con código.
+- QWERTY, Watch y widgets.
 - Quitar el teclado de la build de la tienda: se hará al publicar.
 
 ## Plan
@@ -41,43 +53,62 @@ Un teclado de days para dictar en cualquier app del iPhone. Funciona como los te
 Cada tarea es una issue con las etiquetas `agente` y `tarea`, en orden, y cada una depende de la anterior.
 
 **Cómo se reparte:**
-- El protocolo y el contrato, en `DaysCore` (módulo nuevo `Dictado`, puro).
-- El inicio de sesión, en `FogarClient`.
+- El puerto, el contrato entre la app y el teclado, y la lógica del protocolo del gateway, en `DaysCore` (módulo nuevo `Dictado`, puro).
 - El componente del teclado, en `DesignSystem`.
-- La grabación, el Llavero y las pantallas, en `App/Dictado/`.
+- El transporte del gateway, la grabación, el Llavero y las pantallas, en `App/Dictado/`.
 - El teclado, en `Teclado/` (target `DaysTeclado`).
+- `FogarClient` no cambia.
 
 ### Restricciones globales
 - `DaysCore` puro y probado con `./scripts/agentes/test-linux.sh`. Swift Testing en los paquetes; XCTest con SnapshotTesting en `AppTests`.
 - `AppCore` no cambia. `DesignSystem` no depende de `DaysCore`.
+- Fuera de los adaptadores, nada nombra el gateway: se habla con `any ProveedorDictado`.
 - Solo tokens de `DESIGN.md`, nada a mano. Sin rojo de estado.
 - SF Symbols en `Icono` (ya existe `Icono.dictado = "mic"`) y toda acción con etiqueta de accesibilidad. Dynamic Type hasta AX5 en las pantallas de la app.
 - Capturas con `.iPhone13Pro`, `perceptualPrecision: 0.98`, en oscuro, mediante `./scripts/agentes/test-app.sh`.
-- Ni direcciones, ni usuarios, ni claves, ni texto dictado en código, tests, capturas o logs. En los tests: `https://fogar.example` y `token-de-prueba`.
+- Ni direcciones, ni claves, ni texto dictado en código, tests, capturas o logs. En los tests: `https://fogar.example` y `clave-de-prueba`.
 - Identificadores:
   - App Group `group.com.fogarhome.days`;
   - bundle del teclado `com.fogarhome.days.teclado`;
   - esquema de URL `days`;
-  - servicio del Llavero `com.fogarhome.days.fogar`.
+  - servicio del Llavero `com.fogarhome.days.dictado`.
 - Textos en `TextosDictado` (provisionales hasta su pasada propia). Español de España.
 
 ### Foco de revisión
-1. **Toma cortada** (`4901` tras `end`, `1011`, `1006`): se inserta lo llegado más el último parcial, con `completo == false`. → tarea 1.
-2. **Toma sin habla** (`1000` sin ninguna `transcription`): no se inserta nada y el teclado vuelve a «listo». → tareas 1 y 5.
-3. **`days://dictar` sin id, con un id viejo o con uno repetido:** no se enciende el micro. → tareas 1 y 4.
-4. **Dirección escrita de cualquier forma** (`host`, `host:8004`, `https://host/`, `http://host`, con espacios): se normaliza o se rechaza `http`. → tarea 2.
-5. **Llamada o Siri a mitad de toma:** la toma termina como con `end` y lo llegado se guarda. → tarea 4 (prueba a mano).
+1. **Toma cortada** (`4901` tras `end`, `1011`, `1006`): se devuelve lo llegado más el último parcial, con `completo == false`. → tarea 1.
+2. **Toma sin habla** (`1000` sin ninguna `transcription`): no se inserta nada y el teclado vuelve a «listo». → tareas 1 y 4.
+3. **`days://dictar` sin id, con un id viejo o con uno repetido:** no se enciende el micro. → tareas 1 y 3.
+4. **Dirección escrita de cualquier forma** (`host`, `host:8004`, `https://host/`, `http://host`, con espacios): se normaliza o se rechaza `http`. → tarea 1.
+5. **Llamada o Siri a mitad de toma:** la toma termina como al parar y lo llegado se guarda. → tarea 3 (prueba a mano).
 
-### Tarea 1: módulo `Dictado` (contrato y protocolo)
+### Tarea 1: módulo `Dictado` (puerto, contrato y protocolo del gateway)
 **Archivos:**
+- `Packages/DaysCore/Sources/Dictado/Puerto.swift`
 - `Packages/DaysCore/Sources/Dictado/Contrato.swift`
-- `Packages/DaysCore/Sources/Dictado/Toma.swift`
-- `Packages/DaysCore/Tests/DictadoTests/TomaTests.swift`
-- `Packages/DaysCore/Tests/DictadoTests/ContratoTests.swift`
+- `Packages/DaysCore/Sources/Dictado/Gateway/ProtocoloGateway.swift`
+- `Packages/DaysCore/Sources/Dictado/Gateway/ConfigGateway.swift`
+- `Packages/DaysCore/Tests/DictadoTests/` (`ProtocoloGatewayTests`, `ConfigGatewayTests`, `ContratoTests`)
 - `Packages/DaysCore/Package.swift`: producto, target y test target `Dictado`, sin dependencias.
 
 **Produce:**
 ```swift
+// Puerto.swift
+public enum MotivoCierre: Sendable, Equatable { case terminado, noDisponible, credencial }
+public struct CierreToma: Sendable, Equatable {
+    public let texto: String
+    public let completo: Bool      // solo con .terminado
+    public let motivo: MotivoCierre
+}
+public protocol TomaDictado: AnyObject, Sendable {
+    func enviar(_ muestras: [Float]) async           // float32, mono, 16 kHz
+    func terminar() async -> CierreToma              // cierra la toma y espera al texto
+}
+public protocol ProveedorDictado: Sendable {
+    func empezarToma() async throws -> any TomaDictado  // si lanza, la toma no empezó
+}
+public enum TipoProveedor: String, Codable, Sendable, CaseIterable { case gateway }
+
+// Contrato.swift (entre la app y el teclado)
 public enum EstadoDictado: String, Codable, Sendable {
     case sinConfigurar, sinSesion, listo, escuchando, transcribiendo, noDisponible, sinPermisoMicro
 }
@@ -86,17 +117,17 @@ public struct PeticionDictado: Codable, Sendable, Equatable {
     public let hora: Date
     public func valida(id: UUID, ahora: Date) -> Bool       // mismo id y menos de 30 s
 }
+public struct OrdenDictado: Codable, Sendable, Equatable {
+    public enum Tipo: String, Codable, Sendable { case empezar, parar }
+    public let tipo: Tipo
+    public let id: UUID            // nuevo en cada empezar; parar repite el de su toma
+}
 public struct ResultadoDictado: Codable, Sendable, Equatable {
     public let id: UUID            // el de la PeticionDictado o la OrdenDictado que empezó la toma
     public let texto: String
     public let completo: Bool
     public let hora: Date
     public func vigente(ahora: Date) -> Bool                 // menos de 120 s
-}
-public struct OrdenDictado: Codable, Sendable, Equatable {
-    public enum Tipo: String, Codable, Sendable { case empezar, parar }
-    public let tipo: Tipo
-    public let id: UUID            // nuevo en cada empezar; parar repite el de su toma
 }
 public enum Compartido {
     public static let grupo = "group.com.fogarhome.days"
@@ -111,15 +142,17 @@ public enum Compartido {
     public static let sesionInactivaMax: TimeInterval = 300
 }
 
-public enum MotivoCierre: Sendable, Equatable { case terminado, noDisponible, claveCaducada, sinPermiso, error }
-public struct CierreToma: Sendable, Equatable {
-    public let texto: String
-    public let completo: Bool      // solo con .terminado
-    public let motivo: MotivoCierre
+// Gateway/ConfigGateway.swift
+public struct ConfigGateway: Codable, Sendable, Equatable {
+    public let base: URL
+    public static func base(desde texto: String) -> URL?   // ver reglas
+    public var urlDictado: URL { get }                     // wss://…/speech/dictation
 }
-public struct Toma: Sendable {
+
+// Gateway/ProtocoloGateway.swift (lógica pura de una toma de /speech/dictation)
+public struct ProtocoloGateway: Sendable {
     public init()
-    public static func saludo(token: String) -> String       // {"protocol":5,"token":"…"}
+    public static func saludo(clave: String) -> String       // {"protocol":5,"token":"…"}
     public static let fin: String                             // {"type":"end"}
     public static func empaquetar(_ muestras: [Float]) -> Data   // float32 little-endian
     public mutating func recibir(_ mensaje: String)            // transcription_partial y transcription; lo demás se ignora
@@ -131,80 +164,40 @@ public struct Toma: Sendable {
 **Reglas:**
 - Códigos de cierre:
   - `1000` → `.terminado`;
-  - `4901` → `.noDisponible`;
-  - `4010` y `4200` → `.claveCaducada`;
-  - `4011` → `.sinPermiso`;
-  - cualquier otro → `.error`.
+  - `4010`, `4200` y `4011` → `.credencial`;
+  - cualquier otro (`4901`, `1011`, `1006`…) → `.noDisponible`.
 - Con un motivo distinto de `.terminado`, el texto de `CierreToma` es `texto` más el último `transcription_partial` que llegó después de la última `transcription`, si lo hay.
 - Un JSON mal formado o de un tipo desconocido no rompe nada.
-
-**Tests:**
-- `saludo` y `fin` exactos, comparados como JSON.
-- `empaquetar([1.0, -0.5])` da los 8 bytes `00 00 80 3F 00 00 00 BF`.
-- Dos `transcription` («Hola.» y « qué tal ») → «Hola. qué tal».
-- `1000` sin mensajes → texto vacío, `completo == true`.
-- `4901` con una final y un parcial posterior → los dos, `completo == false`.
-- El parcial anterior a la última final no se añade.
-- Cada código de la tabla da su motivo; `1006` da `.error`.
-- Basura y tipos desconocidos se ignoran.
-- `valida`: mismo id a los 29 s sí; a los 31 s no; otro id no.
-- `vigente`: a los 119 s sí y a los 121 s no.
-- `EstadoDictado`, `PeticionDictado`, `OrdenDictado` y `ResultadoDictado` sobreviven a una vuelta de `JSONEncoder` y `JSONDecoder`.
-
-### Tarea 2: iniciar y cerrar sesión en `FogarClient`
-**Archivos:**
-- `Packages/DaysCore/Sources/FogarClient/Sesion.swift`
-- `Packages/DaysCore/Tests/FogarClientTests/SesionTests.swift`
-
-**Produce:**
-```swift
-extension FogarClient {
-    public static func base(desde texto: String) -> URL?   // ver reglas
-    public func peticionLogin(usuario: String, contrasena: String, nombreAparato: String) -> URLRequest
-    public func peticionLogout(token: String) -> URLRequest
-    public var urlDictado: URL { get }                     // wss://…/speech/dictation
-}
-public struct SesionFogar: Decodable, Sendable, Equatable {
-    public let clientId: String      // "client_id"
-    public let token: String
-    public let scopes: [String]
-}
-public enum ErrorLogin: Error, Sendable, Equatable {
-    case credenciales                       // 401
-    case transporteInseguro                 // 403
-    case demasiadosIntentos(segundos: Int?) // 429 + Retry-After
-    case servidor(codigo: Int)              // el resto
-}
-public func respuestaLogin(codigo: Int, cuerpo: Data, retryAfter: String?) -> Result<SesionFogar, ErrorLogin>
-```
-
-**Reglas de `base(desde:)`:**
-- Quita los espacios de los extremos.
-- `https://host[:puerto][/]` se acepta tal cual, sin la barra final.
-- Sin esquema, `https://` delante; sin puerto, el `8004`.
-- `http://`, `ws://` y cualquier otro esquema → `nil`. Una ruta distinta de `/` → `nil`.
-
-**Reglas de las peticiones:**
-- `peticionLogin`: `POST <base>/auth/login`, JSON con `username`, `password`, `device_name`, `client_type: "app"`, `capabilities: ["mic"]` y `scopes: ["conversations:write"]`.
-- `peticionLogout`: `POST <base>/auth/logout` con `Authorization: Bearer`.
+- `ConfigGateway.base(desde:)`:
+  - quita los espacios de los extremos;
+  - `https://host[:puerto][/]` se acepta, sin la barra final;
+  - sin esquema, `https://` delante; sin puerto, el `8004`;
+  - `http://`, `ws://` u otro esquema → `nil`; una ruta distinta de `/` → `nil`.
 - `urlDictado` cambia `https` por `wss`, con el mismo host y puerto.
 
 **Tests:**
-- `base`:
+- `ProtocoloGateway`:
+  - `saludo` y `fin` exactos, comparados como JSON;
+  - `empaquetar([1.0, -0.5])` da los 8 bytes `00 00 80 3F 00 00 00 BF`;
+  - dos `transcription` («Hola.» y « qué tal ») → «Hola. qué tal»;
+  - `1000` sin mensajes → texto vacío, `completo == true`;
+  - `4901` con una final y un parcial posterior → los dos, `completo == false`, `.noDisponible`;
+  - el parcial anterior a la última final no se añade;
+  - cada código de la tabla da su motivo;
+  - basura y tipos desconocidos se ignoran.
+- `ConfigGateway`:
   - `"host"` → `https://host:8004`;
   - `" https://host.example/ "` → `https://host.example`;
   - `"host:9000"` → puerto 9000;
   - `"http://host"` → `nil`;
-  - `"https://host/x"` → `nil`.
-- El cuerpo del login, decodificado, tiene los seis campos con esos valores.
-- El logout lleva la cabecera.
-- `urlDictado` de `https://fogar.example:8004` es `wss://fogar.example:8004/speech/dictation`.
-- `respuestaLogin`:
-  - `201` con `client_id`, `token` y `scopes` → `.success`;
-  - `401`, `403` y `500` → su error;
-  - `429` con `Retry-After: 30` → `.demasiadosIntentos(segundos: 30)`.
+  - `"https://host/x"` → `nil`;
+  - `urlDictado` de `https://fogar.example:8004` → `wss://fogar.example:8004/speech/dictation`.
+- Contrato:
+  - `valida`: mismo id a los 29 s sí; a los 31 s no; otro id no;
+  - `vigente`: a los 119 s sí y a los 121 s no;
+  - los tipos `Codable` sobreviven a una vuelta de `JSONEncoder` y `JSONDecoder`.
 
-### Tarea 3: pantalla «Dictado» y Llavero
+### Tarea 2: pantalla «Dictado» y Llavero
 **Archivos:**
 - `App/Dictado/Llavero.swift`
 - `App/Dictado/AjustesDictado.swift`
@@ -216,19 +209,18 @@ public func respuestaLogin(codigo: Int, cuerpo: Data, retryAfter: String?) -> Re
 
 **Produce:**
 ```swift
-enum Llavero {   // kSecClassGenericPassword, servicio com.fogarhome.days.fogar, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-    static func guardar(_ token: String, cuenta: String) throws
+enum Llavero {   // kSecClassGenericPassword, servicio com.fogarhome.days.dictado, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    static func guardar(_ valor: String, cuenta: String) throws
     static func leer(cuenta: String) -> String?
     static func borrar(cuenta: String)
 }
 @MainActor @Observable final class AjustesDictado {
-    var base: URL?            // UserDefaults de la app
-    var usuario: String?
-    var nombreAparato: String // por defecto "days en iPhone"
-    var conectado: Bool { get } // hay token en el Llavero para la cuenta actual
-    func iniciarSesion(contrasena: String) async -> ErrorLogin?   // usa FogarClient y guarda el token
-    func cerrarSesion() async                                      // logout (si falla, igual borra) y borra el token
-    func publicarEstado(_ estado: EstadoDictado)                   // contenedor compartido + avisoEstado
+    var tipo: TipoProveedor            // UserDefaults de la app; hoy solo .gateway
+    var gateway: ConfigGateway?        // UserDefaults de la app
+    var configurado: Bool { get }      // hay configuración y clave en el Llavero (cuenta = tipo.rawValue)
+    func guardarGateway(direccion: String, clave: String) -> Bool   // false si la dirección no vale
+    func olvidar()                                                   // borra configuración y clave
+    func publicarEstado(_ estado: EstadoDictado)                     // contenedor compartido + avisoEstado
 }
 struct PantallaDictado: View
 ```
@@ -236,18 +228,21 @@ struct PantallaDictado: View
 **Reglas:**
 - `days://dictado` abre `PantallaDictado` en una hoja.
 - La pantalla tiene:
-  - campos de dirección, usuario, contraseña y nombre del aparato;
-  - «Iniciar sesión», y un mensaje por cada `ErrorLogin`;
-  - conectado: gateway, usuario y aparato, y «Cerrar sesión»;
+  - el proveedor (hoy solo «Gateway de Fogar»);
+  - los campos de ese proveedor: dirección y clave de aparato (campo seguro);
+  - una línea de ayuda: «Crea la clave en el servidor con `fogar-gw clients add --name "days" --type app`»;
+  - «Guardar», y un mensaje si la dirección no vale;
+  - configurado: dirección, «Cambiar» y «Olvidar»;
   - los pasos para activar el teclado, con «Permitir acceso completo».
-- Al iniciar sesión publica `.sinSesion`, y al cerrarla, `.sinConfigurar`.
-- La contraseña nunca se guarda. Nada de esto se escribe en los logs.
+- Al guardar publica `.sinSesion`, y al olvidar, `.sinConfigurar`.
+- La clave no se enseña una vez guardada ni se escribe en los logs.
 - Todo dentro de `#if !TIENDA`.
 
-**Tests (capturas):** `PantallaDictado` sin sesión, con sesión, con el error de credenciales y en AX5.
+**Tests (capturas):** `PantallaDictado` sin configurar, configurada, con dirección no válida y en AX5.
 
-### Tarea 4: servicio de dictado
+### Tarea 3: servicio de dictado y adaptador del gateway
 **Archivos:**
+- `App/Dictado/ProveedorGateway.swift`
 - `App/Dictado/Grabadora.swift`
 - `App/Dictado/CanalCompartido.swift`
 - `App/Dictado/ServicioDictado.swift`
@@ -259,6 +254,10 @@ struct PantallaDictado: View
 
 **Produce:**
 ```swift
+struct ProveedorGateway: ProveedorDictado {   // el único sitio de la app que conoce el gateway
+    init(config: ConfigGateway, clave: String)
+    func empezarToma() async throws -> any TomaDictado   // URLSessionWebSocketTask a urlDictado, manda el saludo
+}
 final class CanalCompartido: Sendable {   // UserDefaults(suiteName: Compartido.grupo) + CFNotificationCenterGetDarwinNotifyCenter
     func escribir<T: Codable>(_ valor: T, clave: String)
     func leer<T: Codable>(_ tipo: T.Type, clave: String) -> T?
@@ -272,6 +271,7 @@ final class CanalCompartido: Sendable {   // UserDefaults(suiteName: Compartido.
     var capturando: Bool      // solo se entregan trozos con true
 }
 @MainActor @Observable final class ServicioDictado {
+    init(ajustes: AjustesDictado, canal: CanalCompartido, proveedor: @escaping @MainActor () -> (any ProveedorDictado)?)
     var estado: EstadoDictado { get }
     func abrir(url: URL) async          // days://dictar?id=<uuid>
     func empezarToma() async
@@ -282,33 +282,40 @@ struct VuelveATuApp: View
 ```
 
 **Reglas:**
+- `ServicioDictado` solo conoce `any ProveedorDictado`. `DaysApp` le pasa una función que construye un `ProveedorGateway` con `ajustes.gateway` y la clave del Llavero, o `nil` si no hay configuración.
+- `ProveedorGateway`:
+  - `enviar` manda `.data(ProtocoloGateway.empaquetar(_:))`;
+  - `terminar` manda `ProtocoloGateway.fin`, lee mensajes hasta el cierre y devuelve `cerrar(codigo:)` con el `closeCode` (o `1006` si se corta);
+  - si no conecta, `empezarToma` lanza.
 - `abrir(url:)`:
   - lee la `PeticionDictado` del canal y comprueba `valida(id:ahora:)`;
   - si no vale, no hace nada;
   - si vale, pide el permiso de micro si hace falta (sin permiso, publica `.sinPermisoMicro`), enciende la grabadora, empieza la toma y enseña `VuelveATuApp`.
 - La orden `empezar` o `parar` llega por `avisoOrden` y se lee de `claveOrden`.
 - Toma:
-  - abre `URLSessionWebSocketTask` a `urlDictado`;
-  - manda `Toma.saludo`;
-  - con `capturando = true`, manda cada trozo como `.data(Toma.empaquetar(_:))`;
-  - al parar, `Toma.fin`, y espera al cierre;
-  - con `Toma.cerrar(codigo:)` escribe un `ResultadoDictado` con el id de la orden y avisa con `avisoResultado`.
-- Estados que publica: `.escuchando` al empezar, `.transcribiendo` al parar y `.listo` al cerrar.
-- Si el motivo es `.claveCaducada`, borra el token y publica `.sinSesion`.
-- Si es `.noDisponible` o `.error` (también si no se puede conectar), publica `.noDisponible` hasta la siguiente toma. El teclado dice «No disponible ahora» y nada más.
-- `VuelveATuApp` lleva «Terminar sesión», que llama a `cerrarSesion()`.
-- Una interrupción de `AVAudioSession` a mitad de toma hace lo mismo que `parar`.
+  - `empezarToma()` del proveedor;
+  - con `capturando = true`, cada trozo va a `enviar`;
+  - al parar, `terminar()`;
+  - escribe un `ResultadoDictado` con el id de la orden y avisa con `avisoResultado`.
+- Estados que publica:
+  - `.escuchando` al empezar, `.transcribiendo` al parar y `.listo` al acabar;
+  - `.credencial`: borra la clave y publica `.sinConfigurar`;
+  - `.noDisponible`, o `empezarToma` lanza: publica `.noDisponible` hasta la siguiente toma. El teclado dice «No disponible ahora» y nada más.
+- Una interrupción de `AVAudioSession` a mitad de toma hace lo mismo que parar.
 - Tras `Compartido.sesionInactivaMax` sin tomas: apaga la grabadora y publica `.sinSesion`.
-- Nunca hay dos tomas a la vez.
-- El texto dictado y el token no se escriben en ningún log.
+- `VuelveATuApp` lleva «Terminar sesión», que llama a `cerrarSesion()`.
+- Nunca hay dos tomas a la vez. El texto dictado y la clave no se escriben en ningún log.
 
 **Tests:**
 - Captura de `VuelveATuApp` (normal y AX5).
-- Con un `CanalCompartido` de suite de prueba, `abrir(url:)` con un id que no coincide no cambia `estado`.
+- Con un proveedor falso que devuelve un `CierreToma` fijo y un `CanalCompartido` de suite de prueba:
+  - `abrir(url:)` con un id que no coincide no cambia `estado`;
+  - una toma completa deja el `ResultadoDictado` con el id de la orden;
+  - `.credencial` deja `.sinConfigurar`.
 
 **Prueba a mano** (simulador con el micro del Mac): una toma contra un gateway de pruebas y una interrupción. Apunta en el PR qué probaste.
 
-### Tarea 5: el teclado
+### Tarea 4: el teclado
 **Archivos:**
 - `Packages/DaysApple/Sources/DesignSystem/TecladoDictado.swift`
 - `Teclado/ControladorTeclado.swift`
@@ -331,16 +338,16 @@ final class ControladorTeclado: UIInputViewController
 
 **Reglas:**
 - Sin `hasFullAccess` → `.sinAccesoCompleto`, y el micro abre `days://dictado`.
-- `.sinConfigurar` o `.sinSesion` sin token → `.configurar`.
+- `.sinConfigurar` → `.configurar`, y el micro abre `days://dictado`.
 - Micro:
-  - sin sesión abierta: escribe una `PeticionDictado` nueva y abre `days://dictar?id=<id>`, recorriendo la cadena de responders hasta `UIApplication` y llamando a `open(_:options:completionHandler:)`;
+  - sin sesión abierta (`.sinSesion`): escribe una `PeticionDictado` nueva y abre `days://dictar?id=<id>`, recorriendo la cadena de responders hasta `UIApplication` y llamando a `open(_:options:completionHandler:)`;
   - con sesión: escribe una `OrdenDictado` (`empezar` con un id nuevo, o `parar` con el de su toma) y avisa.
 - Resultado:
   - si el teclado está a la vista y el id es el de la última petición u orden del canal (no el que tenga en memoria: iOS puede volver a crear el teclado al regresar de days) y no está en `claveResultadoUsado`, lo inserta con `textDocumentProxy.insertText`, con un espacio delante si `documentContextBeforeInput` no acaba en espacio ni está vacío, y lo marca en `claveResultadoUsado`;
   - si `completo == false`, enseña `.faltaFinal` un momento;
   - si el teclado no estaba a la vista y el resultado sigue `vigente` y sin usar, `ultimoDictado = true`.
 - El globo sale solo si `needsInputModeSwitchKey`, con `handleInputModeList(from:with:)`.
-- El teclado no importa `FogarClient` ni hace peticiones de red.
+- El teclado no importa nada de red ni sabe qué proveedor hay detrás.
 
 **Tests (capturas):** `TecladoDictado` en cada `Aspecto`, con y sin globo, y con «Insertar último dictado».
 
