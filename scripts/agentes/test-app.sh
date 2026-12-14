@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 xcodegen generate >/dev/null
+# Misma zona que la CI (los runners de GitHub van en UTC): si no, un fallo de capturas que solo
+# sale en la CI (eje de horas o de días en la zona de la máquina) no se ve aquí (#80, #81).
+export TEST_RUNNER_TZ="${TEST_RUNNER_TZ:-UTC}"
 # Carpeta de compilación compartida entre worktrees: si no, cada issue compila de cero y llena el disco.
 xcodebuild -project Days.xcodeproj -scheme Days \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
