@@ -207,6 +207,19 @@ guardar_revision() {
   [ -s "$wt/.revision.txt" ]
 }
 
+# «CAMBIOS» si la última revisión del bucle es posterior al último commit del PR y acaba en esa línea.
+# Solo CAMBIOS: uno viejo cuesta una ronda de corrección; APROBADO siempre sale de una revisión nueva.
+# El 2026-12-14, al retomar la #111, un segundo revisor aprobó el mismo código que el primero
+# había rechazado, y se mezcló sin los arreglos.
+veredicto_previo() {
+  local pr="$1" yo
+  yo="$(gh api user --jq .login)"
+  gh pr view "$pr" -R "$REPO" --json comments,commits --jq "
+    (.commits | last | .committedDate) as \$c
+    | [.comments[] | select(.author.login == \"$yo\" and (.body | startswith(\"## Revisión\")) and .createdAt > \$c)]
+    | last | (.body // \"\") | split(\"\n\") | map(select(test(\"\\\\S\"))) | last // \"\" | select(test(\"^VEREDICTO: CAMBIOS\\\\s*$\")) | sub(\"\\\\s+$\"; \"\")"
+}
+
 # Una ronda de corrección. Devuelve 1 si el agente no empujó nada nuevo.
 corregir() {
   local pr="$1" n="$2" wt="$3" rama="$4" motivo="$5" antes despues r=0
@@ -258,9 +271,14 @@ revisar_y_mezclar() {
     fi
 
     # 2. Otro agente, sin el contexto del primero, revisa el diff contra las specs.
-    log "PR #$pr: CI en verde; pido revisión"
-    # Con límite: el 2026-12-09 un revisor tardó 6 h y volvió vacío.
-    veredicto="$(con_limite "$LIMITE_REVISOR" agente_revisor "$pr" "$wt" 2>>"$LOG" | tail -n 1)" || veredicto="" # si el revisor falla, el PR queda para Sito; antes tumbaba el bucle
+    veredicto="$(veredicto_previo "$pr" 2>>"$LOG" || true)"
+    if [ -n "$veredicto" ]; then
+      log "PR #$pr: CI en verde; ya hay revisión de este código"
+    else
+      log "PR #$pr: CI en verde; pido revisión"
+      # Con límite: el 2026-12-09 un revisor tardó 6 h y volvió vacío.
+      veredicto="$(con_limite "$LIMITE_REVISOR" agente_revisor "$pr" "$wt" 2>>"$LOG" | tail -n 1)" || veredicto="" # si el revisor falla, el PR queda para Sito; antes tumbaba el bucle
+    fi
     # Llaves: con locale UTF-8, el bash 3.2 de macOS lee «» como parte del nombre y set -u tumba el bucle.
     log "PR #$pr: veredicto «${veredicto}»"
 
