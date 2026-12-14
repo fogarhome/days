@@ -8,9 +8,9 @@ enum SeccionCuerpo: String, CaseIterable {
     case resumen, sueno, estresEnergia
 }
 
-/// Tarjetas editables del Resumen (c4-c0.md, tarea 7).
+/// Tarjetas editables del Resumen (c4-c0.md, tarea 7; c3.md, tarea 5).
 enum TarjetaCuerpo: String, CaseIterable, Codable, Identifiable {
-    case monitorSalud, sueno, esfuerzo
+    case monitorSalud, sueno, esfuerzo, energia, estres
     var id: String { rawValue }
 
     var nombre: String {
@@ -18,6 +18,8 @@ enum TarjetaCuerpo: String, CaseIterable, Codable, Identifiable {
         case .monitorSalud: "Monitor de salud"
         case .sueno:        "Sueño"
         case .esfuerzo:     "Esfuerzo"
+        case .energia:      "Energía"
+        case .estres:       "Estrés"
         }
     }
 }
@@ -262,6 +264,8 @@ struct ResumenCuerpo: View {
                     case .monitorSalud: tarjetaSenales
                     case .sueno:        tarjetaSueno
                     case .esfuerzo:     tarjetaEsfuerzo
+                    case .energia:      tarjetaEnergia
+                    case .estres:       tarjetaEstres
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -391,6 +395,87 @@ struct ResumenCuerpo: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    // MARK: - Tarjeta de Energía (c3.md, tarea 5)
+
+    private var tarjetaEnergia: some View {
+        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+            Text("Energía")
+                .font(.headline)
+                .foregroundStyle(Color(DaysColor.tx))
+            Button { seccion = .estresEnergia } label: {
+                if let energia = modelo.energiaHoy {
+                    VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+                        Text("\(Int(energia.ahora.rounded()))")
+                            .font(.system(.title2, design: .rounded, weight: .semibold))
+                            .foregroundStyle(Color(DaysColor.cuerpo))
+                            .monospacedDigit()
+                        CurvaEnergia(
+                            puntos: energia.puntos.map { ($0.momento, $0.valor) },
+                            ahora: energia.puntos.last?.momento,
+                            pequena: true
+                        )
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(TextosCuerpo.etiquetaAccesibleEnergiaTarjeta(
+                        ahora: Int(energia.ahora.rounded())
+                    ))
+                    .accessibilityAddTraits(.isButton)
+                } else {
+                    Text("Sin datos de hoy")
+                        .font(.subheadline)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .environment(\.calendar, modelo.calendario)
+        .environment(\.timeZone, modelo.calendario.timeZone)
+        .environment(\.locale, Locale(identifier: "es_ES"))
+    }
+
+    // MARK: - Tarjeta de Estrés (c3.md, tarea 5)
+
+    private var tarjetaEstres: some View {
+        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+            Text("Estrés")
+                .font(.headline)
+                .foregroundStyle(Color(DaysColor.tx))
+            Button { seccion = .estresEnergia } label: {
+                if let estres = modelo.estresHoy {
+                    VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
+                        HStack(alignment: .firstTextBaseline, spacing: Espacio.elementoEnGrupo) {
+                            Text(formatearEstres(estres.estres))
+                                .font(.system(.title2, design: .rounded, weight: .semibold))
+                                .foregroundStyle(Color(DaysColor.cuerpo))
+                                .monospacedDigit()
+                            Text(TextosCuerpo.palabraEstres(estres.estres))
+                                .font(.subheadline)
+                                .foregroundStyle(Color(DaysColor.tx2))
+                        }
+                        BarraEstres24h(
+                            tramos: estres.tramos,
+                            resumenAccesible: TextosCuerpo.resumenBandas(estres.minutosPorBanda)
+                        )
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(TextosCuerpo.etiquetaAccesibleEstresTarjeta(
+                        estres: estres.estres, minutosPorBanda: estres.minutosPorBanda
+                    ))
+                    .accessibilityAddTraits(.isButton)
+                } else {
+                    Text("Sin datos de hoy")
+                        .font(.subheadline)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func formatearEstres(_ valor: Double) -> String {
+        String(format: "%.1f", valor).replacingOccurrences(of: ".", with: ",")
     }
 
     // MARK: - Privado

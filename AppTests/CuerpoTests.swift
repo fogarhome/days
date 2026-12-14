@@ -98,6 +98,19 @@ final class CuerpoTests: XCTestCase {
         capturaEsfuerzo(.semanaNormal, nombre: "esfuerzo-sin-rango-lesionado", mostrarRango: false)
     }
 
+    // MARK: - Capturas de tarjetas de Energía y Estrés en Resumen (c3.md, tarea 5)
+
+    func testResumenConEnergiaEstres() {
+        capturaResumen(.semanaNormal, nombre: "resumen-con-energia-estres")
+    }
+
+    func testResumenEnergiaAX5() {
+        capturaResumen(
+            .semanaNormal, nombre: "resumen-energia-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
     // MARK: - Capturas de DetalleRecuperacion (c4-c0.md, tarea 6)
 
     func testDetalleRecuperacion() {
@@ -320,9 +333,9 @@ final class CuerpoTests: XCTestCase {
         switch sizeCategory {
         case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
              .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
-            alto = 3600
+            alto = 4800
         default:
-            alto = 1200
+            alto = 1600
         }
         let config = ViewImageConfig(
             safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
