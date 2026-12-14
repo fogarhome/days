@@ -3,9 +3,9 @@ import DesignSystem
 import HealthScores
 import SwiftUI
 
-/// Secciones del selector de Cuerpo (c1.md, tarea 5).
+/// Secciones del selector de Cuerpo (c1.md, tarea 5; c3.md, tarea 4).
 enum SeccionCuerpo: String, CaseIterable {
-    case resumen, sueno
+    case resumen, sueno, estresEnergia
 }
 
 /// Tarjetas editables del Resumen (c4-c0.md, tarea 7).
@@ -576,6 +576,8 @@ struct CuerpoTab: View {
                     ResumenCuerpo(modelo: modeloActual, seccion: $seccion)
                 case .sueno:
                     SuenoCuerpo(modelo: modeloActual)
+                case .estresEnergia:
+                    EstresEnergiaCuerpo(modelo: modeloActual)
                 }
             }
             .toolbar {
@@ -583,9 +585,10 @@ struct CuerpoTab: View {
                     Picker("Sección", selection: $seccion) {
                         Text("Resumen").tag(SeccionCuerpo.resumen)
                         Text("Sueño").tag(SeccionCuerpo.sueno)
+                        Text("Estrés").tag(SeccionCuerpo.estresEnergia)
                     }
                     .pickerStyle(.segmented)
-                    .frame(maxWidth: 200)
+                    .frame(maxWidth: 300)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {

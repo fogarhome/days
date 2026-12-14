@@ -184,6 +184,31 @@ final class CuerpoTests: XCTestCase {
         )
     }
 
+    // MARK: - Capturas de Estrés y energía (c3.md, tarea 4)
+
+    func testEstresEnergiaNormal() {
+        capturaEstresEnergia(.semanaNormal, nombre: "estres-energia-normal")
+    }
+
+    func testEstresEnergiaPocoSueno() {
+        capturaEstresEnergia(.pocoSueno, nombre: "estres-energia-poco-sueno")
+    }
+
+    func testEstresEnergiaEntreno() {
+        capturaEstresEnergia(.entrenoFuerte, nombre: "estres-energia-entreno", conEntrenoHoy: true)
+    }
+
+    func testEstresEnergiaSinDato() {
+        capturaEstresEnergia(.relojOlvidado, nombre: "estres-energia-sin-dato")
+    }
+
+    func testEstresEnergiaAX5() {
+        capturaEstresEnergia(
+            .semanaNormal, nombre: "estres-energia-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
     // MARK: - Arranque Tienda sin Cuerpo
 
     func testTiendaSigueSinCuerpo() {
@@ -208,6 +233,17 @@ final class CuerpoTests: XCTestCase {
         XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(59 * 60)), "59 min")
         XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(60 * 60)), "1 h 00")
         XCTAssertEqual(TextosCuerpo.duracionEntreno(inicio: t0, fin: t0.addingTimeInterval(75 * 60)), "1 h 15")
+    }
+
+    // MARK: - Textos de Estrés y energía (c3.md, tarea 4)
+
+    func testPalabraEstresEnLosBordes() {
+        XCTAssertEqual(TextosCuerpo.palabraEstres(0), "tranquilo")
+        XCTAssertEqual(TextosCuerpo.palabraEstres(0.9), "tranquilo")
+        XCTAssertEqual(TextosCuerpo.palabraEstres(1.0), "algo de estrés")
+        XCTAssertEqual(TextosCuerpo.palabraEstres(1.9), "algo de estrés")
+        XCTAssertEqual(TextosCuerpo.palabraEstres(2.0), "bastante estrés")
+        XCTAssertEqual(TextosCuerpo.palabraEstres(3.0), "bastante estrés")
     }
 
     func testMotivoEsfuerzoSinDatoEsSiempreDelDia() {
@@ -405,6 +441,54 @@ final class CuerpoTests: XCTestCase {
             as: .image(on: config, perceptualPrecision: 0.98),
             named: nombre,
             testName: "esfuerzo"
+        )
+    }
+
+    // MARK: - Helpers de Estrés y energía (c3.md, tarea 4)
+
+    private func capturaEstresEnergia(
+        _ escenario: EscenarioDePrueba,
+        nombre: String,
+        esquema: ColorScheme = .dark,
+        sizeCategory: ContentSizeCategory = .large,
+        conEntrenoHoy: Bool = false
+    ) {
+        let cal = calendario
+        let h = hoy
+        let base = escenario.fuente(hoy: h, calendario: cal)
+        let fuente: any FuenteDeSalud = conEntrenoHoy
+            ? FuenteConEntrenoHoy(base: base, hoy: h, calendario: cal) : base
+        let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
+        let vista = NavigationStack {
+            EstresEnergiaCuerpo(modelo: modelo)
+        }
+        let host = UIHostingController(
+            rootView: vista
+                .preferredColorScheme(esquema)
+                .environment(\.sizeCategory, sizeCategory)
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        let alto: CGFloat
+        switch sizeCategory {
+        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
+            alto = 2600
+        default:
+            alto = 1300
+        }
+        let config = ViewImageConfig(
+            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
+            size: CGSize(width: 390, height: alto),
+            traits: UITraitCollection(traitsFrom: [
+                UITraitCollection(displayScale: 3),
+                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
+            ])
+        )
+        assertSnapshot(
+            of: host,
+            as: .image(on: config, perceptualPrecision: 0.98),
+            named: nombre,
+            testName: "estres-energia"
         )
     }
 
