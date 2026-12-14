@@ -207,7 +207,7 @@ guardar_revision() {
   [ -s "$wt/.revision.txt" ]
 }
 
-# «CAMBIOS» si la última revisión del bucle es posterior al último commit del PR y los pidió.
+# «CAMBIOS» si la última revisión del bucle es posterior al último commit del PR y acaba en esa línea.
 # Solo CAMBIOS: uno viejo cuesta una ronda de corrección; APROBADO siempre sale de una revisión nueva.
 # El 2026-12-14, al retomar la #111, un segundo revisor aprobó el mismo código que el primero
 # había rechazado, y se mezcló sin los arreglos.
@@ -217,7 +217,7 @@ veredicto_previo() {
   gh pr view "$pr" -R "$REPO" --json comments,commits --jq "
     (.commits | last | .committedDate) as \$c
     | [.comments[] | select(.author.login == \"$yo\" and (.body | startswith(\"## Revisión\")) and .createdAt > \$c)]
-    | last | (.body // \"\") | split(\"\n\") | map(select(test(\"^VEREDICTO: CAMBIOS\\\\s*$\"))) | last // empty | sub(\"\\\\s+$\"; \"\")"
+    | last | (.body // \"\") | split(\"\n\") | map(select(test(\"\\\\S\"))) | last // \"\" | select(test(\"^VEREDICTO: CAMBIOS\\\\s*$\")) | sub(\"\\\\s+$\"; \"\")"
 }
 
 # Una ronda de corrección. Devuelve 1 si el agente no empujó nada nuevo.
