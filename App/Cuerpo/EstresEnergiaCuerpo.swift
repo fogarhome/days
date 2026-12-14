@@ -140,19 +140,17 @@ struct EstresEnergiaCuerpo: View {
                     .font(.headline)
                     .foregroundStyle(Color(DaysColor.tx))
 
-                Chart(modelo.estresSemana, id: \.dia) { dia in
+                // Eje por categorías (una clave por día, calculada con el calendario del modelo):
+                // con fechas, Swift Charts agrupa y marca los días en la zona de la máquina
+                // (UTC en la CI) y las letras salían desplazadas una barra.
+                Chart(barrasSemana) { barra in
                     BarMark(
-                        x: .value("Día", dia.dia, unit: .day),
-                        y: .value("Estrés", dia.estres)
+                        x: .value("Día", barra.clave),
+                        y: .value("Estrés", barra.estres)
                     )
                     .foregroundStyle(Color(DaysColor.cuerpo))
                     .cornerRadius(Radio.asa)
                 }
-                // El calendario va en el propio Chart: .stride(by: .day) y unit: .day
-                // lo usan para agrupar; en la CI (UTC) sin esto los días se desplazan.
-                .environment(\.calendar, modelo.calendario)
-                .environment(\.timeZone, modelo.calendario.timeZone)
-                .environment(\.locale, Locale(identifier: "es_ES"))
                 .chartYScale(domain: 0...3)
                 .chartYAxis {
                     AxisMarks(values: [0, 1, 2, 3]) { _ in
@@ -163,10 +161,11 @@ struct EstresEnergiaCuerpo: View {
                     }
                 }
                 .chartXAxis {
-                    AxisMarks(values: .stride(by: .day)) { valor in
+                    AxisMarks { valor in
                         AxisValueLabel {
-                            if let fecha = valor.as(Date.self) {
-                                Text(diaSemanaCorto(fecha))
+                            if let clave = valor.as(String.self),
+                               let barra = barrasSemana.first(where: { $0.clave == clave }) {
+                                Text(barra.letra)
                                     .foregroundStyle(Color(DaysColor.tx2))
                             }
                         }
@@ -183,6 +182,23 @@ struct EstresEnergiaCuerpo: View {
         let media = modelo.estresSemana.isEmpty ? 0 :
             modelo.estresSemana.map(\.estres).reduce(0, +) / Double(modelo.estresSemana.count)
         return "Estrés de la semana, media \(formatearEstres(media))"
+    }
+
+    private struct BarraSemana: Identifiable {
+        let clave: String
+        let letra: String
+        let estres: Double
+        var id: String { clave }
+    }
+
+    private var barrasSemana: [BarraSemana] {
+        let f = DateFormatter()
+        f.calendar = modelo.calendario
+        f.timeZone = modelo.calendario.timeZone
+        f.dateFormat = "yyyy-MM-dd"
+        return modelo.estresSemana.map {
+            BarraSemana(clave: f.string(from: $0.dia), letra: diaSemanaCorto($0.dia), estres: $0.estres)
+        }
     }
 
     private func diaSemanaCorto(_ fecha: Date) -> String {
