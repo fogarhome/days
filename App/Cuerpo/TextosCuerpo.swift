@@ -439,6 +439,18 @@ enum TextosCuerpo {
         return partes.joined(separator: ", ")
     }
 
+    // MARK: - Tarjetas de Resumen (c3.md, tarea 5)
+
+    /// «Energía, 42 de 100»
+    static func etiquetaAccesibleEnergiaTarjeta(ahora: Int) -> String {
+        "Energía, \(ahora) de 100"
+    }
+
+    /// «Estrés, 1,2 algo de estrés. 180 min tranquilo, 90 min medio, 20 min alto»
+    static func etiquetaAccesibleEstresTarjeta(estres: Double, minutosPorBanda: [Int]) -> String {
+        "Estrés, \(formatearDecimal(estres, decimales: 1)), \(palabraEstres(estres)). \(resumenBandas(minutosPorBanda))"
+    }
+
     // MARK: - Privado
 
     private static func formatearDecimal(_ valor: Double, decimales: Int) -> String {
