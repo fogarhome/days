@@ -163,7 +163,9 @@ ci_verde() {
     gh pr checks "$pr" -R "$REPO" --watch >/dev/null 2>&1 || true
     estados=",$(gh pr checks "$pr" -R "$REPO" --json bucket --jq '[.[].bucket] | unique | join(",")' 2>/dev/null || true),"
     [ "$estados" = ",pass," ] && return 0
-    [ "$estados" = ",," ] && return 1
+    # Sin respuesta de GitHub (corte de red): no es rojo, se espera. El 2026-12-14 esto dejó
+    # la #115 bloqueada toda la noche con la CI en verde.
+    if [ "$estados" = ",," ]; then sleep 300; continue; fi
     # Aún en curso (un corte de red puede cortar el --watch antes de tiempo): se vuelve a esperar.
     if [[ "$estados" == *,pending,* && "$estados" != *,fail,* ]]; then sleep 60; continue; fi
     # Por el commit del PR, no por la rama: un fork puede llamarse igual.
@@ -263,8 +265,11 @@ revisar_y_mezclar() {
       log "PR #$pr: CI en rojo"
       if [ "$ronda" -lt "$RONDAS" ]; then
         ronda=$((ronda + 1))
-        reintentar guardar_fallo_ci "$pr" "$wt" \
-          && corregir "$pr" "$n" "$wt" "$rama" "la CI está en rojo; las líneas del fallo están en .fallo-ci.txt." && continue
+        if reintentar guardar_fallo_ci "$pr" "$wt"; then
+          corregir "$pr" "$n" "$wt" "$rama" "la CI está en rojo; las líneas del fallo están en .fallo-ci.txt." && continue
+        elif ci_verde "$pr"; then
+          continue # sin líneas de fallo y ahora en verde: era la red, no el código
+        fi
       fi
       dejar_para_sito "$pr" "$n"
       return
