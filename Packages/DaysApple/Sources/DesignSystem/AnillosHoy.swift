@@ -21,6 +21,7 @@ public struct AnillosHoy: View {
     private let anillos: [AnilloHoy]
     private let alTocar: (Int) -> Void
     @Environment(\.dynamicTypeSize) private var tamano
+    @ScaledMetric(relativeTo: .body) private var ladoEscalado: CGFloat = Espacio.anilloPequeno
 
     public init(anillos: [AnilloHoy], alTocar: @escaping (Int) -> Void) {
         self.anillos = anillos
@@ -56,7 +57,10 @@ public struct AnillosHoy: View {
                     contenido: contenidoAnillo(anillo),
                     etiquetaAccesible: ""
                 )
-                .frame(width: Espacio.anilloPequeno, height: Espacio.anilloPequeno)
+                .frame(
+                    width: tamano.isAccessibilitySize ? ladoEscalado : Espacio.anilloPequeno,
+                    height: tamano.isAccessibilitySize ? ladoEscalado : Espacio.anilloPequeno
+                )
                 Text(anillo.nombre)
                     .font(.caption)
                     .foregroundStyle(Color(DaysColor.tx2))
