@@ -48,6 +48,8 @@ struct ResumenCuerpo: View {
     @State private var mostrarEditarTarjetas = false
     @State private var navegarRecuperacion = false
     @State private var navegarEsfuerzo = false
+    @Environment(\.dynamicTypeSize) private var tamanoTexto
+    @ScaledMetric(relativeTo: .body) private var ladoAnilloEscalado: CGFloat = Espacio.anilloPequeno
 
     private var estadoGuardado: EstadoGuardado? {
         guard let data = estadoJSON.data(using: .utf8), !estadoJSON.isEmpty else { return nil }
@@ -335,17 +337,25 @@ struct ResumenCuerpo: View {
             Button { seccion = .sueno } label: {
                 if let ps = modelo.puntuacionSuenoHoy, let noche = modelo.nocheSuenoHoy {
                     let niv = nivel(puntuacion: ps.puntuacion)
-                    HStack(spacing: Espacio.grupo) {
-                        AnilloMarcas(
-                            encendidas: marcasAnilloPequeno(puntuacion: ps.puntuacion),
-                            tamano: .pequeno,
-                            contenido: .cifra(ps.puntuacion, palabra: TextosCuerpo.palabraNivel(niv), pie: nil),
-                            etiquetaAccesible: ""
-                        )
-                        .frame(width: Espacio.anilloPequeno, height: Espacio.anilloPequeno)
-                        Text(TextosCuerpo.horasDormido(noche.minutosDormido))
-                            .font(.subheadline)
-                            .foregroundStyle(Color(DaysColor.tx2))
+                    let anillo = AnilloMarcas(
+                        encendidas: marcasAnilloPequeno(puntuacion: ps.puntuacion),
+                        tamano: .pequeno,
+                        contenido: .cifra(ps.puntuacion, palabra: TextosCuerpo.palabraNivel(niv), pie: nil),
+                        etiquetaAccesible: ""
+                    )
+                    .frame(
+                        width: tamanoTexto.isAccessibilitySize ? ladoAnilloEscalado : Espacio.anilloPequeno,
+                        height: tamanoTexto.isAccessibilitySize ? ladoAnilloEscalado : Espacio.anilloPequeno
+                    )
+                    let texto = Text(TextosCuerpo.horasDormido(noche.minutosDormido))
+                        .font(.subheadline)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                    Group {
+                        if tamanoTexto.isAccessibilitySize {
+                            VStack(spacing: Espacio.elementoEnGrupo) { anillo; texto }
+                        } else {
+                            HStack(spacing: Espacio.grupo) { anillo; texto }
+                        }
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(TextosCuerpo.etiquetaAccesibleSueno(
@@ -372,17 +382,25 @@ struct ResumenCuerpo: View {
             Button { navegarEsfuerzo = true } label: {
                 if let esf = modelo.esfuerzoHoy {
                     let palabra = TextosCuerpo.palabraEsfuerzo(esf.esfuerzo)
-                    HStack(spacing: Espacio.grupo) {
-                        AnilloMarcas(
-                            encendidas: marcasAnilloPequeno(puntuacion: esf.esfuerzo),
-                            tamano: .pequeno,
-                            contenido: .cifra(esf.esfuerzo, palabra: palabra, pie: nil),
-                            etiquetaAccesible: ""
-                        )
-                        .frame(width: Espacio.anilloPequeno, height: Espacio.anilloPequeno)
-                        Text(TextosCuerpo.activoPasivo(activo: esf.activo, pasivo: esf.pasivo))
-                            .font(.subheadline)
-                            .foregroundStyle(Color(DaysColor.tx2))
+                    let anillo = AnilloMarcas(
+                        encendidas: marcasAnilloPequeno(puntuacion: esf.esfuerzo),
+                        tamano: .pequeno,
+                        contenido: .cifra(esf.esfuerzo, palabra: palabra, pie: nil),
+                        etiquetaAccesible: ""
+                    )
+                    .frame(
+                        width: tamanoTexto.isAccessibilitySize ? ladoAnilloEscalado : Espacio.anilloPequeno,
+                        height: tamanoTexto.isAccessibilitySize ? ladoAnilloEscalado : Espacio.anilloPequeno
+                    )
+                    let texto = Text(TextosCuerpo.activoPasivo(activo: esf.activo, pasivo: esf.pasivo))
+                        .font(.subheadline)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                    Group {
+                        if tamanoTexto.isAccessibilitySize {
+                            VStack(spacing: Espacio.elementoEnGrupo) { anillo; texto }
+                        } else {
+                            HStack(spacing: Espacio.grupo) { anillo; texto }
+                        }
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(TextosCuerpo.etiquetaAccesibleEsfuerzo(esfuerzo: esf.esfuerzo))
