@@ -9,12 +9,14 @@ struct VuelveATuApp: View {
     let estado: EstadoDictado
     let cerrarSesion: () -> Void
 
+    @ScaledMetric(relativeTo: .largeTitle) private var iconoEscalado = Espacio.iconoGrande
+
     var body: some View {
         VStack(spacing: Espacio.grupo) {
             Spacer()
 
             Image(systemName: Icono.dictado)
-                .font(.system(size: 48))
+                .font(.system(size: iconoEscalado))
                 .foregroundStyle(Color(DaysColor.tx))
                 .accessibilityHidden(true)
 
