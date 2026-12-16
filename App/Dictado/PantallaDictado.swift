@@ -68,7 +68,7 @@ struct PantallaDictado: View {
                 clave = ""
                 editando = true
             } label: {
-                Label(TextosDictado.cambiar, systemImage: "pencil")
+                Label(TextosDictado.cambiar, systemImage: Icono.editar)
             }
             Button(role: .destructive) {
                 ajustes.olvidar()
