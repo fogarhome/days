@@ -34,6 +34,8 @@ targets:
     type: application
     platform: iOS
     sources: [App]
+    entitlements:
+      path: App/Days.entitlements
     info:
       path: App/Info.plist
       properties:
@@ -41,6 +43,8 @@ targets:
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: "days usa el micrófono para dictar texto con el teclado de dictado."
         CFBundleURLTypes:
           - CFBundleURLSchemes: [days]
     settings:
