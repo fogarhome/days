@@ -41,13 +41,15 @@ targets:
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [days]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fogarhome.days
         TARGETED_DEVICE_FAMILY: "1,2"
     dependencies:
       - package: DaysCore
-        products: [AppCore, PlanKit, HealthScores, FogarClient, WatchFalso]
+        products: [AppCore, PlanKit, HealthScores, FogarClient, WatchFalso, Dictado]
       - package: DaysApple
         products: [DesignSystem, HealthKitBridge]
       - target: DaysWidgets
