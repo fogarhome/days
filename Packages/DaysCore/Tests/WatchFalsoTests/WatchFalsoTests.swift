@@ -205,4 +205,29 @@ import AppCore
                     "Las muestras deben estar ordenadas por inicio")
         }
     }
+
+    // MARK: - Consulta por intervalo
+
+    /// La búsqueda binaria devuelve lo mismo que filtrar todas las muestras del tipo.
+    @Test func muestrasPorIntervaloIgualQueFiltrar() {
+        let inicio = fecha(2026, 3, 1)
+        let watch = WatchFalso(escenario: Escenario(inicio: inicio, tramos: [.normal(dias: 7)]),
+                               semilla: 3, calendario: Self.calendario)
+        let fin = fecha(2026, 3, 9)
+        let cortes: [(Date, Date)] = [
+            (fecha(2026, 3, 2), fecha(2026, 3, 3)),
+            (fecha(2026, 3, 4).addingTimeInterval(3_600 * 7.5), fecha(2026, 3, 4).addingTimeInterval(3_600 * 13)),
+            (fecha(2026, 2, 1), fecha(2026, 3, 1)),
+        ]
+        for tipo in TipoSalud.allCases {
+            let todas = watch.muestras(tipo, desde: .distantPast, hasta: .distantFuture)
+            #expect(todas.allSatisfy { $0.tipo == tipo })
+            #expect(zip(todas, todas.dropFirst()).allSatisfy { $0.inicio <= $1.inicio })
+            for (d, h) in cortes {
+                let esperadas = todas.filter { $0.inicio >= d && $0.inicio < h }.map(\.inicio)
+                #expect(watch.muestras(tipo, desde: d, hasta: h).map(\.inicio) == esperadas)
+            }
+            #expect(watch.muestras(tipo, desde: fin, hasta: inicio).isEmpty)
+        }
+    }
 }

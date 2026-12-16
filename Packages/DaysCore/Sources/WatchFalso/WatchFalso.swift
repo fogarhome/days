@@ -3,7 +3,9 @@ import AppCore
 
 /// Fuente de salud simulada: genera todas las muestras al crearse y filtra por tipo e intervalo.
 public struct WatchFalso: FuenteDeSalud {
-    private let todasLasMuestras: [MuestraSalud]
+    /// Por tipo y ordenadas por `inicio`: un año entero filtrado en cada consulta hacía que cada
+    /// captura de la app tardara unos 27 s (2026-12-16).
+    private let muestrasPorTipo: [TipoSalud: [MuestraSalud]]
 
     /// Crea el Watch falso generando todas las muestras del escenario de golpe.
     /// Determinista: la misma semilla produce los mismos datos.
@@ -25,15 +27,25 @@ public struct WatchFalso: FuenteDeSalud {
             muestras.append(contentsOf: muestrasDeDia(dia, perfil: perfil, semilla: &semillaSenal))
         }
 
-        self.todasLasMuestras = muestras.sorted { $0.inicio < $1.inicio }
+        self.muestrasPorTipo = Dictionary(grouping: muestras, by: \.tipo)
+            .mapValues { $0.sorted { $0.inicio < $1.inicio } }
     }
 
     // MARK: - FuenteDeSalud
 
     /// Muestras de `tipo` cuyo `inicio` cae en `[desde, hasta)`, ordenadas por `inicio`.
     public func muestras(_ tipo: TipoSalud, desde: Date, hasta: Date) -> [MuestraSalud] {
-        todasLasMuestras.filter { m in
-            m.tipo == tipo && m.inicio >= desde && m.inicio < hasta
+        guard let lista = muestrasPorTipo[tipo], desde < hasta else { return [] }
+        return Array(lista[primeraDesde(desde, en: lista)..<primeraDesde(hasta, en: lista)])
+    }
+
+    /// Índice de la primera muestra con `inicio >= fecha` (búsqueda binaria).
+    private func primeraDesde(_ fecha: Date, en lista: [MuestraSalud]) -> Int {
+        var bajo = 0, alto = lista.count
+        while bajo < alto {
+            let medio = (bajo + alto) / 2
+            if lista[medio].inicio < fecha { bajo = medio + 1 } else { alto = medio }
         }
+        return bajo
     }
 }
