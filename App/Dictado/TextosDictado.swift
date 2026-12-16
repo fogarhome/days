@@ -14,6 +14,13 @@ enum TextosDictado {
     static let direccionNoValida = "La direcci\u{00F3}n no es v\u{00E1}lida. Escribe el host o https://host[:puerto]."
     static let configurado = "Configurado"
 
+    // VuelveATuApp
+    static let vuelveATuApp = "Vuelve a tu app"
+    static let vuelveDescripcion = "El micrófono sigue activo. Dicta desde el teclado de days."
+    static let escuchando = "Escuchando…"
+    static let transcribiendo = "Transcribiendo…"
+    static let terminarSesion = "Terminar sesión"
+
     // Pasos para activar el teclado
     static let activarTeclado = "Activar el teclado"
     static let paso1 = "Abre Ajustes \u{203A} General \u{203A} Teclado \u{203A} Teclados."
