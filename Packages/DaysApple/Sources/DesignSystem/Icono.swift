@@ -12,6 +12,7 @@ public enum Icono {
     public static let hecho = "checkmark"
     public static let enfermo = "bed.double"
     public static let aparcar = "archivebox"
+    public static let editar = "pencil"
     public static let dictado = "mic"
     public static let cerrar = "xmark"
     public static let deshacer = "arrow.uturn.backward"
