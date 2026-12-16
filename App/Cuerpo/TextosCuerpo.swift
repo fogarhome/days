@@ -451,6 +451,38 @@ enum TextosCuerpo {
         "Estrés, \(formatearDecimal(estres, decimales: 1)), \(palabraEstres(estres)). \(resumenBandas(minutosPorBanda))"
     }
 
+    // MARK: - Explicación de Recuperación (c4-c0.md, tarea 8)
+
+    /// «sube la nota», «baja la nota» o «apenas cuenta».
+    static func palabraEfecto(_ efecto: EfectoNota) -> String {
+        switch efecto {
+        case .sube:   "sube la nota"
+        case .baja:   "baja la nota"
+        case .neutro: "apenas cuenta"
+        }
+    }
+
+    /// «Hoy ninguna señal mueve la nota»
+    static let todasNeutras = "Hoy ninguna señal mueve la nota"
+
+    /// «No cuentan hoy: Saturación, Temperatura»
+    static func noContribuyenHoy(_ senales: [SenalRecuperacion]) -> String {
+        "No cuentan hoy: " + senales.map { nombreSenal($0) }.joined(separator: ", ")
+    }
+
+    /// «Todo en orden» para la tarjeta Monitor de salud sin avisos.
+    static let todoEnOrden = "Todo en orden"
+
+    /// «Calibrando: VFC, Saturación»
+    static func textoCalibrando(_ senales: [SenalRecuperacion]) -> String {
+        "Calibrando: " + senales.map { nombreSenal($0) }.joined(separator: ", ")
+    }
+
+    /// «Sin dato hoy: Temperatura»
+    static func textoSinDatoSenal(_ senales: [SenalRecuperacion]) -> String {
+        "Sin dato hoy: " + senales.map { nombreSenal($0) }.joined(separator: ", ")
+    }
+
     // MARK: - Privado
 
     private static func formatearDecimal(_ valor: Double, decimales: Int) -> String {

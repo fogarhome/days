@@ -275,25 +275,87 @@ struct ResumenCuerpo: View {
         }
     }
 
-    // MARK: - Tarjeta de señales (Monitor de salud)
+    // MARK: - Tarjeta de señales (Monitor de salud, c4-c0.md tarea 8)
 
     private var tarjetaSenales: some View {
         VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-            Text("Monitor de salud")
-                .font(.headline)
-                .foregroundStyle(Color(DaysColor.tx))
-            VStack(spacing: 0) {
-                ForEach(Array(modelo.senales.enumerated()), id: \.offset) { _, aporte in
-                    NavigationLink(value: aporte.metrica) {
-                        filaDeAporte(aporte)
-                            .frame(minHeight: Espacio.toqueMinimo)
-                    }
-                    .buttonStyle(.plain)
+            Button { navegarRecuperacion = true } label: {
+                HStack {
+                    Text("Monitor de salud")
+                        .font(.headline)
+                        .foregroundStyle(Color(DaysColor.tx))
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color(DaysColor.tx2))
                 }
             }
+            .buttonStyle(.plain)
+
+            contenidoMonitor
         }
         .navigationDestination(for: MetricaDiaria.self) { metrica in
             DetalleMetrica(metrica: metrica, modelo: modelo)
+        }
+    }
+
+    @ViewBuilder
+    private var contenidoMonitor: some View {
+        switch modelo.recuperacionHoy {
+        case .calibrando(let faltan):
+            Text("Conociendo tu normal \u{00B7} faltan \(faltan) noches")
+                .font(.subheadline)
+                .foregroundStyle(Color(DaysColor.tx2))
+        case .sinDato:
+            Text("Sin datos de esta noche")
+                .font(.subheadline)
+                .foregroundStyle(Color(DaysColor.tx2))
+        case .lista:
+            let avisos = senalesQueAvisan(aportes: modelo.senales)
+            if avisos.isEmpty {
+                Text(TextosCuerpo.todoEnOrden)
+                    .font(.subheadline)
+                    .foregroundStyle(Color(DaysColor.tx2))
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(avisos, id: \.self) { senal in
+                        if let aporte = modelo.senales.first(where: { $0.senal == senal }) {
+                            NavigationLink(value: aporte.metrica) {
+                                filaDeAporte(aporte)
+                                    .frame(minHeight: Espacio.toqueMinimo)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            pieMonitor
+        }
+    }
+
+    @ViewBuilder
+    private var pieMonitor: some View {
+        let calibrando = modelo.senales.filter {
+            if case .calibrando = $0.lectura { return true }
+            return false
+        }.map(\.senal)
+        let sinDato = modelo.senales.filter {
+            if case .sinDato = $0.lectura { return true }
+            return false
+        }.map(\.senal)
+
+        if !calibrando.isEmpty || !sinDato.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                if !calibrando.isEmpty {
+                    Text(TextosCuerpo.textoCalibrando(calibrando))
+                        .font(.caption)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+                if !sinDato.isEmpty {
+                    Text(TextosCuerpo.textoSinDatoSenal(sinDato))
+                        .font(.caption)
+                        .foregroundStyle(Color(DaysColor.tx2))
+                }
+            }
         }
     }
 

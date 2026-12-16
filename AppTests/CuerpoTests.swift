@@ -111,10 +111,21 @@ final class CuerpoTests: XCTestCase {
         )
     }
 
-    // MARK: - Capturas de DetalleRecuperacion (c4-c0.md, tarea 6)
+    // MARK: - Capturas de DetalleRecuperacion (c4-c0.md, tareas 6 y 8)
 
     func testDetalleRecuperacion() {
         capturaDetalleRecuperacion(.semanaNormal, nombre: "detalle-recuperacion")
+    }
+
+    func testDetalleRecuperacionEnfermo() {
+        capturaDetalleRecuperacion(.enfermo, nombre: "detalle-recuperacion-enfermo")
+    }
+
+    func testDetalleRecuperacionAX5() {
+        capturaDetalleRecuperacion(
+            .semanaNormal, nombre: "detalle-recuperacion-ax5",
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
     }
 
     // MARK: - Capturas del Detalle de métrica (tarea 8)
@@ -372,9 +383,25 @@ final class CuerpoTests: XCTestCase {
                 .environment(\.sizeCategory, sizeCategory)
         )
         host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        let alto: CGFloat
+        switch sizeCategory {
+        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
+            alto = 3200
+        default:
+            alto = 1600
+        }
+        let config = ViewImageConfig(
+            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
+            size: CGSize(width: 390, height: alto),
+            traits: UITraitCollection(traitsFrom: [
+                UITraitCollection(displayScale: 3),
+                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
+            ])
+        )
         assertSnapshot(
             of: host,
-            as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98),
+            as: .image(on: config, perceptualPrecision: 0.98),
             named: nombre,
             testName: "cuerpo"
         )
