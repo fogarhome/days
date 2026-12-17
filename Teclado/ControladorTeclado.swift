@@ -120,6 +120,10 @@ final class ControladorTeclado: UIInputViewController {
             let id: UUID
             if let orden = idUltimaOrden {
                 id = orden
+            } else if let orden: OrdenDictado = canal.leer(
+                OrdenDictado.self, clave: Compartido.claveOrden
+            ) {
+                id = orden.id
             } else if let peticion: PeticionDictado = canal.leer(
                 PeticionDictado.self, clave: Compartido.clavePeticion
             ) {

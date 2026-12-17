@@ -85,7 +85,7 @@ public struct TecladoDictado: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(etiquetaMicro)
-        .disabled(aspecto == .transcribiendo)
+        .disabled(aspecto == .transcribiendo || aspecto == .faltaFinal)
     }
 
     // MARK: - Fila de teclas
@@ -176,7 +176,7 @@ public struct TecladoDictado: View {
     private var colorMicro: Token {
         switch aspecto {
         case .escuchando: DaysColor.cuerpo
-        case .transcribiendo, .noDisponible: DaysColor.tx2
+        case .transcribiendo, .noDisponible, .faltaFinal: DaysColor.tx2
         default: DaysColor.tx
         }
     }
@@ -190,7 +190,8 @@ public struct TecladoDictado: View {
 
     private var etiquetaMicro: String {
         switch aspecto {
-        case .listo, .faltaFinal: "Dictar"
+        case .listo: "Dictar"
+        case .faltaFinal: "Puede faltar el final"
         case .escuchando: "Parar dictado"
         case .transcribiendo: "Transcribiendo"
         case .noDisponible: "No disponible"
