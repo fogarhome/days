@@ -8,6 +8,10 @@ import SwiftUI
 struct EstresEnergiaCuerpo: View {
     let modelo: ModeloCuerpo
 
+    @Environment(\.dynamicTypeSize) private var tamano
+
+    private var esAX: Bool { tamano.isAccessibilitySize }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Espacio.grupo) {
@@ -38,7 +42,7 @@ struct EstresEnergiaCuerpo: View {
     private var seccionEnergia: some View {
         if let energia = modelo.energiaHoy {
             VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-                Text("Energía")
+                Text(TextosCuerpo.tituloEnergia)
                     .font(.headline)
                     .foregroundStyle(Color(DaysColor.tx))
 
@@ -47,7 +51,7 @@ struct EstresEnergiaCuerpo: View {
                         .font(.system(.largeTitle, design: .rounded, weight: .bold))
                         .foregroundStyle(Color(DaysColor.cuerpo))
                         .monospacedDigit()
-                    Text("de 100")
+                    Text(TextosCuerpo.de100)
                         .font(.subheadline)
                         .foregroundStyle(Color(DaysColor.tx2))
                 }
@@ -66,7 +70,7 @@ struct EstresEnergiaCuerpo: View {
                 .foregroundStyle(Color(DaysColor.tx2))
 
                 if energia.provisional {
-                    Text("sin Recuperación, inicio provisional")
+                    Text(TextosCuerpo.inicioProvisional)
                         .font(.footnote)
                         .foregroundStyle(Color(DaysColor.tx2))
                 }
@@ -80,7 +84,7 @@ struct EstresEnergiaCuerpo: View {
     private var seccionEstres: some View {
         if let estres = modelo.estresHoy {
             VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-                Text("Estrés del día")
+                Text(TextosCuerpo.tituloEstresDia)
                     .font(.headline)
                     .foregroundStyle(Color(DaysColor.tx))
 
@@ -100,7 +104,7 @@ struct EstresEnergiaCuerpo: View {
                 )
 
                 if estres.tranquilo.provisional {
-                    Text("referencia provisional")
+                    Text(TextosCuerpo.referenciaProvisional)
                         .font(.footnote)
                         .foregroundStyle(Color(DaysColor.tx2))
                 }
@@ -125,8 +129,7 @@ struct EstresEnergiaCuerpo: View {
         FilaSenal(
             icono: icono,
             nombre: nombre,
-            valor: "\(minutos) min",
-            estado: ""
+            valor: "\(minutos) min"
         )
     }
 
@@ -136,7 +139,7 @@ struct EstresEnergiaCuerpo: View {
     private var seccionSemana: some View {
         if !modelo.estresSemana.isEmpty {
             VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-                Text("Esta semana")
+                Text(TextosCuerpo.tituloEstaSemana)
                     .font(.headline)
                     .foregroundStyle(Color(DaysColor.tx))
 
@@ -153,8 +156,8 @@ struct EstresEnergiaCuerpo: View {
                 }
                 .chartYScale(domain: 0...3)
                 .chartYAxis {
-                    AxisMarks(values: [0, 1, 2, 3]) { _ in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                    AxisMarks(values: esAX ? [0, 3] : [0, 1, 2, 3]) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: Trazo.rejilla))
                             .foregroundStyle(Color(DaysColor.rejilla))
                         AxisValueLabel()
                             .foregroundStyle(Color(DaysColor.tx2))
@@ -171,7 +174,7 @@ struct EstresEnergiaCuerpo: View {
                         }
                     }
                 }
-                .frame(height: 120)
+                .frame(height: Espacio.graficaCorta)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(resumenAccesibleSemana)
             }
@@ -214,7 +217,7 @@ struct EstresEnergiaCuerpo: View {
 
     @ViewBuilder
     private var seccionSinDato: some View {
-        Text("Sin datos de estrés y energía")
+        Text(TextosCuerpo.sinDatosEstresEnergia)
             .font(.title3)
             .foregroundStyle(Color(DaysColor.tx))
             .frame(maxWidth: .infinity)

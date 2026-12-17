@@ -486,6 +486,12 @@ final class CuerpoTests: XCTestCase {
 
     // MARK: - Helpers de Estrés y energía (c3.md, tarea 4)
 
+    /// «hoy» a las 21:00 Europe/Madrid para que la curva de energía tenga
+    /// puntos desde la mañana hasta la noche (a las 00:00 era un solo punto).
+    private var hoyEstresEnergia: Date {
+        calendario.date(from: DateComponents(year: 2026, month: 3, day: 15, hour: 21))!
+    }
+
     private func capturaEstresEnergia(
         _ escenario: EscenarioDePrueba,
         nombre: String,
@@ -494,7 +500,7 @@ final class CuerpoTests: XCTestCase {
         conEntrenoHoy: Bool = false
     ) {
         let cal = calendario
-        let h = hoy
+        let h = hoyEstresEnergia
         let base = escenario.fuente(hoy: h, calendario: cal)
         let fuente: any FuenteDeSalud = conEntrenoHoy
             ? FuenteConEntrenoHoy(base: base, hoy: h, calendario: cal) : base

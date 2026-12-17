@@ -11,12 +11,14 @@ public struct FilaSenal: View {
     private let estado: String
     @Environment(\.dynamicTypeSize) private var tamano
 
-    public init(icono: String, nombre: String, valor: String, estado: String) {
+    public init(icono: String, nombre: String, valor: String, estado: String = "") {
         self.icono = icono
         self.nombre = nombre
         self.valor = valor
         self.estado = estado
     }
+
+    private var tieneEstado: Bool { !estado.isEmpty }
 
     public var body: some View {
         Group {
@@ -24,30 +26,44 @@ public struct FilaSenal: View {
                 VStack(alignment: .leading, spacing: 2) {
                     cabecera
                     Text(valor).foregroundStyle(Color(DaysColor.tx))
-                    Text(estado).foregroundStyle(Color(DaysColor.tx2))
+                    if tieneEstado {
+                        Text(estado).foregroundStyle(Color(DaysColor.tx2))
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     cabecera
                     Spacer(minLength: 4)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) {
-                            Text(valor).foregroundStyle(Color(DaysColor.tx))
-                            Text(estado).foregroundStyle(Color(DaysColor.tx2))
+                    if tieneEstado {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) {
+                                Text(valor).foregroundStyle(Color(DaysColor.tx))
+                                Text(estado).foregroundStyle(Color(DaysColor.tx2))
+                            }
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(valor).foregroundStyle(Color(DaysColor.tx))
+                                Text(estado).foregroundStyle(Color(DaysColor.tx2))
+                                    .multilineTextAlignment(.trailing)
+                            }
                         }
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(valor).foregroundStyle(Color(DaysColor.tx))
-                            Text(estado).foregroundStyle(Color(DaysColor.tx2))
-                                .multilineTextAlignment(.trailing)
-                        }
+                    } else {
+                        Text(valor).foregroundStyle(Color(DaysColor.tx))
                     }
                 }
             }
         }
         .frame(minHeight: Espacio.toqueMinimo)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(nombre), \(valor), \(estado.replacingOccurrences(of: " · ", with: ", "))")
+        .accessibilityLabel(etiquetaAccesible)
+    }
+
+    private var etiquetaAccesible: String {
+        if tieneEstado {
+            "\(nombre), \(valor), \(estado.replacingOccurrences(of: " · ", with: ", "))"
+        } else {
+            "\(nombre), \(valor)"
+        }
     }
 
     private var cabecera: some View {

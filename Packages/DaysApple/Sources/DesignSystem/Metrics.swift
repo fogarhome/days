@@ -13,6 +13,8 @@ public enum Espacio {
     public static let anilloPequeno: CGFloat = 80
     /// Icono decorativo grande (pantallas de estado como VuelveATuApp).
     public static let iconoGrande: CGFloat = 48
+    /// Gráfica semanal de barras (Estrés y energía).
+    public static let graficaCorta: CGFloat = 120
     /// SF Symbol en teclas del teclado de dictado.
     public static let iconoTecla: CGFloat = 16
     /// Icono del micro en el teclado de dictado (escala con .title2).
@@ -34,6 +36,8 @@ public enum Radio {
 /// Grosor de trazo (bordes y contornos).
 public enum Trazo {
     public static let fino: CGFloat = 1
+    /// Línea de rejilla de los ejes (Charts AxisGridLine).
+    public static let rejilla: CGFloat = 0.5
 }
 
 /// Movimiento (DESIGN.md §5): ease-out, menos de 300 ms, sin bucles.
