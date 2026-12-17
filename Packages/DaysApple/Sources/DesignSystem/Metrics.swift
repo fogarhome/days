@@ -15,6 +15,8 @@ public enum Espacio {
     public static let iconoGrande: CGFloat = 48
     /// SF Symbol en teclas del teclado de dictado.
     public static let iconoTecla: CGFloat = 16
+    /// Icono del micro en el teclado de dictado (escala con .title2).
+    public static let iconoMicro: CGFloat = 28
     /// Padding horizontal de pastillas (botón «Insertar último dictado»).
     public static let pastillaH: CGFloat = 12
 }

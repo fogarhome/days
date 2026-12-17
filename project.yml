@@ -36,6 +36,9 @@ targets:
     sources: [App]
     entitlements:
       path: App/Days.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.fogarhome.days
     info:
       path: App/Info.plist
       properties:

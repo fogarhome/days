@@ -542,6 +542,54 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
+    func testTecladoEscuchandoSinGlobo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .escuchando, globo: false).frame(height: 220),
+            nombre: "teclado-escuchando-sin-globo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoTranscribiendoSinGlobo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .transcribiendo, globo: false).frame(height: 220),
+            nombre: "teclado-transcribiendo-sin-globo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoNoDisponibleSinGlobo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .noDisponible, globo: false).frame(height: 220),
+            nombre: "teclado-no-disponible-sin-globo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoSinAccesoCompletoSinGlobo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .sinAccesoCompleto, globo: false).frame(height: 220),
+            nombre: "teclado-sin-acceso-completo-sin-globo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoConfigurarSinGlobo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .configurar, globo: false).frame(height: 220),
+            nombre: "teclado-configurar-sin-globo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoFaltaFinalSinGlobo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .faltaFinal, globo: false).frame(height: 220),
+            nombre: "teclado-falta-final-sin-globo",
+            ancho: 390
+        )
+    }
+
     func testTecladoInsertarUltimo() {
         capturaAncha(
             tecladoVacio(aspecto: .listo, ultimoDictado: true).frame(height: 220),

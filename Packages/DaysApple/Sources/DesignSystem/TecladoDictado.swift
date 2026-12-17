@@ -19,7 +19,7 @@ public struct TecladoDictado: View {
     private let ajustes: () -> Void
     private let insertarUltimo: () -> Void
 
-    @ScaledMetric(relativeTo: .title2) private var iconoMicro: CGFloat = 28
+    @ScaledMetric(relativeTo: .title2) private var iconoMicro: CGFloat = Espacio.iconoMicro
 
     public init(
         aspecto: Aspecto,
@@ -93,12 +93,12 @@ public struct TecladoDictado: View {
     private var filaBotones: some View {
         HStack(spacing: Espacio.elementoEnGrupo) {
             if globo {
-                botonTecla(icono: "globe", accion: globoAccion, etiqueta: "Cambiar teclado")
+                botonTecla(icono: Icono.globo, accion: globoAccion, etiqueta: "Cambiar teclado")
             }
-            botonTecla(icono: "gearshape", accion: ajustes, etiqueta: "Ajustes de dictado")
+            botonTecla(icono: Icono.ajustes, accion: ajustes, etiqueta: "Ajustes de dictado")
             botonEspacio
-            botonTecla(icono: "delete.backward", accion: borrar, etiqueta: "Borrar")
-            botonTecla(icono: "return", accion: intro, etiqueta: "Intro")
+            botonTecla(icono: Icono.borrar, accion: borrar, etiqueta: "Borrar")
+            botonTecla(icono: Icono.intro, accion: intro, etiqueta: "Intro")
         }
     }
 
