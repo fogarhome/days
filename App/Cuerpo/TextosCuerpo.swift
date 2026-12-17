@@ -413,6 +413,14 @@ enum TextosCuerpo {
 
     // MARK: - Estrés y energía (c3.md, tarea 4)
 
+    static let tituloEnergia = "Energía"
+    static let de100 = "de 100"
+    static let tituloEstresDia = "Estrés del día"
+    static let tituloEstaSemana = "Esta semana"
+    static let inicioProvisional = "sin Recuperación, inicio provisional"
+    static let referenciaProvisional = "referencia provisional"
+    static let sinDatosEstresEnergia = "Sin datos de estrés y energía"
+
     /// «tranquilo», «algo de estrés», «bastante estrés».
     static func palabraEstres(_ estres: Double) -> String {
         if estres < 1 { return "tranquilo" }

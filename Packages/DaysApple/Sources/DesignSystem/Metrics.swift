@@ -13,6 +13,14 @@ public enum Espacio {
     public static let anilloPequeno: CGFloat = 80
     /// Icono decorativo grande (pantallas de estado como VuelveATuApp).
     public static let iconoGrande: CGFloat = 48
+    /// Gráfica semanal de barras (Estrés y energía).
+    public static let graficaCorta: CGFloat = 120
+}
+
+/// Trazos de gráficas (DESIGN.md §2.4).
+public enum Trazo {
+    /// Línea de rejilla de los ejes (Charts AxisGridLine).
+    public static let rejilla: CGFloat = 0.5
 }
 
 public enum Radio {
