@@ -461,6 +461,95 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
+    // MARK: - TecladoDictado (dictado, tarea 4)
+
+    private func tecladoVacio(
+        aspecto: TecladoDictado.Aspecto,
+        globo: Bool = true,
+        ultimoDictado: Bool = false
+    ) -> TecladoDictado {
+        TecladoDictado(
+            aspecto: aspecto,
+            globo: globo,
+            ultimoDictado: ultimoDictado,
+            micro: {}, globoAccion: {},
+            espacio: {}, borrar: {}, intro: {},
+            ajustes: {}, insertarUltimo: {}
+        )
+    }
+
+    func testTecladoListo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .listo).frame(height: 220),
+            nombre: "teclado-listo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoListoSinGlobo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .listo, globo: false).frame(height: 220),
+            nombre: "teclado-listo-sin-globo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoEscuchando() {
+        capturaAncha(
+            tecladoVacio(aspecto: .escuchando).frame(height: 220),
+            nombre: "teclado-escuchando",
+            ancho: 390
+        )
+    }
+
+    func testTecladoTranscribiendo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .transcribiendo).frame(height: 220),
+            nombre: "teclado-transcribiendo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoNoDisponible() {
+        capturaAncha(
+            tecladoVacio(aspecto: .noDisponible).frame(height: 220),
+            nombre: "teclado-no-disponible",
+            ancho: 390
+        )
+    }
+
+    func testTecladoSinAccesoCompleto() {
+        capturaAncha(
+            tecladoVacio(aspecto: .sinAccesoCompleto).frame(height: 220),
+            nombre: "teclado-sin-acceso-completo",
+            ancho: 390
+        )
+    }
+
+    func testTecladoConfigurar() {
+        capturaAncha(
+            tecladoVacio(aspecto: .configurar).frame(height: 220),
+            nombre: "teclado-configurar",
+            ancho: 390
+        )
+    }
+
+    func testTecladoFaltaFinal() {
+        capturaAncha(
+            tecladoVacio(aspecto: .faltaFinal).frame(height: 220),
+            nombre: "teclado-falta-final",
+            ancho: 390
+        )
+    }
+
+    func testTecladoInsertarUltimo() {
+        capturaAncha(
+            tecladoVacio(aspecto: .listo, ultimoDictado: true).frame(height: 220),
+            nombre: "teclado-insertar-ultimo",
+            ancho: 390
+        )
+    }
+
     // MARK: - Helpers
 
     private func anillo(
