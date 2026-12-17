@@ -120,7 +120,7 @@ public struct TecladoDictado: View {
     ) -> some View {
         Button(action: accion) {
             Image(systemName: icono)
-                .font(.system(size: 16))
+                .font(.system(size: Espacio.iconoTecla))
                 .foregroundStyle(Color(DaysColor.tx))
                 .frame(width: Espacio.toqueMinimo, height: Espacio.toqueMinimo)
                 .background(teclaFondo)
@@ -131,12 +131,11 @@ public struct TecladoDictado: View {
 
     @ViewBuilder
     private var teclaFondo: some View {
-        // radio: sistema, por definir en DESIGN.md §2.4
-        RoundedRectangle(cornerRadius: 5)
+        RoundedRectangle(cornerRadius: Radio.tecla)
             .fill(Color(DaysColor.glass))
             .overlay(
-                RoundedRectangle(cornerRadius: 5)
-                    .stroke(Color(DaysColor.glassBorde), lineWidth: 1)
+                RoundedRectangle(cornerRadius: Radio.tecla)
+                    .stroke(Color(DaysColor.glassBorde), lineWidth: Trazo.fino)
             )
     }
 
@@ -147,11 +146,11 @@ public struct TecladoDictado: View {
             Text("Insertar último dictado")
                 .font(.caption)
                 .foregroundStyle(Color(DaysColor.cuerpo))
-                .padding(.horizontal, 12)
+                .padding(.horizontal, Espacio.pastillaH)
                 .padding(.vertical, Espacio.elementoEnGrupo)
                 .background(
                     Capsule()
-                        .stroke(Color(DaysColor.cuerpo), lineWidth: 1)
+                        .stroke(Color(DaysColor.cuerpo), lineWidth: Trazo.fino)
                 )
         }
         .buttonStyle(.plain)

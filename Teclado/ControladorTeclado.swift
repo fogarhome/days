@@ -160,6 +160,14 @@ final class ControladorTeclado: UIInputViewController {
     }
 
     private func insertarResultado(_ resultado: ResultadoDictado) {
+        guard !resultado.texto.isEmpty else {
+            defaults.set(resultado.id.uuidString, forKey: Compartido.claveResultadoUsado)
+            hayUltimoDictado = false
+            actualizarAspecto()
+            actualizarVista()
+            return
+        }
+
         var texto = resultado.texto
         if let antes = textDocumentProxy.documentContextBeforeInput,
            !antes.isEmpty, !antes.hasSuffix(" ") {
