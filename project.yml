@@ -36,6 +36,9 @@ targets:
     sources: [App]
     entitlements:
       path: App/Days.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.fogarhome.days
     info:
       path: App/Info.plist
       properties:
@@ -58,6 +61,7 @@ targets:
         products: [DesignSystem, HealthKitBridge]
       - target: DaysWidgets
       - target: DaysWatch
+      - target: DaysTeclado
   DaysWidgets:
     type: app-extension
     platform: iOS
@@ -85,6 +89,35 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fogarhome.days.watchkitapp
     dependencies:
+      - package: DaysApple
+        products: [DesignSystem]
+  DaysTeclado:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Teclado
+      - path: App/Dictado/CanalCompartido.swift
+    entitlements:
+      path: Teclado/DaysTeclado.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.fogarhome.days
+    info:
+      path: Teclado/Info.plist
+      properties:
+        CFBundleDisplayName: days
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ControladorTeclado
+          NSExtensionAttributes:
+            RequestsOpenAccess: true
+            PrimaryLanguage: es-ES
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fogarhome.days.teclado
+    dependencies:
+      - package: DaysCore
+        products: [Dictado]
       - package: DaysApple
         products: [DesignSystem]
   DaysTests:

@@ -38,4 +38,10 @@ public enum Icono {
     public static let rem = "brain.head.profile"
     public static let eficiencia = "percent"
     public static let continuidad = "moon.fill"
+
+    // Teclado de dictado (dictado, tarea 4)
+    public static let globo = "globe"
+    public static let ajustes = "gearshape"
+    public static let borrar = "delete.backward"
+    public static let intro = "return"
 }

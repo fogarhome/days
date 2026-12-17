@@ -15,12 +15,12 @@ public enum Espacio {
     public static let iconoGrande: CGFloat = 48
     /// Gráfica semanal de barras (Estrés y energía).
     public static let graficaCorta: CGFloat = 120
-}
-
-/// Trazos de gráficas (DESIGN.md §2.4).
-public enum Trazo {
-    /// Línea de rejilla de los ejes (Charts AxisGridLine).
-    public static let rejilla: CGFloat = 0.5
+    /// SF Symbol en teclas del teclado de dictado.
+    public static let iconoTecla: CGFloat = 16
+    /// Icono del micro en el teclado de dictado (escala con .title2).
+    public static let iconoMicro: CGFloat = 28
+    /// Padding horizontal de pastillas (botón «Insertar último dictado»).
+    public static let pastillaH: CGFloat = 12
 }
 
 public enum Radio {
@@ -29,6 +29,15 @@ public enum Radio {
     public static let panel: CGFloat = 26
     public static let pestanaActiva: CGFloat = 27
     public static let tabBar: CGFloat = 31
+    /// Teclas del teclado de dictado.
+    public static let tecla: CGFloat = 5
+}
+
+/// Grosor de trazo (bordes y contornos).
+public enum Trazo {
+    public static let fino: CGFloat = 1
+    /// Línea de rejilla de los ejes (Charts AxisGridLine).
+    public static let rejilla: CGFloat = 0.5
 }
 
 /// Movimiento (DESIGN.md §5): ease-out, menos de 300 ms, sin bucles.
