@@ -2,6 +2,7 @@
 import AVFoundation
 import Dictado
 import Foundation
+import UIKit
 
 /// Servicio de dictado: coordina la grabadora, el proveedor y el canal compartido.
 /// Solo conoce `any ProveedorDictado`, nunca el gateway.
@@ -15,11 +16,20 @@ final class ServicioDictado {
     private(set) var mostrarVuelve = false
 
     private var grabadora: Grabadora?
-    private var tomaActual: (any TomaDictado)?
-    private var idTomaActual: UUID?
+    private var toma: TomaEnCurso?
+    /// La toma anterior, que puede seguir esperando su texto: nunca hay dos conexiones a la vez.
+    private var ultimaTranscripcion: Task<CierreToma, Never>?
+    private var ultimaPeticion: UUID?
     private var temporizadorSesion: Task<Void, Never>?
+    private var limiteToma: Task<Void, Never>?
     private var observadorOrden: AnyObject?
-    private var observadorInterrupcion: NSObjectProtocol?
+    private var observadores: [NSObjectProtocol] = []
+
+    private struct TomaEnCurso {
+        let id: UUID
+        let audio: AsyncStream<[Float]>.Continuation
+        let transcripcion: Task<CierreToma, Never>
+    }
 
     init(
         ajustes: AjustesDictado,
@@ -38,20 +48,33 @@ final class ServicioDictado {
             }
         }
 
-        // Escuchar interrupciones de audio (llamada, Siri…)
-        observadorInterrupcion = NotificationCenter.default.addObserver(
-            forName: AVAudioSession.interruptionNotification,
-            object: nil,
-            queue: .main
+        // Una llamada o Siri apagan el micrófono: se entrega lo dicho y se cierra la sesión.
+        observadores.append(NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
         ) { [weak self] notificacion in
             let tipoRaw = notificacion.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            let esComienzo = tipoRaw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
-            guard esComienzo else { return }
+            guard tipoRaw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
             Task { @MainActor [weak self] in
-                guard let self, self.tomaActual != nil else { return }
-                await self.pararToma()
+                guard let self, self.grabadora != nil else { return }
+                self.cerrarSesion()
             }
-        }
+        })
+
+        // Al poner o quitar auriculares el motor se para: se vuelve a encender.
+        observadores.append(NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, let grabadora = self.grabadora, !grabadora.enMarcha else { return }
+                do { try grabadora.reiniciar() } catch {
+                    self.cerrarSesion()
+                }
+            }
+        })
+
+        // Al arrancar no hay sesión: borra lo que dejó una ejecución anterior.
+        publicar(estado)
+        caducarResultado()
     }
 
     // MARK: - API pública
@@ -72,134 +95,152 @@ final class ServicioDictado {
             return
         }
 
-        // Pedir permiso de micrófono si hace falta
-        let permiso: Bool = await withCheckedContinuation { cont in
-            AVAudioSession.sharedInstance().requestRecordPermission { concedido in
-                cont.resume(returning: concedido)
-            }
-        }
-        guard permiso else {
+        guard ultimaPeticion != id else { return }
+        ultimaPeticion = id
+
+        guard await AVAudioApplication.requestRecordPermission() else {
             publicar(.sinPermisoMicro)
             return
         }
 
-        // Encender grabadora
-        let grabadora = Grabadora { [weak self] muestras in
-            Task { @MainActor [weak self] in
-                await self?.tomaActual?.enviar(muestras)
-            }
+        // El teclado solo abre days si no le ha contestado: la toma que hubiera se queda sin dueño.
+        cancelarToma()
+
+        // Antes de encender: el micrófono puede tardar y la persona no debe ver Hoy sin más.
+        publicar(.sinSesion)
+        mostrarVuelve = true
+        grabadora?.apagar()
+        let grabadora = Grabadora { [weak self] in self?.recibir($0) }
+        self.grabadora = nil
+        let encendida = await encender(grabadora, id: id)
+        // Mientras tanto pudo tocar «Terminar sesión» o llegar otra petición.
+        guard mostrarVuelve, ultimaPeticion == id else {
+            if encendida { grabadora.apagar() }
+            return
         }
-        do {
-            try grabadora.encender()
-        } catch {
+        guard encendida else {
             publicar(.noDisponible)
             return
         }
         self.grabadora = grabadora
-
-        mostrarVuelve = true
-        publicar(.listo)
-        reiniciarTemporizadorSesion()
+        // Se empieza ya: al volver a su app, la persona solo tiene que hablar.
+        empezarToma(id: id)
     }
 
-    /// Empieza una nueva toma de dictado.
-    func empezarToma() async {
-        guard tomaActual == nil else { return }
+    /// Recién abierta, la app puede no estar activa todavía y iOS niega el micrófono un instante.
+    private func encender(_ grabadora: Grabadora, id: UUID) async -> Bool {
+        for intento in 0..<5 {
+            if intento > 0 { try? await Task.sleep(for: .milliseconds(300)) }
+            guard mostrarVuelve, ultimaPeticion == id else { return false }
+            if (try? grabadora.encender()) != nil { return true }
+        }
+        return false
+    }
 
-        // Leer la orden del canal para obtener el id
-        let orden: OrdenDictado? = canal.leer(OrdenDictado.self, clave: Compartido.claveOrden)
-        let id = orden?.id ?? UUID()
-
+    /// Empieza una toma. El audio se guarda desde ya, aunque la conexión aún no esté lista.
+    func empezarToma(id: UUID) {
+        guard toma == nil else { return }
         guard let proveedor = crearProveedor() else {
-            publicar(.noDisponible)
+            cerrarSesion()
+            publicar(.sinConfigurar)
             return
         }
 
-        do {
-            let toma = try await proveedor.empezarToma()
-            tomaActual = toma
-            idTomaActual = id
-            publicar(.escuchando)
-            reiniciarTemporizadorSesion()
-        } catch {
-            publicar(.noDisponible)
+        let (trozos, audio) = AsyncStream.makeStream(of: [Float].self)
+        let anterior = ultimaTranscripcion
+        let transcripcion = Task { [weak self] in
+            _ = await anterior?.value
+            guard let conexion = try? await proveedor.empezarToma() else {
+                self?.fallo(id: id)
+                return CierreToma(texto: "", completo: false, motivo: .noDisponible)
+            }
+            for await trozo in trozos {
+                guard !Task.isCancelled else { break }
+                guard await conexion.enviar(trozo) else {
+                    self?.corte(id: id)
+                    break
+                }
+            }
+            return await conexion.terminar()
+        }
+        toma = TomaEnCurso(id: id, audio: audio, transcripcion: transcripcion)
+        ultimaTranscripcion = transcripcion
+        publicar(.escuchando)
+        reiniciarTemporizadorSesion()
+        limiteToma?.cancel()
+        limiteToma = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Compartido.tomaMax))
+            guard !Task.isCancelled, let self, self.toma?.id == id else { return }
+            self.cerrarSesion()
         }
     }
 
-    /// Para la toma en curso.
+    /// Para la toma en curso, espera el texto y lo deja para el teclado.
     func pararToma() async {
-        guard let toma = tomaActual else { return }
-        let id = idTomaActual ?? UUID()
-        tomaActual = nil
-        idTomaActual = nil
-
+        guard let toma else { return }
+        self.toma = nil
+        toma.audio.finish()
         publicar(.transcribiendo)
 
-        let cierre = await toma.terminar()
+        // Con el micrófono apagado, iOS podría dormir la app antes de que llegue el texto.
+        let segundoPlano = UIApplication.shared.beginBackgroundTask()
+        defer { UIApplication.shared.endBackgroundTask(segundoPlano) }
+        let limite = Task {
+            try await Task.sleep(for: .seconds(Compartido.textoMax))
+            toma.transcripcion.cancel()
+        }
+        let cierre = await toma.transcripcion.value
+        limite.cancel()
+        if !cierre.texto.isEmpty || cierre.motivo == .terminado {
+            canal.escribir(
+                ResultadoDictado(id: toma.id, texto: cierre.texto, completo: cierre.completo, hora: Date()),
+                clave: Compartido.claveResultado
+            )
+            canal.avisar(Compartido.avisoResultado)
+            caducarResultado()
+        }
 
+        // Mientras llegaba el texto pudo empezar otra toma o cerrarse la sesión.
+        guard self.toma == nil else { return }
         switch cierre.motivo {
-        case .terminado:
-            publicar(.listo)
-        case .noDisponible:
-            publicar(.noDisponible)
+        case .terminado: publicar(estadoDeReposo)
+        case .noDisponible: publicar(.noDisponible)
         case .credencial:
+            cerrarSesion()
             ajustes.olvidar()
             publicar(.sinConfigurar)
         }
-
-        // Escribir resultado si hay texto
-        if !cierre.texto.isEmpty || cierre.motivo == .terminado {
-            let resultado = ResultadoDictado(
-                id: id,
-                texto: cierre.texto,
-                completo: cierre.completo,
-                hora: Date()
-            )
-            canal.escribir(resultado, clave: Compartido.claveResultado)
-            canal.avisar(Compartido.avisoResultado)
-        }
-
-        reiniciarTemporizadorSesion()
+        if grabadora != nil { reiniciarTemporizadorSesion() }
     }
 
-    /// Cierra la sesión de dictado por completo.
+    /// Deja la toma en curso sin escribir nada.
+    func cancelarToma() {
+        guard let toma else { return }
+        self.toma = nil
+        toma.audio.finish()
+        toma.transcripcion.cancel() // corta la conexión: lo descartado no se envía
+        publicar(estadoDeReposo)
+    }
+
+    /// Cierra la sesión: apaga el micrófono y entrega lo que se estuviera dictando.
     func cerrarSesion() {
         temporizadorSesion?.cancel()
         temporizadorSesion = nil
-
-        if let toma = tomaActual {
-            let id = idTomaActual ?? UUID()
-            tomaActual = nil
-            idTomaActual = nil
-            let canal = self.canal
-            Task {
-                let cierre = await toma.terminar()
-                if !cierre.texto.isEmpty {
-                    let resultado = ResultadoDictado(
-                        id: id,
-                        texto: cierre.texto,
-                        completo: cierre.completo,
-                        hora: Date()
-                    )
-                    canal.escribir(resultado, clave: Compartido.claveResultado)
-                    canal.avisar(Compartido.avisoResultado)
-                }
-            }
-        }
-
         grabadora?.apagar()
         grabadora = nil
         mostrarVuelve = false
-        publicar(.sinSesion)
+        if toma != nil {
+            Task { await pararToma() }
+        } else if estado == .listo {
+            publicar(.sinSesion)
+        }
     }
 
     func limpiar() {
         temporizadorSesion?.cancel()
         temporizadorSesion = nil
-        if let obs = observadorInterrupcion {
-            NotificationCenter.default.removeObserver(obs)
-            observadorInterrupcion = nil
-        }
+        observadores.forEach(NotificationCenter.default.removeObserver)
+        observadores = []
         observadorOrden = nil
     }
 
@@ -211,9 +252,52 @@ final class ServicioDictado {
         }
         switch orden.tipo {
         case .empezar:
-            await empezarToma()
-        case .parar:
-            await pararToma()
+            // Sin micrófono encendido no se responde: el teclado abrirá days.
+            guard grabadora != nil else { return }
+            empezarToma(id: orden.id)
+        case .parar: await pararToma()
+        case .cancelar: cancelarToma()
+        }
+    }
+
+    private var estadoDeReposo: EstadoDictado { grabadora == nil ? .sinSesion : .listo }
+
+    func recibir(_ muestras: [Float]) {
+        guard let toma else { return } // fuera de una toma, el audio se tira
+        toma.audio.yield(muestras)
+        canal.escribirNivel(Self.nivel(muestras))
+    }
+
+    /// Volumen de 0 a 1: de −50 dB (silencio) a −10 dB (voz alta).
+    static func nivel(_ muestras: [Float]) -> Double {
+        guard !muestras.isEmpty else { return 0 }
+        let media = muestras.reduce(0) { $0 + Double($1 * $1) } / Double(muestras.count)
+        guard media > 0 else { return 0 }
+        return min(1, max(0, (10 * log10(media) + 50) / 40))
+    }
+
+    /// No se pudo conectar mientras la persona hablaba: se dice ya, sin esperar a que pare.
+    private func fallo(id: UUID) {
+        guard toma?.id == id else { return }
+        toma?.audio.finish()
+        toma = nil
+        publicar(.noDisponible)
+    }
+
+    /// El servidor ha cortado a media toma: se entrega lo llegado en vez de seguir «escuchando».
+    private func corte(id: UUID) {
+        guard toma?.id == id else { return }
+        Task { await pararToma() }
+    }
+
+    /// Lo dictado no se queda guardado: pasado su plazo, se borra.
+    private func caducarResultado() {
+        guard let resultado = canal.leer(ResultadoDictado.self, clave: Compartido.claveResultado) else { return }
+        Task { [canal] in
+            let queda = Compartido.resultadoVigente - Date().timeIntervalSince(resultado.hora)
+            if queda > 0 { try? await Task.sleep(for: .seconds(queda)) }
+            guard canal.leer(ResultadoDictado.self, clave: Compartido.claveResultado)?.id == resultado.id else { return }
+            canal.borrar(clave: Compartido.claveResultado)
         }
     }
 
@@ -226,8 +310,9 @@ final class ServicioDictado {
         temporizadorSesion?.cancel()
         temporizadorSesion = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Compartido.sesionInactivaMax))
-            guard !Task.isCancelled else { return }
-            self?.cerrarSesion()
+            guard !Task.isCancelled, let self else { return }
+            // Una toma larga no cuenta como inactividad.
+            if self.toma != nil { self.reiniciarTemporizadorSesion() } else { self.cerrarSesion() }
         }
     }
 }

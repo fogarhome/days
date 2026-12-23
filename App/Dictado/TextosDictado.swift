@@ -16,7 +16,10 @@ enum TextosDictado {
 
     // VuelveATuApp
     static let vuelveATuApp = "Vuelve a tu app"
-    static let vuelveDescripcion = "El micrófono sigue activo. Dicta desde el teclado de days."
+    static let vuelveDescripcion = "Toca el nombre de tu app arriba a la izquierda, o desliza por el borde de abajo. Ya puedes hablar."
+    static let encendiendo = "Encendiendo el micrófono…"
+    static let sinConexion = "No hay conexión con el dictado"
+    static let sinConexionDescripcion = "Comprueba la conexión, vuelve a tu app y toca otra vez el micro."
     static let escuchando = "Escuchando…"
     static let transcribiendo = "Transcribiendo…"
     static let terminarSesion = "Terminar sesión"

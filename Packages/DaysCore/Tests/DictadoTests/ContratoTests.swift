@@ -30,6 +30,32 @@ struct ContratoTests {
         #expect(peticion.valida(id: UUID(), ahora: ahora) == false)
     }
 
+    // MARK: - Id de la toma
+
+    @Test("parar repite el id de la última orden, aunque haya una petición anterior")
+    func pararRepiteLaOrden() {
+        let peticion = PeticionDictado(id: UUID(), hora: Date())
+        let empezar = OrdenDictado(tipo: .empezar, id: UUID())
+        let parar = OrdenDictado.paraTomaActual(.parar, orden: empezar, peticion: peticion)
+        #expect(parar == OrdenDictado(tipo: .parar, id: empezar.id))
+        #expect(OrdenDictado.paraTomaActual(.parar, orden: nil, peticion: peticion).id == peticion.id)
+    }
+
+    @Test("el resultado de la toma se escribe tras parar, una sola vez")
+    func resultadoPendiente() {
+        let ahora = Date()
+        let peticion = PeticionDictado(id: UUID(), hora: ahora)
+        for id in [peticion.id, UUID()] { // toma abierta desde days y toma con la sesión ya abierta
+            let orden = id == peticion.id ? nil : OrdenDictado(tipo: .empezar, id: id)
+            let parar = OrdenDictado.paraTomaActual(.parar, orden: orden, peticion: peticion)
+            let resultado = ResultadoDictado(id: id, texto: "Hola", completo: true, hora: ahora)
+            #expect(resultado.pendiente(peticion: peticion, orden: parar, usado: nil, ahora: ahora))
+            #expect(!resultado.pendiente(peticion: peticion, orden: parar, usado: id.uuidString, ahora: ahora))
+        }
+        let ajeno = ResultadoDictado(id: UUID(), texto: "Hola", completo: true, hora: ahora)
+        #expect(!ajeno.pendiente(peticion: peticion, orden: nil, usado: nil, ahora: ahora))
+    }
+
     // MARK: - ResultadoDictado.vigente
 
     @Test("vigente: a los 119 s sí")

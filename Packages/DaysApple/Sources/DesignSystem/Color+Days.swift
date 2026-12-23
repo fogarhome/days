@@ -40,6 +40,10 @@ public enum DaysColor {
     public static let glassBorde = Token(0xFFFFFF1F, 0x1214161A, ac: 0xFFFFFF66, 0x00000059)
     public static let sel = Token(0xF2F3F51F, 0x12141612) // shortcut: ac por definir en DESIGN.md
 
+    /// Teclas del teclado, sobre el fondo del sistema. shortcut: falta en DESIGN.md
+    public static let tecla = Token(0xFFFFFF33, 0xFFFFFFFF)
+    public static let teclaSuave = Token(0xFFFFFF1F, 0x12141624)
+
     // Ámbitos: el color nunca va solo, siempre con icono o etiqueta.
     public static let prog = Token(0x3CCFB8FF, 0x157A6BFF, ac: 0x5CE6CFFF, 0x0B5A4EFF)
     public static let progTexto = Token(0x3CCFB8FF, 0x0F6A5CFF, ac: 0x5CE6CFFF, 0x0B5A4EFF)

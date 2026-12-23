@@ -1,6 +1,6 @@
 # Teclado de dictado
 
-Copia de trabajo de la spec y del plan del teclado de dictado. La fuente está en el vault, en «DYS Spec - Teclado de dictado» (2026-12-10; revisada el mismo día: proveedor intercambiable y sin iniciar sesión). Es parte del módulo Fogar.
+Copia de trabajo de la spec y del plan del teclado de dictado. La fuente está en el vault, en «DYS Spec - Teclado de dictado» (2026-12-10; revisada el mismo día: proveedor intercambiable y sin iniciar sesión; y el 2026-12-23: teclado completo). Es parte del módulo Fogar.
 
 ## Spec
 
@@ -9,9 +9,20 @@ Un teclado de days para dictar en cualquier app del iPhone. Funciona como los te
 
 days **solo es cliente**: transcribir, corregir y aprender vocabulario es cosa del proveedor. Sin conexión con el proveedor, el teclado dice que no está disponible y no hay plan B: el dictado de Apple ya está en el teclado del sistema.
 
+> **Revisión del 2026-12-23**, tras probarlo en el iPhone. Manda sobre el plan de abajo donde no coincidan:
+> - El teclado es **completo**: letras en español con ñ, acentos al mantener pulsado, números y símbolos, como los de Apple y Wispr Flow. Así no hay que cambiar de teclado para corregir una palabra.
+> - Barra superior con aire y botones redondos de Liquid Glass: ajustes a la izquierda y micro a la derecha. El fondo es el del sistema.
+> - Al escuchar, las teclas dejan paso a un panel con ✕ (descarta), ✓ (termina), ondas con el volumen y «Escuchando…».
+> - La toma empieza al abrirse days, sin un segundo toque. El audio se guarda mientras conecta.
+> - Hay una orden `cancelar` y límites de espera: si days no responde en 1 s, el teclado lo abre; si el texto no llega en 30 s, vuelve a las letras.
+> - Una toma dura como mucho 10 minutos: después se entrega lo dicho y se apaga el micrófono. Conectar tiene 10 s, y el texto, 20 s desde que se para.
+> - Si el servidor corta a media toma, se escribe lo llegado y se avisa. Lo descartado con ✕ corta la conexión.
+> - El texto dictado se borra del contenedor compartido al escribirlo o a los 2 minutos.
+> - `TecladoDictado` recibe `Estado` y devuelve `Accion`; sustituye a `Aspecto` y a la lista de cierres de la tarea 4.
+
 ### Cómo funciona
 1. En cualquier app, la persona cambia al teclado de days y toca el micro.
-2. Si days no tiene una sesión de dictado abierta, se abre un momento (`days://dictar`), enciende el micrófono y enseña «Vuelve a tu app». Desde iOS 26.4 la vuelta es a mano: se desliza por el borde de abajo o se toca «← App».
+2. Si days no tiene una sesión de dictado abierta, se abre un momento (`days://dictar`), enciende el micrófono, empieza a escuchar y enseña «Vuelve a tu app». Desde iOS 26.4 la vuelta es a mano: se desliza por el borde de abajo o se toca «← App».
 3. La persona habla y toca otra vez para terminar. days manda el audio al proveedor y deja el texto en el contenedor compartido. El teclado lo inserta.
 4. Mientras la sesión siga abierta, los siguientes dictados no abren days. La sesión se cierra sola tras 5 minutos sin dictar.
 
@@ -45,7 +56,7 @@ days **solo es cliente**: transcribir, corregir y aprender vocabulario es cosa d
 - Corrección con IA y vocabulario (son del proveedor).
 - Dictado de Apple, cola sin conexión y texto en directo.
 - Grabar dentro del teclado (vista web oculta).
-- QWERTY, Watch y widgets.
+- Predicción, autocorrección y deslizar para escribir. Watch y widgets.
 - Quitar el teclado de la build de la tienda: se hará al publicar.
 
 ## Plan
