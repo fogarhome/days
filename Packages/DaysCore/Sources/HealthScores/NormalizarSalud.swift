@@ -31,7 +31,7 @@ public func normalizar(_ muestras: [MuestraSalud]) -> [MuestraSalud] {
 // MARK: - Sueño
 
 /// Un solo `.enCama` por grupo de sueño, con las fases de una sola fuente.
-/// El Watch manda; sin él, la fuente que más minutos cubra.
+/// Manda el Watch; sin él, la que dé fases y, entre iguales, la que más tiempo cubra.
 private func normalizarSueno(_ muestras: [MuestraSalud]) -> [MuestraSalud] {
     let validas = muestras.filter { $0.fin > $0.inicio }
     var elegidos = agrupar(validas.filter { $0.fuente == fuenteWatch })
@@ -39,7 +39,10 @@ private func normalizarSueno(_ muestras: [MuestraSalud]) -> [MuestraSalud] {
     let resto = validas.filter { $0.fuente != fuenteWatch }
     let otros = Dictionary(grouping: resto, by: \.fuente).values
         .flatMap(agrupar)
-        .sorted { ($0.minutos, $1.inicio) > ($1.minutos, $0.inicio) }
+        .sorted {
+            if $0.tieneFases != $1.tieneFases { return $0.tieneFases }
+            return ($0.minutos, $0.fuente) > ($1.minutos, $1.fuente)
+        }
     for grupo in otros where !elegidos.contains(where: { $0.solapa(grupo) }) {
         elegidos.append(grupo)
     }
@@ -47,7 +50,19 @@ private func normalizarSueno(_ muestras: [MuestraSalud]) -> [MuestraSalud] {
     return elegidos.flatMap { grupo in
         [MuestraSalud(tipo: .sueno, inicio: grupo.inicio, fin: grupo.fin,
                       contenido: .faseSueno(.enCama), fuente: grupo.fuente)]
-            + grupo.muestras.filter { $0.contenido != .faseSueno(.enCama) }
+            + sinSolapes(grupo.muestras.filter { $0.contenido != .faseSueno(.enCama) })
+    }
+}
+
+/// Dos relojes o dos apps pueden apuntar la misma noche: cada minuto cuenta una vez.
+private func sinSolapes(_ fases: [MuestraSalud]) -> [MuestraSalud] {
+    var hasta = Date.distantPast
+    return fases.compactMap { fase in
+        let inicio = max(fase.inicio, hasta)
+        guard inicio < fase.fin else { return nil }
+        hasta = fase.fin
+        return MuestraSalud(tipo: fase.tipo, inicio: inicio, fin: fase.fin,
+                            contenido: fase.contenido, fuente: fase.fuente)
     }
 }
 
@@ -56,6 +71,9 @@ private struct GrupoSueno {
     var inicio: Date
     var fin: Date
     var fuente: String { muestras[0].fuente }
+    var tieneFases: Bool {
+        muestras.contains { ![.faseSueno(.enCama), .faseSueno(.despierto)].contains($0.contenido) }
+    }
     var minutos: Double { fin.timeIntervalSince(inicio) / 60 }
 
     func solapa(_ otro: GrupoSueno) -> Bool { inicio < otro.fin && otro.inicio < fin }

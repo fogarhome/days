@@ -52,10 +52,19 @@ struct NormalizarSaludTests {
         #expect(enCama(r) == [fase(.enCama, 0, 7), fase(.enCama, 24, 31, "iPhone")])
     }
 
-    @Test("Sin Watch manda la fuente que más cubre")
+    @Test("Sin Watch mandan las fases; entre iguales, la fuente que más cubre")
     func sinWatch() {
         let r = normalizar([fase(.basico, 1, 6, "App"), fase(.enCama, 0, 8, "iPhone")])
-        #expect(r == [fase(.enCama, 0, 8, "iPhone")])
+        #expect(r == [fase(.enCama, 1, 6, "App"), fase(.basico, 1, 6, "App")])
+        #expect(normalizar([fase(.enCama, 1, 6, "App"), fase(.enCama, 0, 8, "iPhone")]) == [fase(.enCama, 0, 8, "iPhone")])
+    }
+
+    @Test("Dos apps del Watch con la misma noche no la cuentan dos veces")
+    func solapes() {
+        let r = normalizar([fase(.basico, 0, 4), fase(.rem, 4, 8), fase(.basico, 0.1, 4.2), fase(.profundo, 4.2, 7.9)])
+        let minutos = r.filter { $0.contenido != .faseSueno(.enCama) }
+            .reduce(0) { $0 + $1.fin.timeIntervalSince($1.inicio) / 60 }
+        #expect(abs(minutos - 480) < 0.01)
     }
 
     @Test("Dormido sin fase alarga la noche sin inventar una fase")
@@ -69,7 +78,7 @@ struct NormalizarSaludTests {
         let r = normalizar([
             fase(.basico, 0, 8), fase(.basico, 24, 32), fase(.basico, 48, 56),
             cantidad(.temperaturaMuneca, 35, -1, 8), cantidad(.temperaturaMuneca, 36, 23, 32),
-            cantidad(.temperaturaMuneca, 35.5, 47, 56), cantidad(.temperaturaMuneca, 35.5, 70, 71),
+            cantidad(.temperaturaMuneca, 35.5, 47, 56), cantidad(.temperaturaMuneca, 38, 70, 71), cantidad(.temperaturaMuneca, 30, 80, 81),
         ])
         #expect(valores(.temperaturaMuneca, r) == [-0.5, 0.5, 0])
         #expect(r.filter { $0.tipo == .temperaturaMuneca }.map(\.inicio) == [hora(4), hora(28), hora(52)])
