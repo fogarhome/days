@@ -40,9 +40,9 @@ struct ConfigTarjetas: Codable, Equatable {
 struct ResumenCuerpo: View {
     let modelo: ModeloCuerpo
     @Binding var seccion: SeccionCuerpo
+    @Binding var avisoDescartadoFecha: String
 
     @AppStorage("estadoGuardadoJSON") private var estadoJSON: String = ""
-    @AppStorage("avisoDescartadoFecha") private var avisoDescartadoFecha: String = ""
     @AppStorage("tarjetasConfigJSON") private var tarjetasJSON: String = ""
     @State private var mostrarHojaEstado = false
     @State private var mostrarEditarTarjetas = false

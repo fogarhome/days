@@ -69,7 +69,7 @@ public struct HealthKitBridge: Sendable {
                 contenido: .cantidad(m.quantity.doubleValue(for: unidad), unidad: medida.unidad),
                 fuente: fuente(m)
             )
-        } + (try await desplegar(condensadas, medida, unidad))
+        } + ((try? await desplegar(condensadas, medida, unidad)) ?? []) // si falla, el resto del pulso sigue
     }
 
     /// Salud junta en una muestra el pulso de entrenos antiguos: aquí se recuperan los valores sueltos.

@@ -20,6 +20,7 @@ struct DetalleRecuperacion: View {
             .padding(.bottom, Espacio.grupo)
         }
         .background(Color(DaysColor.bg))
+        .lineaDeProcedencia()
         .navigationTitle("Recuperación")
         .navigationBarTitleDisplayMode(.inline)
     }

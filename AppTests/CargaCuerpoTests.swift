@@ -53,6 +53,50 @@ final class CargaCuerpoTests: XCTestCase {
         XCTAssertTrue(tocaRecargar(cargado: hora(23.95), ahora: hora(24.01), calendario: calendario))
     }
 
+    // MARK: - Cargador
+
+    private func cargador(_ procedencia: ProcedenciaCuerpo, _ salud: AccesoSalud) -> CargadorCuerpo {
+        CargadorCuerpo(procedencia: procedencia, calendario: calendario, salud: salud)
+    }
+
+    func testVolverALaOpcionAnteriorSinTerminarNoSeQuedaCargando() async {
+        let prueba = ProcedenciaCuerpo.prueba(.primerosDias)
+        let c = cargador(prueba, AccesoSalud(pedirPermiso: {}, leer: { _, _ in
+            try? await Task.sleep(for: .seconds(60))
+            return []
+        }))
+        c.ponerAlDia(ahora: hoy)
+        await c.tarea?.value
+        c.elegir(.salud, ahora: hoy)
+        guard case .cargando = c.carga else { return XCTFail("Lo de prueba no puede verse como real") }
+        c.elegir(prueba, ahora: hoy)
+        await c.tarea?.value
+        XCTAssertNotNil(modelo(c.carga))
+        XCTAssertEqual(c.procedencia, prueba)
+    }
+
+    func testSoloPidePermisoAlTocarYUnFalloNoBorraLoCargado() async {
+        let falso = SaludFalsa(MuestraSalud(tipo: .sueno, inicio: hora(-1), fin: hora(7),
+                                            contenido: .faseSueno(.basico), fuente: fuenteWatch))
+        let c = cargador(.salud, AccesoSalud(pedirPermiso: { await falso.pedir() }, leer: { _, _ in await falso.leer() }))
+        c.ponerAlDia(ahora: hoy)
+        await c.tarea?.value
+        var permisos = await falso.permisos
+        XCTAssertEqual(permisos, 0)
+        XCTAssertNotNil(modelo(c.carga))
+
+        await falso.vaciar()
+        c.ponerAlDia(ahora: hoy.addingTimeInterval(16 * 60))
+        await c.tarea?.value
+        XCTAssertNotNil(modelo(c.carga), "Una lectura fallida no borra lo que se veía")
+
+        c.elegir(.salud, ahora: hoy)
+        await c.tarea?.value
+        permisos = await falso.permisos
+        XCTAssertEqual(permisos, 1)
+        XCTAssertNil(modelo(c.carga))
+    }
+
     // MARK: - Conversión de HealthKit
 
     func testConversion() {
@@ -84,11 +128,22 @@ final class CargaCuerpoTests: XCTestCase {
         _ carga: CargaCuerpo, _ procedencia: ProcedenciaCuerpo, _ nombre: String, _ letra: DynamicTypeSize = .large
     ) {
         let host = UIHostingController(rootView: ContenidoCuerpo(
-            carga: carga, procedencia: procedencia, elegir: { _ in }, reintentar: {}
+            carga: carga, procedencia: procedencia, elegir: { _ in }
         ).dynamicTypeSize(letra))
         host.overrideUserInterfaceStyle = .dark
         assertSnapshot(
             of: host, as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98), named: nombre, testName: "carga-cuerpo"
         )
     }
+}
+
+private actor SaludFalsa {
+    private var muestras: [MuestraSalud]
+    private(set) var permisos = 0
+
+    init(_ muestra: MuestraSalud) { muestras = [muestra] }
+
+    func pedir() { permisos += 1 }
+    func leer() -> [MuestraSalud] { muestras }
+    func vaciar() { muestras = [] }
 }
