@@ -17,7 +17,10 @@ struct CuerpoTab: View {
     }
 
     var body: some View {
-        ContenidoCuerpo(carga: cargador.carga, procedencia: cargador.procedencia, elegir: elegir)
+        ContenidoCuerpo(
+            carga: cargador.carga, procedencia: cargador.procedencia,
+            prueba: EscenarioDePrueba(rawValue: escenario) ?? .semanaNormal, elegir: elegir
+        )
             .onAppear { cargador.ponerAlDia() }
             .onChange(of: fase) { _, nueva in
                 if nueva == .active { cargador.ponerAlDia() }
@@ -61,6 +64,8 @@ extension View {
 struct ContenidoCuerpo: View {
     let carga: CargaCuerpo
     let procedencia: ProcedenciaCuerpo
+    /// El último escenario de prueba elegido.
+    var prueba = EscenarioDePrueba.semanaNormal
     let elegir: (ProcedenciaCuerpo) -> Void
     @State private var seccion: SeccionCuerpo = .resumen
     /// En memoria: que hubo un aviso es un dato de salud.
@@ -93,7 +98,7 @@ struct ContenidoCuerpo: View {
                 Text(TextosCuerpo.sinDatosTexto)
             } actions: {
                 Button(TextosCuerpo.reintentar, action: { elegir(procedencia) }).buttonStyle(.bordered)
-                Button(TextosCuerpo.usarPrueba) { elegir(.prueba(.semanaNormal)) }
+                Button(TextosCuerpo.usarPrueba) { elegir(.prueba(prueba)) }
             }
             .tint(Color(DaysColor.tx))
             .navigationTitle("Cuerpo")
