@@ -18,7 +18,9 @@ public struct CierreToma: Sendable, Equatable {
 }
 
 public protocol TomaDictado: AnyObject, Sendable {
-    func enviar(_ muestras: [Float]) async
+    /// `false` si la conexión se ha cortado: no llegará nada más.
+    func enviar(_ muestras: [Float]) async -> Bool
+    /// Si se cancela la tarea que la llama, corta ya y devuelve lo que haya llegado.
     func terminar() async -> CierreToma
 }
 

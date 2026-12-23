@@ -18,7 +18,16 @@ struct ProveedorGateway: ProveedorDictado {
         let tarea = sesion.webSocketTask(with: config.urlDictado)
         tarea.resume()
         let saludo = ProtocoloGateway.saludo(clave: clave)
-        try await tarea.send(.string(saludo))
+        let limite = Task {
+            try await Task.sleep(for: .seconds(Compartido.conexionMax))
+            tarea.cancel()
+        }
+        defer { limite.cancel() }
+        try await withTaskCancellationHandler {
+            try await tarea.send(.string(saludo))
+        } onCancel: {
+            tarea.cancel()
+        }
         return TomaGateway(tarea: tarea)
     }
 }
@@ -27,58 +36,42 @@ struct ProveedorGateway: ProveedorDictado {
 
 private final class TomaGateway: TomaDictado, @unchecked Sendable {
     private let tarea: URLSessionWebSocketTask
-    private let protocolo = Mutex(ProtocoloGateway())
+    private let recepcion: Task<ProtocoloGateway, Never>
 
     init(tarea: URLSessionWebSocketTask) {
         self.tarea = tarea
+        // Se lee desde el principio: si no, los parciales se acumulan y frenan al servidor.
+        recepcion = Task {
+            var protocolo = ProtocoloGateway()
+            while let mensaje = try? await tarea.receive() {
+                if case .string(let texto) = mensaje { protocolo.recibir(texto) }
+            }
+            return protocolo
+        }
     }
 
-    func enviar(_ muestras: [Float]) async {
-        let datos = ProtocoloGateway.empaquetar(muestras)
-        try? await tarea.send(.data(datos))
+    func enviar(_ muestras: [Float]) async -> Bool {
+        await mandar(.data(ProtocoloGateway.empaquetar(muestras)))
     }
 
     func terminar() async -> CierreToma {
-        // Enviar fin
-        try? await tarea.send(.string(ProtocoloGateway.fin))
-
-        // Leer mensajes hasta que el servidor cierre
-        while tarea.state == .running {
-            do {
-                let mensaje = try await tarea.receive()
-                switch mensaje {
-                case .string(let texto):
-                    protocolo.withLock { $0.recibir(texto) }
-                case .data:
-                    break
-                @unknown default:
-                    break
-                }
-            } catch {
-                break
-            }
+        _ = await mandar(.string(ProtocoloGateway.fin))
+        // El límite de tiempo lo pone quien llama, cancelando: así cubre también el envío.
+        let protocolo = await withTaskCancellationHandler {
+            await recepcion.value
+        } onCancel: {
+            tarea.cancel()
         }
-
-        let codigo = Int(tarea.closeCode.rawValue)
-        let codigoFinal = codigo == 0 ? 1006 : codigo
-        return protocolo.withLock { $0.cerrar(codigo: codigoFinal) }
-    }
-}
-
-// MARK: - Mutex simple para Sendable
-
-private final class Mutex<Value: Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var value: Value
-
-    init(_ value: Value) {
-        self.value = value
+        let codigo = tarea.closeCode.rawValue
+        return protocolo.cerrar(codigo: codigo == 0 ? 1006 : codigo)
     }
 
-    func withLock<T>(_ body: (inout Value) -> T) -> T {
-        lock.lock()
-        defer { lock.unlock() }
-        return body(&value)
+    private func mandar(_ mensaje: URLSessionWebSocketTask.Message) async -> Bool {
+        await withTaskCancellationHandler {
+            (try? await tarea.send(mensaje)) != nil
+        } onCancel: {
+            tarea.cancel()
+        }
     }
 }
 #endif

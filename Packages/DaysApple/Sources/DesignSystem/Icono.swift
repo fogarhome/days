@@ -46,4 +46,11 @@ public enum Icono {
     public static let ajustes = "gearshape"
     public static let borrar = "delete.backward"
     public static let intro = "return"
+    public static let dictadoLleno = "mic.fill"
+    public static let mayus = "shift"
+    public static let mayusUna = "shift.fill"
+    public static let mayusBloqueo = "capslock.fill"
+    public static let buscar = "magnifyingglass"
+    public static let ir = "arrow.right"
+    public static let enviar = "arrow.up"
 }

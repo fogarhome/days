@@ -20,15 +20,24 @@ struct VuelveATuApp: View {
                 .foregroundStyle(Color(DaysColor.tx))
                 .accessibilityHidden(true)
 
-            Text(textoEstado)
-                .font(.title2)
+            if estado == .escuchando || estado == .transcribiendo {
+                Text(textoEstado)
+                    .font(.headline)
+                    .foregroundStyle(Color(DaysColor.tx2))
+            }
+
+            Text(titulo)
+                .font(.title2.bold())
                 .foregroundStyle(Color(DaysColor.tx))
                 .multilineTextAlignment(.center)
 
-            Text(TextosDictado.vuelveDescripcion)
-                .font(.subheadline)
-                .foregroundStyle(Color(DaysColor.tx2))
-                .multilineTextAlignment(.center)
+            if let descripcion {
+                Text(descripcion)
+                    .font(.subheadline)
+                    .foregroundStyle(Color(DaysColor.tx2))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Espacio.margen)
+            }
 
             Spacer()
 
@@ -46,12 +55,27 @@ struct VuelveATuApp: View {
         .background(Color(DaysColor.bg))
     }
 
+    private var titulo: String {
+        switch estado {
+        case .noDisponible: TextosDictado.sinConexion
+        case .sinSesion: TextosDictado.encendiendo
+        default: TextosDictado.vuelveATuApp
+        }
+    }
+
+    /// Mientras se enciende el micrófono no se invita a volver: iOS no dejaría encenderlo fuera.
+    private var descripcion: String? {
+        switch estado {
+        case .noDisponible: TextosDictado.sinConexionDescripcion
+        case .sinSesion: nil
+        default: TextosDictado.vuelveDescripcion
+        }
+    }
+
     private var textoEstado: String {
         switch estado {
         case .escuchando: TextosDictado.escuchando
-        case .transcribiendo: TextosDictado.transcribiendo
-        case .listo: TextosDictado.vuelveATuApp
-        default: TextosDictado.vuelveATuApp
+        default: TextosDictado.transcribiendo
         }
     }
 }
