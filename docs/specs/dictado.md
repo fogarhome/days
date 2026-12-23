@@ -15,6 +15,9 @@ days **solo es cliente**: transcribir, corregir y aprender vocabulario es cosa d
 > - Al escuchar, las teclas dejan paso a un panel con ✕ (descarta), ✓ (termina), ondas con el volumen y «Escuchando…».
 > - La toma empieza al abrirse days, sin un segundo toque. El audio se guarda mientras conecta.
 > - Hay una orden `cancelar` y límites de espera: si days no responde en 1 s, el teclado lo abre; si el texto no llega en 30 s, vuelve a las letras.
+> - Una toma dura como mucho 10 minutos: después se entrega lo dicho y se apaga el micrófono. Conectar tiene 10 s, y el texto, 20 s desde que se para.
+> - Si el servidor corta a media toma, se escribe lo llegado y se avisa. Lo descartado con ✕ corta la conexión.
+> - El texto dictado se borra del contenedor compartido al escribirlo o a los 2 minutos.
 > - `TecladoDictado` recibe `Estado` y devuelve `Accion`; sustituye a `Aspecto` y a la lista de cierres de la tarea 4.
 
 ### Cómo funciona

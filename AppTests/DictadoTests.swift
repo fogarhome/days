@@ -154,6 +154,27 @@ final class DictadoTests: XCTestCase {
         XCTAssertEqual(servicio.estado, .noDisponible)
     }
 
+    func testCancelarCortaLaConexion() async {
+        let toma = TomaFalsa(cierre: CierreToma(texto: "x", completo: true, motivo: .terminado), colgada: true)
+        let (servicio, canal, _) = crearServicio(proveedor: ProveedorDeToma(toma: toma))
+        servicio.empezarToma(id: UUID())
+        try? await Task.sleep(for: .milliseconds(50))
+        servicio.cancelarToma()
+        for _ in 0..<100 where !toma.cancelada { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(toma.cancelada)
+        XCTAssertNil(canal.leer(ResultadoDictado.self, clave: Compartido.claveResultado))
+    }
+
+    func testSiElServidorCortaSeEntregaLoLlegado() async {
+        let toma = TomaFalsa(cierre: CierreToma(texto: "Hola", completo: false, motivo: .noDisponible), cortada: true)
+        let (servicio, canal, _) = crearServicio(proveedor: ProveedorDeToma(toma: toma))
+        servicio.empezarToma(id: UUID())
+        servicio.recibir([0.1])
+        for _ in 0..<100 where servicio.estado != .noDisponible { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(servicio.estado, .noDisponible)
+        XCTAssertEqual(canal.leer(ResultadoDictado.self, clave: Compartido.claveResultado)?.texto, "Hola")
+    }
+
     func testConversorNoRepiteNiPierdeAudio() throws {
         let entrada = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
         let conversor = try XCTUnwrap(Conversor16k(desde: entrada))
@@ -238,21 +259,34 @@ private final class ProveedorFalso: ProveedorDictado, @unchecked Sendable {
     }
 }
 
+private struct ProveedorDeToma: ProveedorDictado {
+    let toma: TomaFalsa
+    func empezarToma() async throws -> any TomaDictado { toma }
+}
+
 private struct ProveedorCaido: ProveedorDictado {
     func empezarToma() async throws -> any TomaDictado { throw URLError(.cannotConnectToHost) }
 }
 
-private final class TomaFalsa: TomaDictado {
+private final class TomaFalsa: TomaDictado, @unchecked Sendable {
     private let cierre: CierreToma
+    private let cortada: Bool
+    private let colgada: Bool
+    private(set) var cancelada = false
 
-    init(cierre: CierreToma) {
+    init(cierre: CierreToma, cortada: Bool = false, colgada: Bool = false) {
         self.cierre = cierre
+        self.cortada = cortada
+        self.colgada = colgada
     }
 
-    func enviar(_ muestras: [Float]) async {}
+    func enviar(_ muestras: [Float]) async -> Bool { !cortada }
 
     func terminar() async -> CierreToma {
-        cierre
+        // Como la de verdad: sin respuesta, solo vuelve si la cancelan.
+        while colgada, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
+        cancelada = Task.isCancelled
+        return cierre
     }
 }
 #endif

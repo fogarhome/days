@@ -63,10 +63,25 @@ public struct TecladoDictado: View {
         .padding(.bottom, Espacio.entreTeclas)
         .frame(maxWidth: .infinity)
         .frame(height: Espacio.altoTeclado)
+        .onChange(of: anuncio) { _, nuevo in
+            if let nuevo { AccessibilityNotification.Announcement(nuevo).post() }
+        }
         // En un teclado, lo del todo transparente no recibe toques.
         .background(Color.black.opacity(0.001))
         // Como el teclado del sistema, las teclas no crecen con el tamaño de letra.
         .dynamicTypeSize(.large)
+    }
+
+    /// Lo que VoiceOver dice al cambiar: el panel aparece sin que el foco se mueva.
+    private var anuncio: String? {
+        switch estado.aspecto {
+        case .escuchando, .transcribiendo: textoVoz
+        default: aviso
+        }
+    }
+
+    private var textoVoz: String {
+        estado.aspecto == .escuchando ? "Escuchando…" : "Escribiendo lo que has dicho…"
     }
 
     // MARK: - Dictando
@@ -85,12 +100,17 @@ public struct TecladoDictado: View {
             Spacer()
             OndasVoz(nivel: escuchando ? estado.nivel : 0)
                 .opacity(escuchando ? 1 : 0.5)
-            Text(escuchando ? "Escuchando…" : "Escribiendo lo que has dicho…")
+            Text(textoVoz)
                 .font(.headline)
                 .foregroundStyle(Color(DaysColor.tx))
                 .padding(.top, Espacio.margen)
             Spacer()
             Spacer()
+            if estado.globo {
+                TeclaFuncion(icono: Icono.globo, etiqueta: "Cambiar de teclado") { hacer(.globo) }
+                    .frame(width: Espacio.botonCristal)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal, Espacio.entreTeclas)
     }
@@ -143,7 +163,7 @@ public struct TecladoDictado: View {
                     .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
-            BotonRedondo(icono: Icono.dictadoLleno, etiqueta: "Dictar", principal: true) { hacer(.dictar) }
+            BotonRedondo(icono: Icono.dictadoLleno, etiqueta: "Dictado", principal: true) { hacer(.dictar) }
                 .accessibilityHint(aviso ?? "")
         }
         .padding(.horizontal, Espacio.entreTeclas)
@@ -188,6 +208,7 @@ public struct TecladoDictado: View {
             ) { hacer(.mayusculas) }
                 .simultaneousGesture(TapGesture(count: 2).onEnded { hacer(.bloquearMayusculas) })
                 .accessibilityValue([.no: "No", .una: "Una letra", .bloqueo: "Bloqueadas"][estado.mayusculas] ?? "")
+                .accessibilityAction(named: "Bloquear mayúsculas") { hacer(.bloquearMayusculas) }
         case .numeros:
             TeclaFuncion(texto: "#+=", etiqueta: "Símbolos") { pagina = .simbolos }
         case .simbolos:

@@ -471,17 +471,34 @@ final class ComponentesTests: XCTestCase {
             rootView: TecladoDictado(estado: estado, pagina: pagina) { _ in }
                 .background(Color(DaysColor.bg))
         )
+        host.safeAreaRegions = []
         host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
         assertSnapshot(
-            of: host,
-            // Liquid Glass solo se pinta dentro de una ventana de verdad.
-            as: .image(
-                drawHierarchyInKeyWindow: true, perceptualPrecision: 0.98,
-                size: CGSize(width: 390, height: Espacio.altoTeclado)
-            ),
+            of: enVentana(host, CGSize(width: 390, height: Espacio.altoTeclado)),
+            as: .image(perceptualPrecision: 0.98, scale: 3),
             named: "teclado-\(nombre)",
             testName: "componentes"
         )
+    }
+
+    /// Liquid Glass solo se pinta en una ventana de verdad. No se usa `drawHierarchyInKeyWindow`
+    /// porque encoge la ventana de la app y estropea las capturas de gráficas que van después.
+    private func enVentana(_ host: UIViewController, _ tamano: CGSize) -> UIImage {
+        guard let escena = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
+            XCTFail("Sin escena")
+            return UIImage()
+        }
+        let ventana = UIWindow(windowScene: escena)
+        ventana.frame = CGRect(origin: .zero, size: tamano)
+        ventana.rootViewController = host
+        ventana.isHidden = false
+        ventana.layoutIfNeeded()
+        defer { ventana.isHidden = true }
+        let formato = UIGraphicsImageRendererFormat()
+        formato.scale = 3
+        return UIGraphicsImageRenderer(size: tamano, format: formato).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
     }
 
     func testTecladoLetras() {

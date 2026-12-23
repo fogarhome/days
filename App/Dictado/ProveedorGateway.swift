@@ -18,7 +18,16 @@ struct ProveedorGateway: ProveedorDictado {
         let tarea = sesion.webSocketTask(with: config.urlDictado)
         tarea.resume()
         let saludo = ProtocoloGateway.saludo(clave: clave)
-        try await tarea.send(.string(saludo))
+        let limite = Task {
+            try await Task.sleep(for: .seconds(Compartido.conexionMax))
+            tarea.cancel()
+        }
+        defer { limite.cancel() }
+        try await withTaskCancellationHandler {
+            try await tarea.send(.string(saludo))
+        } onCancel: {
+            tarea.cancel()
+        }
         return TomaGateway(tarea: tarea)
     }
 }
@@ -41,23 +50,28 @@ private final class TomaGateway: TomaDictado, @unchecked Sendable {
         }
     }
 
-    func enviar(_ muestras: [Float]) async {
-        try? await tarea.send(.data(ProtocoloGateway.empaquetar(muestras)))
+    func enviar(_ muestras: [Float]) async -> Bool {
+        await mandar(.data(ProtocoloGateway.empaquetar(muestras)))
     }
 
     func terminar() async -> CierreToma {
-        try? await tarea.send(.string(ProtocoloGateway.fin))
-
-        // Si el servidor no cierra, se corta y se entrega lo que haya llegado.
-        let limite = Task { [tarea] in
-            try await Task.sleep(for: .seconds(20))
+        _ = await mandar(.string(ProtocoloGateway.fin))
+        // El límite de tiempo lo pone quien llama, cancelando: así cubre también el envío.
+        let protocolo = await withTaskCancellationHandler {
+            await recepcion.value
+        } onCancel: {
             tarea.cancel()
         }
-        let protocolo = await recepcion.value
-        limite.cancel()
-
         let codigo = tarea.closeCode.rawValue
         return protocolo.cerrar(codigo: codigo == 0 ? 1006 : codigo)
+    }
+
+    private func mandar(_ mensaje: URLSessionWebSocketTask.Message) async -> Bool {
+        await withTaskCancellationHandler {
+            (try? await tarea.send(mensaje)) != nil
+        } onCancel: {
+            tarea.cancel()
+        }
     }
 }
 #endif

@@ -15,7 +15,7 @@ final class ControladorTeclado: UIInputViewController {
 
     private var estado = TecladoDictado.Estado(aspecto: .configurar)
     private var tecladoVisible = false
-    private var idToma: UUID?
+    private var faltaFinalHasta = Date.distantPast
     private var ultimoEspacio = Date.distantPast
 
     private var observadores: [AnyObject] = []
@@ -35,7 +35,7 @@ final class ControladorTeclado: UIInputViewController {
         montarVista()
         observadores = [
             canal.observar(Compartido.avisoEstado) { [weak self] in
-                DispatchQueue.main.async { self?.actualizar() }
+                DispatchQueue.main.async { self?.recibirEstado() }
             },
             canal.observar(Compartido.avisoResultado) { [weak self] in
                 DispatchQueue.main.async { self?.procesarResultado() }
@@ -52,14 +52,13 @@ final class ControladorTeclado: UIInputViewController {
         super.viewDidAppear(animated)
         tecladoVisible = true
         actualizar()
-        if estado.aspecto == .transcribiendo {
-            esperar(Compartido.esperaTexto, sigue: .transcribiendo) { $0.darPorCerrada() }
-        }
+        esperarTexto()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         tecladoVisible = false
+        espera?.cancel()
         nivel?.invalidate()
         nivel = nil
     }
@@ -106,10 +105,18 @@ final class ControladorTeclado: UIInputViewController {
         repintar()
     }
 
+    /// days ha contestado, aunque el estado acabe siendo el mismo de antes.
+    private func recibirEstado() {
+        espera?.cancel()
+        esperarTexto()
+        actualizar()
+    }
+
     private func repintar() { host?.rootView = crearVista() }
 
     private func aspectoActual() -> TecladoDictado.Aspecto {
         guard hasFullAccess else { return .sinAccesoCompleto }
+        if faltaFinalHasta > Date() { return .faltaFinal }
         switch estadoCompartido {
         case nil, .sinConfigurar, .sinPermisoMicro: return .configurar
         case .sinSesion, .listo: return .listo
@@ -213,47 +220,49 @@ final class ControladorTeclado: UIInputViewController {
             abrirSesion()
             return
         }
-        let id = UUID()
-        idToma = id
-        canal.escribir(OrdenDictado(tipo: .empezar, id: id), clave: Compartido.claveOrden)
-        canal.avisar(Compartido.avisoOrden)
+        faltaFinalHasta = .distantPast
         // iOS pudo cerrar days sin que se enterara nadie: si no contesta, se abre.
-        esperar(Compartido.esperaRespuesta, sigue: compartido) { $0.abrirSesion() }
+        mandar(OrdenDictado(tipo: .empezar, id: UUID())) { $0.abrirSesion() }
     }
 
     /// Un teclado no puede usar el micrófono: lo enciende days, que se abre un momento.
     private func abrirSesion() {
         let id = UUID()
-        idToma = id
         canal.escribir(PeticionDictado(id: id, hora: Date()), clave: Compartido.clavePeticion)
         abrir(URL(string: "days://dictar?id=\(id.uuidString)")!)
     }
 
     private func ordenarATomaActual(_ tipo: OrdenDictado.Tipo) {
-        // iOS puede volver a crear el teclado al regresar de days: entonces el id está en el canal.
-        let id = idToma ?? canal.leer(PeticionDictado.self, clave: Compartido.clavePeticion)?.id ?? UUID()
-        canal.escribir(OrdenDictado(tipo: tipo, id: id), clave: Compartido.claveOrden)
-        canal.avisar(Compartido.avisoOrden)
-        esperar(Compartido.esperaRespuesta, sigue: .escuchando) { $0.darPorCerrada() }
+        mandar(.paraTomaActual(
+            tipo,
+            orden: canal.leer(OrdenDictado.self, clave: Compartido.claveOrden),
+            peticion: canal.leer(PeticionDictado.self, clave: Compartido.clavePeticion)
+        )) { $0.darPorCerrada() }
     }
 
-    /// Si pasado `segundos` el estado compartido sigue igual, days no ha contestado.
-    private func esperar(
-        _ segundos: TimeInterval, sigue: EstadoDictado, si noResponde: @escaping (ControladorTeclado) -> Void
-    ) {
+    private func mandar(_ orden: OrdenDictado, siNoResponde: @escaping (ControladorTeclado) -> Void) {
+        canal.escribir(orden, clave: Compartido.claveOrden)
+        esperar(Compartido.esperaRespuesta, siNoResponde: siNoResponde)
+        canal.avisar(Compartido.avisoOrden)
+    }
+
+    private func esperarTexto() {
+        guard estadoCompartido == .transcribiendo else { return }
+        esperar(Compartido.esperaTexto) { $0.darPorCerrada() }
+    }
+
+    /// Cualquier aviso de estado de days cancela la espera (`recibirEstado`).
+    private func esperar(_ segundos: TimeInterval, siNoResponde: @escaping (ControladorTeclado) -> Void) {
         espera?.cancel()
         espera = Task { [weak self] in
             try? await Task.sleep(for: .seconds(segundos))
             guard !Task.isCancelled, let self else { return }
-            if self.estadoCompartido == sigue {
-                noResponde(self)
-            } else if self.estadoCompartido == .transcribiendo {
-                self.esperar(Compartido.esperaTexto, sigue: .transcribiendo) { $0.darPorCerrada() }
-            }
+            siNoResponde(self)
         }
     }
 
     private func darPorCerrada() {
+        guard estadoCompartido == .escuchando || estadoCompartido == .transcribiendo else { return }
         defaults.set(EstadoDictado.sinSesion.rawValue, forKey: Compartido.claveEstado)
         actualizar()
     }
@@ -263,12 +272,17 @@ final class ControladorTeclado: UIInputViewController {
     /// El último dictado, si es de este teclado, es reciente y no se ha escrito ya.
     private var resultadoPendiente: ResultadoDictado? {
         guard hasFullAccess,
-              let resultado = canal.leer(ResultadoDictado.self, clave: Compartido.claveResultado),
-              !resultado.texto.isEmpty, resultado.vigente(ahora: Date()),
-              defaults.string(forKey: Compartido.claveResultadoUsado) != resultado.id.uuidString,
-              resultado.id == canal.leer(PeticionDictado.self, clave: Compartido.clavePeticion)?.id
-                || resultado.id == canal.leer(OrdenDictado.self, clave: Compartido.claveOrden)?.id
-        else { return nil }
+              let resultado = canal.leer(ResultadoDictado.self, clave: Compartido.claveResultado) else { return nil }
+        // days lo borra a los 2 minutos, salvo si iOS la ha dormido.
+        guard resultado.vigente(ahora: Date()) else {
+            canal.borrar(clave: Compartido.claveResultado)
+            return nil
+        }
+        guard resultado.pendiente(
+            peticion: canal.leer(PeticionDictado.self, clave: Compartido.clavePeticion),
+            orden: canal.leer(OrdenDictado.self, clave: Compartido.claveOrden),
+            usado: defaults.string(forKey: Compartido.claveResultadoUsado), ahora: Date()
+        ) else { return nil }
         return resultado
     }
 
@@ -278,15 +292,15 @@ final class ControladorTeclado: UIInputViewController {
 
     private func insertar(_ resultado: ResultadoDictado) {
         defaults.set(resultado.id.uuidString, forKey: Compartido.claveResultadoUsado)
+        canal.borrar(clave: Compartido.claveResultado)
+        if !resultado.completo { faltaFinalHasta = Date().addingTimeInterval(4) }
         textDocumentProxy.insertText(
             Escritura.separado(resultado.texto, antes: textDocumentProxy.documentContextBeforeInput)
         )
         actualizarMayusculas()
         actualizar()
         guard !resultado.completo else { return }
-        estado.aspecto = .faltaFinal
-        repintar()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.actualizar() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.1) { [weak self] in self?.actualizar() }
     }
 
     // MARK: - URL
