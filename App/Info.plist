@@ -29,6 +29,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>days lee tus datos de Salud para calcular tu sueño, recuperación, esfuerzo y estrés. Se quedan en tu iPhone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>days usa el micrófono para dictar texto con el teclado de dictado.</string>
 	<key>NSSupportsLiveActivities</key>
