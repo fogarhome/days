@@ -24,7 +24,7 @@ struct RootView: View {
             CuerpoTab(hoy: Date(), calendario: .autoupdatingCurrent)
         #endif
         default:
-            PantallaVacia(tab: tab)
+            PantallaVacia(tab: tab, conDictado: modules.fogar && tab == .hoy)
         }
     }
 }
@@ -32,12 +32,26 @@ struct RootView: View {
 /// Esqueleto de cada pestaña hasta que su fase la rellene.
 struct PantallaVacia: View {
     let tab: AppCore.Tab
+    /// Acceso a la pantalla Dictado, hasta que exista Ajustes (K7).
+    var conDictado = false
+    @Environment(\.openURL) private var abrir
 
     var body: some View {
         NavigationStack {
             Color(DaysColor.bg)
                 .ignoresSafeArea()
                 .navigationTitle(tab.titulo)
+                #if !TIENDA
+                .toolbar {
+                    if conDictado {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { abrir(URL(string: "days://dictado")!) } label: {
+                                Label(TextosDictado.titulo, systemImage: Icono.dictado)
+                            }
+                        }
+                    }
+                }
+                #endif
         }
     }
 }
