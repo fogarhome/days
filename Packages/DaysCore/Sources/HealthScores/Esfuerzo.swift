@@ -177,8 +177,10 @@ public func esfuerzosDia(
 
     // Se lee todo una vez: antes cada día releía sus 60-90 días anteriores (O(n²)).
     let hace90 = calendario.date(byAdding: .day, value: -91, to: dia)!
-    let fuenteMemo = FuenteEnMemoria(fuente, desde: hace90,
-                                     hasta: fin.addingTimeInterval(2 * 86_400))
+    let hastaMemo = fin.addingTimeInterval(2 * 86_400)
+    let fuenteMemo = FuenteEnMemoria(TipoSalud.allCases.flatMap {
+        fuente.muestras($0, desde: hace90, hasta: hastaMemo)
+    })
     let resumenes = resumenesDiarios(fuenteMemo,
                                      desde: calendario.date(byAdding: .day, value: -60, to: dia)!,
                                      hasta: fin, calendario: calendario)
@@ -242,35 +244,6 @@ private func maximosEntreno(_ fuente: any FuenteDeSalud, desde: Date, hasta: Dat
 }
 
 /// Copia en memoria de una fuente para `[desde, hasta)`. Lo que cae fuera se pide a la original.
-private struct FuenteEnMemoria: FuenteDeSalud {
-    let original: any FuenteDeSalud
-    let desde: Date
-    let hasta: Date
-    let porTipo: [TipoSalud: [MuestraSalud]]
-
-    init(_ original: any FuenteDeSalud, desde: Date, hasta: Date) {
-        self.original = original
-        self.desde = desde
-        self.hasta = hasta
-        var d: [TipoSalud: [MuestraSalud]] = [:]
-        for tipo in TipoSalud.allCases { d[tipo] = original.muestras(tipo, desde: desde, hasta: hasta) }
-        porTipo = d
-    }
-
-    func muestras(_ tipo: TipoSalud, desde: Date, hasta: Date) -> [MuestraSalud] {
-        guard desde >= self.desde, hasta <= self.hasta, let todas = porTipo[tipo] else {
-            return original.muestras(tipo, desde: desde, hasta: hasta)
-        }
-        // Ordenadas por inicio: búsqueda binaria del primer índice.
-        var lo = 0, hi = todas.count
-        while lo < hi { let mid = (lo + hi) / 2; if todas[mid].inicio < desde { lo = mid + 1 } else { hi = mid } }
-        var res: [MuestraSalud] = []
-        var i = lo
-        while i < todas.count, todas[i].inicio < hasta { res.append(todas[i]); i += 1 }
-        return res
-    }
-}
-
 /// Zona por reserva: 1 [0,30–0,50), 2 [0,50–0,60), 3 [0,60–0,70), 4 [0,70–0,80), 5 ≥ 0,80.
 /// nil si la reserva está por debajo de 0,30.
 private func zonaDeReserva(_ reserva: Double) -> Int? {

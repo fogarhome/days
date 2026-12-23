@@ -207,7 +207,7 @@ private func dentro(_ fecha: Date, de sueno: TramoSueno) -> Bool {
     fecha >= sueno.inicio && fecha < sueno.fin
 }
 
-private func mediana(_ valores: [Double]) -> Double? {
+func mediana(_ valores: [Double]) -> Double? {
     guard !valores.isEmpty else { return nil }
     let ordenados = valores.sorted()
     let n = ordenados.count
