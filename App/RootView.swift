@@ -21,7 +21,7 @@ struct RootView: View {
         switch tab {
         #if !TIENDA
         case .cuerpo:
-            CuerpoTab(hoy: Date(), calendario: .autoupdatingCurrent)
+            CuerpoTab(calendario: .autoupdatingCurrent)
         #endif
         default:
             PantallaVacia(tab: tab)

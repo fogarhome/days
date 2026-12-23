@@ -6,6 +6,23 @@ import HealthScores
 /// Español de España, sin lenguaje médico ni presión. Palabras prohibidas: «mal», «peor», «bajo», «alerta», «objetivo», «meta».
 enum TextosCuerpo {
 
+    // MARK: - De dónde salen los datos (k5.md, tarea 4)
+
+    static let misDatos = "Mis datos de Salud"
+    static let leyendoSalud = "Leyendo tus datos de Salud…"
+    static let preparandoPrueba = "Preparando los datos de prueba…"
+    static let sinDatosTitulo = "No encuentro datos"
+    static let sinDatosTexto = "Revisa los permisos en Salud."
+    static let reintentar = "Reintentar"
+    static let usarPrueba = "Usar datos de prueba"
+
+    static func procedencia(_ procedencia: ProcedenciaCuerpo) -> String {
+        switch procedencia {
+        case .salud: "Tus datos de Salud"
+        case .prueba(let escenario): "Datos de prueba: \(escenario.titulo)"
+        }
+    }
+
     // MARK: - Nivel de Recuperación
 
     static func palabraNivel(_ nivel: NivelRecuperacion) -> String {

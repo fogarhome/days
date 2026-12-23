@@ -5,7 +5,8 @@ import HealthScores
 
 /// Modelo de datos de Cuerpo › Resumen (k4-c2.md, tarea 7).
 /// Carga los resúmenes del último año y calcula la Recuperación de hoy.
-@MainActor @Observable final class ModeloCuerpo {
+/// Inmutable: se construye fuera del hilo principal (k5.md, tarea 4).
+final class ModeloCuerpo: Sendable {
     let hoy: Date
     let calendario: Calendar
     let resumenes: [ResumenDiario]
