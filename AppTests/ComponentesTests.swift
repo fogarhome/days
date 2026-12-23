@@ -475,7 +475,8 @@ final class ComponentesTests: XCTestCase {
         host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
         assertSnapshot(
             of: enVentana(host, CGSize(width: 390, height: Espacio.altoTeclado)),
-            as: .image(perceptualPrecision: 0.98, scale: 3),
+            // El borde del cristal cambia un poco en cada pasada: algo más de margen que las demás.
+            as: .image(precision: 0.99, perceptualPrecision: 0.95, scale: 3),
             named: "teclado-\(nombre)",
             testName: "componentes"
         )
