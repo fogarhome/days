@@ -243,7 +243,6 @@ private func maximosEntreno(_ fuente: any FuenteDeSalud, desde: Date, hasta: Dat
     }
 }
 
-/// Copia en memoria de una fuente para `[desde, hasta)`. Lo que cae fuera se pide a la original.
 /// Zona por reserva: 1 [0,30–0,50), 2 [0,50–0,60), 3 [0,60–0,70), 4 [0,70–0,80), 5 ≥ 0,80.
 /// nil si la reserva está por debajo de 0,30.
 private func zonaDeReserva(_ reserva: Double) -> Int? {
