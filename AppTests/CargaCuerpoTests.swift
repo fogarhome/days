@@ -75,10 +75,13 @@ final class CargaCuerpoTests: XCTestCase {
         XCTAssertEqual(c.procedencia, prueba)
     }
 
-    func testSoloPidePermisoAlTocarYUnFalloNoBorraLoCargado() async {
+    func testPermisoSoloAlTocarYLecturasSinDatos() async {
         let falso = SaludFalsa(MuestraSalud(tipo: .sueno, inicio: hora(-1), fin: hora(7),
                                             contenido: .faseSueno(.basico), fuente: fuenteWatch))
-        let c = cargador(.salud, AccesoSalud(pedirPermiso: { await falso.pedir() }, leer: { _, _ in await falso.leer() }))
+        var bloqueado = true
+        let c = cargador(.salud, AccesoSalud(
+            pedirPermiso: { await falso.pedir() }, leer: { _, _ in await falso.leer() }, bloqueado: { bloqueado }
+        ))
         c.ponerAlDia(ahora: hoy)
         await c.tarea?.value
         var permisos = await falso.permisos
@@ -88,7 +91,17 @@ final class CargaCuerpoTests: XCTestCase {
         await falso.vaciar()
         c.ponerAlDia(ahora: hoy.addingTimeInterval(16 * 60))
         await c.tarea?.value
-        XCTAssertNotNil(modelo(c.carga), "Una lectura fallida no borra lo que se veía")
+        XCTAssertNotNil(modelo(c.carga), "Con el iPhone bloqueado no se borra lo que se veía")
+
+        c.elegir(.salud, ahora: hoy)
+        permisos = await falso.permisos
+        XCTAssertEqual(permisos, 0, "Tocar la opción ya puesta no vuelve a empezar")
+        XCTAssertNotNil(modelo(c.carga))
+
+        bloqueado = false
+        c.ponerAlDia(ahora: hoy.addingTimeInterval(17 * 60))
+        await c.tarea?.value
+        XCTAssertNil(modelo(c.carga), "Sin permiso no se sigue enseñando lo de antes")
 
         c.elegir(.salud, ahora: hoy)
         await c.tarea?.value

@@ -3,6 +3,7 @@ import AppCore
 import Foundation
 import HealthKitBridge
 import HealthScores
+import UIKit
 
 /// De dónde salen los datos de Cuerpo (k5.md, tarea 4).
 enum ProcedenciaCuerpo: Hashable {
@@ -21,10 +22,13 @@ struct AccesoSalud: Sendable {
     var pedirPermiso: @Sendable () async -> Void
     /// Lee en `[desde, hasta)`, sin normalizar.
     var leer: @Sendable (_ desde: Date, _ hasta: Date) async -> [MuestraSalud]
+    /// Con el iPhone bloqueado, Salud no contesta.
+    var bloqueado: @MainActor @Sendable () -> Bool = { false }
 
     static let real = AccesoSalud(
         pedirPermiso: { try? await HealthKitBridge().pedirPermiso() },
-        leer: { desde, hasta in await HealthKitBridge().leer(desde: desde, hasta: hasta) }
+        leer: { desde, hasta in await HealthKitBridge().leer(desde: desde, hasta: hasta) },
+        bloqueado: { !UIApplication.shared.isProtectedDataAvailable }
     )
 }
 
@@ -52,7 +56,11 @@ struct AccesoSalud: Sendable {
     }
 
     /// Al tocar una opción o «Reintentar»: solo aquí se pide permiso.
+    /// La opción que ya está puesta no se vuelve a leer, salvo que no hubiera datos.
     func elegir(_ nueva: ProcedenciaCuerpo, ahora: Date = Date()) {
+        if nueva == procedencia {
+            guard case .sinDatos = carga else { return }
+        }
         procedencia = nueva
         carga = .cargando
         cargado = nil
@@ -67,8 +75,8 @@ struct AccesoSalud: Sendable {
             let nueva = await cargarCuerpo(procedencia, hoy: ahora, calendario: calendario, leer: salud.leer)
             guard !Task.isCancelled else { return }
             tarea = nil
-            // Con el iPhone bloqueado Salud no contesta: se conserva lo que había y se probará otra vez.
-            if case .sinDatos = nueva, case .lista = carga { return }
+            // Bloqueado se conserva lo que había y se probará otra vez. Si no, es que ya no hay datos o permiso.
+            if case .sinDatos = nueva, case .lista = carga, salud.bloqueado() { return }
             carga = nueva
             if case .lista = nueva { cargado = ahora }
         }
