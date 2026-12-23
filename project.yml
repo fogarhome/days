@@ -37,6 +37,7 @@ targets:
     entitlements:
       path: App/Days.entitlements
       properties:
+        com.apple.developer.healthkit: true
         com.apple.security.application-groups:
           - group.com.fogarhome.days
     info:
@@ -48,6 +49,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [audio]
         NSMicrophoneUsageDescription: "days usa el micrófono para dictar texto con el teclado de dictado."
+        NSHealthShareUsageDescription: "days lee tus datos de Salud para calcular tu sueño, recuperación, esfuerzo y estrés. Se quedan en tu iPhone."
         CFBundleURLTypes:
           - CFBundleURLSchemes: [days]
     settings:
