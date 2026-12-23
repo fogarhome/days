@@ -25,6 +25,7 @@ struct DetalleEsfuerzo: View {
             .padding(.bottom, Espacio.grupo)
         }
         .background(Color(DaysColor.bg))
+        .lineaDeProcedencia()
         .navigationTitle("Esfuerzo")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -20,6 +20,7 @@ struct DetalleMetrica: View {
             .padding(.bottom, Espacio.grupo)
         }
         .background(Color(DaysColor.bg))
+        .lineaDeProcedencia()
         .navigationTitle(TextosMetricas.titulo(metrica))
         .navigationBarTitleDisplayMode(.inline)
     }

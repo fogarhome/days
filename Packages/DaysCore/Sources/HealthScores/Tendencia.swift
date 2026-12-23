@@ -73,16 +73,3 @@ public func tendencia(
         return .sinCambioClaro
     }
 }
-
-// MARK: - Privado
-
-/// Mediana de un array de Double. Devuelve nil si está vacío.
-private func mediana(_ valores: [Double]) -> Double? {
-    guard !valores.isEmpty else { return nil }
-    let ordenados = valores.sorted()
-    let n = ordenados.count
-    if n % 2 == 0 {
-        return (ordenados[n / 2 - 1] + ordenados[n / 2]) / 2.0
-    }
-    return ordenados[n / 2]
-}

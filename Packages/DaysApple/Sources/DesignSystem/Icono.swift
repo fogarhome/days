@@ -26,6 +26,8 @@ public enum Icono {
     public static let respiracion = "lungs.fill"
     public static let temperatura = "thermometer.medium"
     public static let saturacion = "drop.fill"
+    public static let salud = "heart.text.square"
+    public static let datosDePrueba = "flask"
     public static let porQue = "questionmark.circle"
 
     // Esfuerzo (c4-c0.md, tarea 5)

@@ -29,7 +29,6 @@ final class CuerpoTests: XCTestCase {
         super.setUp()
         // Limpiar @AppStorage para que cada test parta de estado por defecto.
         UserDefaults.standard.removeObject(forKey: "estadoGuardadoJSON")
-        UserDefaults.standard.removeObject(forKey: "avisoDescartadoFecha")
         UserDefaults.standard.removeObject(forKey: "tarjetasConfigJSON")
     }
 
@@ -332,7 +331,7 @@ final class CuerpoTests: XCTestCase {
         let fuente = escenario.fuente(hoy: h, calendario: cal)
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
-            ResumenCuerpo(modelo: modelo, seccion: .constant(.resumen))
+            ResumenCuerpo(modelo: modelo, seccion: .constant(.resumen), avisoDescartadoFecha: .constant(""))
         }
         let host = UIHostingController(
             rootView: vista

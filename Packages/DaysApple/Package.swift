@@ -12,7 +12,10 @@ let package = Package(
     dependencies: [.package(path: "../DaysCore")],
     targets: [
         .target(name: "DesignSystem"),
-        .target(name: "HealthKitBridge", dependencies: [.product(name: "HealthScores", package: "DaysCore")]),
+        .target(name: "HealthKitBridge", dependencies: [
+            .product(name: "AppCore", package: "DaysCore"),
+            .product(name: "HealthScores", package: "DaysCore"),
+        ]),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
     ]
 )

@@ -40,9 +40,9 @@ struct ConfigTarjetas: Codable, Equatable {
 struct ResumenCuerpo: View {
     let modelo: ModeloCuerpo
     @Binding var seccion: SeccionCuerpo
+    @Binding var avisoDescartadoFecha: String
 
     @AppStorage("estadoGuardadoJSON") private var estadoJSON: String = ""
-    @AppStorage("avisoDescartadoFecha") private var avisoDescartadoFecha: String = ""
     @AppStorage("tarjetasConfigJSON") private var tarjetasJSON: String = ""
     @State private var mostrarHojaEstado = false
     @State private var mostrarEditarTarjetas = false
@@ -719,66 +719,6 @@ struct HojaEditarTarjetas: View {
                 }
             }
         )
-    }
-}
-
-/// Pestaña Cuerpo con selector y menú de escenario (c1.md, tarea 5).
-struct CuerpoTab: View {
-    let hoy: Date
-    let calendario: Calendar
-    @AppStorage("escenarioDePrueba") private var escenarioRaw: String = EscenarioDePrueba.semanaNormal.rawValue
-    @State private var seccion: SeccionCuerpo = .resumen
-
-    private var escenario: EscenarioDePrueba {
-        EscenarioDePrueba(rawValue: escenarioRaw) ?? .semanaNormal
-    }
-
-    var body: some View {
-        NavigationStack {
-            Group {
-                switch seccion {
-                case .resumen:
-                    ResumenCuerpo(modelo: modeloActual, seccion: $seccion)
-                case .sueno:
-                    SuenoCuerpo(modelo: modeloActual)
-                case .estresEnergia:
-                    EstresEnergiaCuerpo(modelo: modeloActual)
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Sección", selection: $seccion) {
-                        Text("Resumen").tag(SeccionCuerpo.resumen)
-                        Text("Sueño").tag(SeccionCuerpo.sueno)
-                        Text("Estrés").tag(SeccionCuerpo.estresEnergia)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 300)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        ForEach(EscenarioDePrueba.allCases, id: \.self) { e in
-                            Button {
-                                escenarioRaw = e.rawValue
-                            } label: {
-                                if e == escenario {
-                                    Label(e.titulo, systemImage: Icono.hecho)
-                                } else {
-                                    Text(e.titulo)
-                                }
-                            }
-                        }
-                    } label: {
-                        Label("Datos de prueba", systemImage: "flask")
-                    }
-                }
-            }
-        }
-    }
-
-    private var modeloActual: ModeloCuerpo {
-        let fuente = escenario.fuente(hoy: hoy, calendario: calendario)
-        return ModeloCuerpo(fuente: fuente, hoy: hoy, calendario: calendario)
     }
 }
 #endif
