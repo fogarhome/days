@@ -75,7 +75,7 @@ struct ContenidoCuerpo: View {
                         .padding(.horizontal, Espacio.margen)
                 }
                 .toolbar {
-                    ToolbarItem(placement: .principal) { selector }
+                    if case .lista = carga { ToolbarItem(placement: .principal) { selector } }
                     ToolbarItem(placement: .topBarTrailing) { menuDeDatos }
                 }
         }
@@ -87,15 +87,18 @@ struct ContenidoCuerpo: View {
             ProgressView(procedencia == .salud ? TextosCuerpo.leyendoSalud : TextosCuerpo.preparandoPrueba)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(DaysColor.bg))
+                .navigationTitle("Cuerpo")
         case .sinDatos:
             ContentUnavailableView {
                 Label(TextosCuerpo.sinDatosTitulo, systemImage: Icono.salud)
             } description: {
                 Text(TextosCuerpo.sinDatosTexto)
             } actions: {
-                Button(TextosCuerpo.reintentar, action: reintentar).buttonStyle(.borderedProminent)
+                Button(TextosCuerpo.reintentar, action: reintentar).buttonStyle(.bordered)
                 Button(TextosCuerpo.usarPrueba) { elegir(.prueba(.semanaNormal)) }
             }
+            .tint(Color(DaysColor.tx))
+            .navigationTitle("Cuerpo")
             .background(Color(DaysColor.bg))
         case .lista(let modelo):
             switch seccion {
