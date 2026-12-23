@@ -463,139 +463,49 @@ final class ComponentesTests: XCTestCase {
 
     // MARK: - TecladoDictado (dictado, tarea 4)
 
-    private func tecladoVacio(
-        aspecto: TecladoDictado.Aspecto,
-        globo: Bool = true,
-        ultimoDictado: Bool = false
-    ) -> TecladoDictado {
-        TecladoDictado(
-            aspecto: aspecto,
-            globo: globo,
-            ultimoDictado: ultimoDictado,
-            micro: {}, globoAccion: {},
-            espacio: {}, borrar: {}, intro: {},
-            ajustes: {}, insertarUltimo: {}
+    private func capturaTeclado(
+        _ estado: TecladoDictado.Estado, _ nombre: String,
+        pagina: TecladoDictado.Pagina = .letras, esquema: ColorScheme = .dark
+    ) {
+        let host = UIHostingController(
+            rootView: TecladoDictado(estado: estado, pagina: pagina) { _ in }
+                .background(Color(DaysColor.bg))
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        assertSnapshot(
+            of: host,
+            // Liquid Glass solo se pinta dentro de una ventana de verdad.
+            as: .image(
+                drawHierarchyInKeyWindow: true, perceptualPrecision: 0.98,
+                size: CGSize(width: 390, height: Espacio.altoTeclado)
+            ),
+            named: "teclado-\(nombre)",
+            testName: "componentes"
         )
     }
 
-    func testTecladoListo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .listo).frame(height: 220),
-            nombre: "teclado-listo",
-            ancho: 390
-        )
+    func testTecladoLetras() {
+        capturaTeclado(.init(aspecto: .listo), "letras")
+        capturaTeclado(.init(aspecto: .listo), "letras-claro", esquema: .light)
+        capturaTeclado(.init(aspecto: .listo, mayusculas: .una, intro: .buscar, globo: true), "mayusculas-globo-buscar")
     }
 
-    func testTecladoListoSinGlobo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .listo, globo: false).frame(height: 220),
-            nombre: "teclado-listo-sin-globo",
-            ancho: 390
-        )
+    func testTecladoNumerosYSimbolos() {
+        capturaTeclado(.init(aspecto: .listo), "numeros", pagina: .numeros)
+        capturaTeclado(.init(aspecto: .listo), "simbolos", pagina: .simbolos)
     }
 
-    func testTecladoEscuchando() {
-        capturaAncha(
-            tecladoVacio(aspecto: .escuchando).frame(height: 220),
-            nombre: "teclado-escuchando",
-            ancho: 390
-        )
+    func testTecladoVoz() {
+        capturaTeclado(.init(aspecto: .escuchando, nivel: 0.8), "escuchando")
+        capturaTeclado(.init(aspecto: .transcribiendo), "transcribiendo")
     }
 
-    func testTecladoTranscribiendo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .transcribiendo).frame(height: 220),
-            nombre: "teclado-transcribiendo",
-            ancho: 390
-        )
-    }
-
-    func testTecladoNoDisponible() {
-        capturaAncha(
-            tecladoVacio(aspecto: .noDisponible).frame(height: 220),
-            nombre: "teclado-no-disponible",
-            ancho: 390
-        )
-    }
-
-    func testTecladoSinAccesoCompleto() {
-        capturaAncha(
-            tecladoVacio(aspecto: .sinAccesoCompleto).frame(height: 220),
-            nombre: "teclado-sin-acceso-completo",
-            ancho: 390
-        )
-    }
-
-    func testTecladoConfigurar() {
-        capturaAncha(
-            tecladoVacio(aspecto: .configurar).frame(height: 220),
-            nombre: "teclado-configurar",
-            ancho: 390
-        )
-    }
-
-    func testTecladoFaltaFinal() {
-        capturaAncha(
-            tecladoVacio(aspecto: .faltaFinal).frame(height: 220),
-            nombre: "teclado-falta-final",
-            ancho: 390
-        )
-    }
-
-    func testTecladoEscuchandoSinGlobo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .escuchando, globo: false).frame(height: 220),
-            nombre: "teclado-escuchando-sin-globo",
-            ancho: 390
-        )
-    }
-
-    func testTecladoTranscribiendoSinGlobo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .transcribiendo, globo: false).frame(height: 220),
-            nombre: "teclado-transcribiendo-sin-globo",
-            ancho: 390
-        )
-    }
-
-    func testTecladoNoDisponibleSinGlobo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .noDisponible, globo: false).frame(height: 220),
-            nombre: "teclado-no-disponible-sin-globo",
-            ancho: 390
-        )
-    }
-
-    func testTecladoSinAccesoCompletoSinGlobo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .sinAccesoCompleto, globo: false).frame(height: 220),
-            nombre: "teclado-sin-acceso-completo-sin-globo",
-            ancho: 390
-        )
-    }
-
-    func testTecladoConfigurarSinGlobo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .configurar, globo: false).frame(height: 220),
-            nombre: "teclado-configurar-sin-globo",
-            ancho: 390
-        )
-    }
-
-    func testTecladoFaltaFinalSinGlobo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .faltaFinal, globo: false).frame(height: 220),
-            nombre: "teclado-falta-final-sin-globo",
-            ancho: 390
-        )
-    }
-
-    func testTecladoInsertarUltimo() {
-        capturaAncha(
-            tecladoVacio(aspecto: .listo, ultimoDictado: true).frame(height: 220),
-            nombre: "teclado-insertar-ultimo",
-            ancho: 390
-        )
+    func testTecladoAvisos() {
+        capturaTeclado(.init(aspecto: .noDisponible), "no-disponible")
+        capturaTeclado(.init(aspecto: .sinAccesoCompleto), "sin-acceso-completo")
+        capturaTeclado(.init(aspecto: .configurar), "configurar")
+        capturaTeclado(.init(aspecto: .faltaFinal), "falta-final")
+        capturaTeclado(.init(aspecto: .listo, ultimoDictado: true), "insertar-ultimo")
     }
 
     // MARK: - Helpers

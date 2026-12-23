@@ -15,10 +15,17 @@ public enum Espacio {
     public static let iconoGrande: CGFloat = 48
     /// Gráfica semanal de barras (Estrés y energía).
     public static let graficaCorta: CGFloat = 120
-    /// SF Symbol en teclas del teclado de dictado.
-    public static let iconoTecla: CGFloat = 16
-    /// Icono del micro en el teclado de dictado (escala con .title2).
-    public static let iconoMicro: CGFloat = 28
+    /// Teclado: medidas del teclado del sistema en vertical.
+    public static let iconoTecla: CGFloat = 20
+    public static let letraTecla: CGFloat = 24
+    public static let altoTecla: CGFloat = 43
+    public static let entreTeclas: CGFloat = 6
+    public static let entreFilas: CGFloat = 11
+    /// Botones redondos de cristal sobre las teclas, con aire alrededor.
+    public static let botonCristal: CGFloat = 48
+    public static let barraTeclado: CGFloat = 76
+    /// Alto total: barra, cuatro filas de teclas y margen inferior.
+    public static let altoTeclado: CGFloat = barraTeclado + 4 * altoTecla + 3 * entreFilas + entreTeclas
     /// Padding horizontal de pastillas (botón «Insertar último dictado»).
     public static let pastillaH: CGFloat = 12
 }
@@ -29,8 +36,8 @@ public enum Radio {
     public static let panel: CGFloat = 26
     public static let pestanaActiva: CGFloat = 27
     public static let tabBar: CGFloat = 31
-    /// Teclas del teclado de dictado.
-    public static let tecla: CGFloat = 5
+    /// Teclas del teclado.
+    public static let tecla: CGFloat = 9
 }
 
 /// Grosor de trazo (bordes y contornos).

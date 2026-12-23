@@ -28,6 +28,9 @@ final class CanalCompartido: @unchecked Sendable {
         return try? JSONDecoder().decode(tipo, from: data)
     }
 
+    var nivel: Double { defaults.double(forKey: Compartido.claveNivel) }
+    func escribirNivel(_ nivel: Double) { defaults.set(nivel, forKey: Compartido.claveNivel) }
+
     func avisar(_ nombre: String) {
         let centro = CFNotificationCenterGetDarwinNotifyCenter()
         CFNotificationCenterPostNotification(

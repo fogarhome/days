@@ -21,7 +21,7 @@ public struct PeticionDictado: Codable, Sendable, Equatable {
 }
 
 public struct OrdenDictado: Codable, Sendable, Equatable {
-    public enum Tipo: String, Codable, Sendable { case empezar, parar }
+    public enum Tipo: String, Codable, Sendable { case empezar, parar, cancelar }
     public let tipo: Tipo
     public let id: UUID
 
@@ -55,9 +55,15 @@ public enum Compartido {
     public static let clavePeticion = "dictado.peticion"
     public static let claveOrden = "dictado.orden"
     public static let claveResultado = "dictado.resultado"
+    /// Volumen de la voz (0…1) mientras escucha, para las ondas del teclado.
+    public static let claveNivel = "dictado.nivel"
     public static let claveResultadoUsado = "dictado.resultado.usado"
     public static let avisoEstado = "com.fogarhome.days.dictado.estado"
     public static let avisoOrden = "com.fogarhome.days.dictado.orden"
     public static let avisoResultado = "com.fogarhome.days.dictado.resultado"
+    /// Lo que espera el teclado a que days responda antes de darla por cerrada.
+    public static let esperaRespuesta: TimeInterval = 1
+    /// Lo que espera el texto tras parar. Más que `TomaGateway`, que se rinde a los 20 s.
+    public static let esperaTexto: TimeInterval = 30
     public static let sesionInactivaMax: TimeInterval = 300
 }
