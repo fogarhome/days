@@ -1,0 +1,40 @@
+/Users/runner/work/days/days/Packages/DaysCore/Sources/HealthScores/ZonaNormal.swift:32:5: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+30 | /// Media de cada hora con dato, colocada en su mitad.
+31 | public func mediasPorHora(_ puntos: [PuntoHora]) -> [PuntoHora] {
+32 |     Dictionary(grouping: puntos) { min(23, max(0, Int($0.hora))) }
+   |     `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+33 |         .map { hora, grupo in
+34 |             PuntoHora(hora: Double(hora) + 0.5, valor: grupo.map(\.valor).reduce(0, +) / Double(grupo.count))
+[82/87] Compiling HealthScores SemanaSueno.swift
+/Users/runner/work/days/days/Packages/DaysCore/Sources/HealthScores/ZonaNormal.swift:32:5: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+30 | /// Media de cada hora con dato, colocada en su mitad.
+31 | public func mediasPorHora(_ puntos: [PuntoHora]) -> [PuntoHora] {
+32 |     Dictionary(grouping: puntos) { min(23, max(0, Int($0.hora))) }
+   |     `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+33 |         .map { hora, grupo in
+34 |             PuntoHora(hora: Double(hora) + 0.5, valor: grupo.map(\.valor).reduce(0, +) / Double(grupo.count))
+[83/87] Compiling HealthScores SerieRecuperacion.swift
+/Users/runner/work/days/days/Packages/DaysCore/Sources/HealthScores/ZonaNormal.swift:32:5: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+30 | /// Media de cada hora con dato, colocada en su mitad.
+31 | public func mediasPorHora(_ puntos: [PuntoHora]) -> [PuntoHora] {
+32 |     Dictionary(grouping: puntos) { min(23, max(0, Int($0.hora))) }
+   |     `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+33 |         .map { hora, grupo in
+34 |             PuntoHora(hora: Double(hora) + 0.5, valor: grupo.map(\.valor).reduce(0, +) / Double(grupo.count))
+[84/87] Compiling HealthScores Tendencia.swift
+/Users/runner/work/days/days/Packages/DaysCore/Sources/HealthScores/ZonaNormal.swift:32:5: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+30 | /// Media de cada hora con dato, colocada en su mitad.
+31 | public func mediasPorHora(_ puntos: [PuntoHora]) -> [PuntoHora] {
+32 |     Dictionary(grouping: puntos) { min(23, max(0, Int($0.hora))) }
+   |     `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+33 |         .map { hora, grupo in
+34 |             PuntoHora(hora: Double(hora) + 0.5, valor: grupo.map(\.valor).reduce(0, +) / Double(grupo.count))
+[85/87] Compiling HealthScores ZonaNormal.swift
+/Users/runner/work/days/days/Packages/DaysCore/Sources/HealthScores/ZonaNormal.swift:32:5: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+30 | /// Media de cada hora con dato, colocada en su mitad.
+31 | public func mediasPorHora(_ puntos: [PuntoHora]) -> [PuntoHora] {
+32 |     Dictionary(grouping: puntos) { min(23, max(0, Int($0.hora))) }
+   |     `- error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+33 |         .map { hora, grupo in
+34 |             PuntoHora(hora: Double(hora) + 0.5, valor: grupo.map(\.valor).reduce(0, +) / Double(grupo.count))
+error: fatalError

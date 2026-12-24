@@ -1,0 +1,5 @@
+	Testing cancelled because the build failed.
+** TEST FAILED **
+/Users/runner/work/days/days/Packages/DaysCore/Sources/HealthScores/ZonaNormal.swift:32:5: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+Testing failed:
+The following build commands failed:
