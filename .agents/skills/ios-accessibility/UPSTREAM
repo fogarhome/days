@@ -1,0 +1,5 @@
+source: https://github.com/dadederk/iOS-Accessibility-Agent-Skill
+path: ios-accessibility
+commit: dcc3a36ce1d0099341d545c1af4eb5a8c989bf66
+license: MIT
+Vendored by fogarhome/fogar-skills (scripts/vendor.py). Do not edit here; edit upstream or fork.

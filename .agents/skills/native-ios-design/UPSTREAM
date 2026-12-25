@@ -1,0 +1,5 @@
+source: https://github.com/yapsgg/native-ios-design
+path: skills/native-ios-design (references/{typography,liquid-glass,color-and-icons,accessibility}.md, templates/)
+commit: 1e08eb82296264562693a78a559dcfbc91b2f760
+license: MIT
+Frozen, partial copy with our own SKILL.md. The references and templates are unmodified.
