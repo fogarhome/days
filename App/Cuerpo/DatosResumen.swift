@@ -19,12 +19,12 @@ struct DatoConZona: Equatable {
 
 /// Lo que enseña Cuerpo, con cada dato comparado contigo (DESIGN.md §9).
 struct DatosResumen {
-    let recuperacion, sueno, energia, calma: DatoConZona
+    let recuperacion, sueno, energia, estres: DatoConZona
     private(set) var esfuerzo: DatoConZona
     private(set) var comparaEsfuerzo = true
 
-    let curvaEnergia, curvaCalma: [PuntoHora]
-    let franjaEnergia, franjaCalma: [FranjaHora]
+    let curvaEnergia, curvaEstres: [PuntoHora]
+    let franjaEnergia, franjaEstres: [FranjaHora]
 
     let pasos, ejercicio, activa: DatoConZona
 
@@ -36,7 +36,7 @@ struct DatosResumen {
         case .recuperacion: recuperacion
         case .sueno: sueno
         case .energia: energia
-        case .calma: calma
+        case .estres: estres
         case .esfuerzo: esfuerzo
         }
     }
@@ -57,8 +57,8 @@ struct DatosResumen {
         return Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
     }
 
-    /// Estrés de 0 a 3 visto del revés: 100 es un día en calma.
-    static func calma(estres: Double) -> Double { 100 - estres / 3 * 100 }
+    /// El estrés se calcula de 0 a 3 y se enseña de 0 a 100, como los demás datos.
+    static func estres100(_ estres: Double) -> Double { estres / 3 * 100 }
 }
 
 extension DatosResumen {
@@ -100,15 +100,15 @@ extension DatosResumen {
         // Sin Recuperación la energía sale de un inicio inventado: aquí no se enseña. Y antes de despertar aún no hay.
         let energiaHoy = energia.flatMap { $0.provisional || ($0.puntos.first?.momento ?? hoy) > hoy ? nil : $0 }
 
-        // Energía y calma: la curva de hoy y la de los días anteriores
-        var diasEnergia: [[PuntoHora]] = [], diasCalma: [[PuntoHora]] = [], calmas: [Double] = []
+        // Energía y estrés: la curva de hoy y la de los días anteriores
+        var diasEnergia: [[PuntoHora]] = [], diasEstres: [[PuntoHora]] = [], niveles: [Double] = []
         func curva(_ e: EnergiaDia) -> [PuntoHora] {
             e.puntos.map { PuntoHora(hora: hora($0.momento, e.dia), valor: $0.valor) }
         }
         func curva(_ e: EstresDia) -> [PuntoHora] {
             e.tramos.enumerated().compactMap { i, nivel in
                 nivel.map {
-                    PuntoHora(hora: hora(e.dia.addingTimeInterval(Double(i) * 900), e.dia), valor: Self.calma(estres: $0))
+                    PuntoHora(hora: hora(e.dia.addingTimeInterval(Double(i) * 900), e.dia), valor: Self.estres100($0))
                 }
             }
         }
@@ -120,16 +120,16 @@ extension DatosResumen {
                 diasEnergia.append(curva(e))
             }
             if let e = estresDia(dia: d, fuente: fuente, calendario: calendario) {
-                diasCalma.append(curva(e))
-                calmas.append(Self.calma(estres: e.estres))
+                diasEstres.append(curva(e))
+                niveles.append(Self.estres100(e.estres))
             }
         }
         let ahora = hora(hoy, diaHoy)
         curvaEnergia = energiaHoy.map(curva) ?? []
         // Los datos de prueba traen el día entero: la curva se para en este momento.
-        curvaCalma = estresHoy.map { mediasPorHora(curva($0).filter { $0.hora <= ahora }) } ?? []
+        curvaEstres = estresHoy.map { mediasPorHora(curva($0).filter { $0.hora <= ahora }) } ?? []
         franjaEnergia = franjaPorHora(dias: diasEnergia, anchoMinimo: 10)
-        franjaCalma = franjaPorHora(dias: diasCalma, anchoMinimo: 10)
+        franjaEstres = franjaPorHora(dias: diasEstres, anchoMinimo: 10)
 
         // La energía baja a lo largo del día: se compara con la de esta misma hora.
         let cercana = franjaEnergia.min { abs($0.hora - ahora) < abs($1.hora - ahora) }
@@ -137,8 +137,8 @@ extension DatosResumen {
             valor: energiaHoy?.ahora,
             zona: cercana.flatMap { abs($0.hora - ahora) <= 1 ? $0.zona : nil }
         )
-        calma = DatoConZona(
-            valor: estresHoy.map { Self.calma(estres: $0.estres) }, zona: zona100(calmas)
+        estres = DatoConZona(
+            valor: estresHoy.map { Self.estres100($0.estres) }, zona: zona100(niveles)
         )
 
         // Esfuerzo y movimiento

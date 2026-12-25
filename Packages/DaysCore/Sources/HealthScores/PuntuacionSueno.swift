@@ -104,15 +104,12 @@ public func puntuacionSueno(
     }
 
     // Suma ponderada con pesos repartidos entre los que tienen dato
-    let sumaPesos = valores.keys.reduce(0.0) { $0 + $1.peso }
-    let puntuacionCruda: Double
-    if sumaPesos > 0 {
-        puntuacionCruda = valores.reduce(0.0) { acum, par in
-            acum + (par.key.peso / sumaPesos) * Double(par.value)
-        }
-    } else {
-        puntuacionCruda = 0
-    }
+    // Siempre en el mismo orden: el de un diccionario cambia en cada arranque, y con él el medio punto.
+    let conDato = ContribuyenteSueno.allCases.filter { valores[$0] != nil }
+    let sumaPesos = conDato.reduce(0.0) { $0 + $1.peso }
+    let puntuacionCruda = sumaPesos > 0
+        ? conDato.reduce(0.0) { $0 + $1.peso * Double(valores[$1] ?? 0) } / sumaPesos
+        : 0
 
     let puntuacion = min(100, max(1, Int(puntuacionCruda.rounded())))
 

@@ -7,7 +7,7 @@ import SwiftUI
 // lo que cambia durante el día, curva; lo que se mide una vez, hilo; lo que se suma, carril.
 
 /// Una cifra grande con su unidad pequeña al lado.
-private struct CifraConUnidad: View {
+struct CifraConUnidad: View {
     let cifra: String
     var unidad = ""
     var estilo: Font = .title2
@@ -39,16 +39,16 @@ private struct TextoZona: View {
     }
 }
 
-// MARK: - Energía y calma
+// MARK: - Energía y estrés
 
-struct TarjetaEnergiaCalma: View {
+struct TarjetaEnergiaEstres: View {
     let datos: DatosResumen
 
     var body: some View {
-        NavigationLink(value: DetalleCuerpo.energiaCalma) {
+        NavigationLink(value: DetalleCuerpo.energiaEstres) {
             VStack(alignment: .leading, spacing: Espacio.grupo) {
                 curva(.energia, datos.energia, datos.curvaEnergia, datos.franjaEnergia)
-                curva(.calma, datos.calma, datos.curvaCalma, datos.franjaCalma)
+                curva(.estres, datos.estres, datos.curvaEstres, datos.franjaEstres)
                 HStack {
                     ForEach([0, 6, 12, 18, 24], id: \.self) { h in
                         Text("\(h)")
@@ -109,46 +109,42 @@ struct TarjetaEnergiaCalma: View {
 
 // MARK: - Señales de la noche
 
-struct FichasNoche: View {
-    let modelo: ModeloCuerpo
+/// Fichas de dos en dos; con letra muy grande, en una columna.
+struct RejillaFichas<Dato: Hashable, Ficha: View>: View {
+    let datos: [Dato]
+    @ViewBuilder let ficha: (Dato) -> Ficha
     @Environment(\.dynamicTypeSize) private var letra
-    @ScaledMetric(relativeTo: .footnote) private var anchoIcono: CGFloat = 18
-
-    private static let orden: [SenalRecuperacion] = [.pulsoReposo, .vfc, .respiracion, .saturacion, .temperatura, .sueno]
 
     var body: some View {
         let columnas = letra.isAccessibilitySize ? 1 : 2
         // Rejilla normal: una perezosa olvida las fichas al salir y volvería a animarlas.
         Grid(horizontalSpacing: 10, verticalSpacing: 10) {
-            ForEach(Array(stride(from: 0, to: Self.orden.count, by: columnas)), id: \.self) { i in
+            ForEach(Array(stride(from: 0, to: datos.count, by: columnas)), id: \.self) { i in
                 GridRow {
-                    ForEach(Self.orden[i..<min(i + columnas, Self.orden.count)], id: \.self) { senal in
-                        if let aporte = modelo.senales.first(where: { $0.senal == senal }) {
-                            NavigationLink(value: DetalleCuerpo.metrica(aporte.metrica)) { ficha(aporte) }
-                                .buttonStyle(EstiloPulsable())
-                        }
-                    }
+                    ForEach(datos[i..<min(i + columnas, datos.count)], id: \.self, content: ficha)
                 }
             }
         }
     }
+}
 
-    private func ficha(_ aporte: AporteRecuperacion) -> some View {
-        let nombre = TextosCuerpo.nombreFicha(aporte.senal)
-        // Mientras te conoce hay valor de hoy, pero todavía no hay zona.
-        let hoy = modelo.resumenes.last?.valores[aporte.metrica]
-        let (valor, zona, estado): (Double?, ClosedRange<Double>?, String) = switch aporte.lectura {
-        case .lista(let v, _, let banda, let e, _):
-            (v, banda, e == .normal ? "En tu zona" : e == .porEncima ? "Por encima" : "Por debajo")
-        case .calibrando: (hoy, nil, TextosCuerpo.enZonaCorto(nil))
-        // Con menos de dos noches antes, la lectura es `sinDato` aunque hoy sí haya valor.
-        case .sinDato:    (hoy, nil, hoy == nil ? "Sin dato" : TextosCuerpo.enZonaCorto(nil))
-        }
-        let texto = valor.map { TextosCuerpo.valorConUnidad($0, metrica: aporte.metrica) }
-        let partes = partir(texto, unidad: TextosCuerpo.unidadMetrica(aporte.metrica))
-        return HStack(alignment: .top, spacing: 8) {
+/// Lo que se mide una vez por noche: la cifra, dónde cae y su hilo.
+struct FichaHilo: View {
+    let nombre: String
+    let icono: String
+    /// `nil` si esta noche no hay dato.
+    let texto: String?
+    let unidad: String
+    let estado: String
+    let valor: Double?
+    let zona: ClosedRange<Double>?
+    @ScaledMetric(relativeTo: .footnote) private var anchoIcono: CGFloat = 18
+
+    var body: some View {
+        let partes = partir(texto, unidad: unidad)
+        HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 10) {
-                Label(nombre, systemImage: TextosCuerpo.iconoSenal(aporte.senal))
+                Label(nombre, systemImage: icono)
                     .labelIconToTitleSpacing(Espacio.elementoEnGrupo)
                     .labelReservedIconWidth(anchoIcono)
                     .font(.footnote.weight(.semibold))
@@ -169,6 +165,38 @@ struct FichasNoche: View {
         guard let texto else { return ("\u{2014}", "") }
         guard !unidad.isEmpty, texto.hasSuffix(unidad) else { return (texto, "") }
         return (texto.dropLast(unidad.count).trimmingCharacters(in: .whitespaces), unidad)
+    }
+}
+
+struct FichasNoche: View {
+    let modelo: ModeloCuerpo
+
+    private static let orden: [SenalRecuperacion] = [.pulsoReposo, .vfc, .respiracion, .saturacion, .temperatura, .sueno]
+
+    var body: some View {
+        RejillaFichas(datos: Self.orden) { senal in
+            if let aporte = modelo.senales.first(where: { $0.senal == senal }) {
+                NavigationLink(value: DetalleCuerpo.metrica(aporte.metrica)) { ficha(aporte) }
+                    .buttonStyle(EstiloPulsable())
+            }
+        }
+    }
+
+    private func ficha(_ aporte: AporteRecuperacion) -> some View {
+        // Mientras te conoce hay valor de hoy, pero todavía no hay zona.
+        let hoy = modelo.resumenes.last?.valores[aporte.metrica]
+        let (valor, zona, estado): (Double?, ClosedRange<Double>?, String) = switch aporte.lectura {
+        case .lista(let v, _, let banda, let e, _):
+            (v, banda, e == .normal ? "En tu zona" : e == .porEncima ? "Por encima" : "Por debajo")
+        case .calibrando: (hoy, nil, TextosCuerpo.enZonaCorto(nil))
+        // Con menos de dos noches antes, la lectura es `sinDato` aunque hoy sí haya valor.
+        case .sinDato:    (hoy, nil, hoy == nil ? "Sin dato" : TextosCuerpo.enZonaCorto(nil))
+        }
+        return FichaHilo(
+            nombre: TextosCuerpo.nombreFicha(aporte.senal), icono: TextosCuerpo.iconoSenal(aporte.senal),
+            texto: valor.map { TextosCuerpo.valorConUnidad($0, metrica: aporte.metrica) },
+            unidad: TextosCuerpo.unidadMetrica(aporte.metrica), estado: estado, valor: valor, zona: zona
+        )
     }
 }
 
@@ -289,42 +317,54 @@ struct TarjetaDosSemanas: View {
 // MARK: - Fogar
 
 /// El mensaje de Fogar, con su propia cara: noche, hueso y brasa.
-struct TarjetaFogar: View {
+struct TarjetaFogar<Acciones: View>: View {
+    let subtitulo: String
     let parrafos: [TextosFogar.Parrafo]
+    let acciones: Acciones
     @Environment(\.colorScheme) private var esquema
 
+    init(
+        subtitulo: String = "Tu resumen de hoy", parrafos: [TextosFogar.Parrafo],
+        @ViewBuilder acciones: () -> Acciones = { EmptyView() }
+    ) {
+        self.subtitulo = subtitulo
+        self.parrafos = parrafos
+        self.acciones = acciones()
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Espacio.pastillaH) {
-            HStack(spacing: 10) {
-                cara
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Fogar").font(.fogarFuerte)
-                    Text("Tu resumen de hoy").font(.footnote).foregroundStyle(Color(DaysColor.tinta2))
+        VStack(alignment: .leading, spacing: Espacio.margen) {
+            VStack(alignment: .leading, spacing: Espacio.pastillaH) {
+                HStack(spacing: 10) {
+                    cara
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Fogar").font(.fogarFuerte)
+                        Text(subtitulo).font(.footnote).foregroundStyle(Color(DaysColor.tinta2))
+                    }
+                }
+                ForEach(Array(parrafos.enumerated()), id: \.offset) { _, parrafo in
+                    Text(conColor(parrafo))
+                        .font(.fogar)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            ForEach(Array(parrafos.enumerated()), id: \.offset) { _, parrafo in
-                Text(conColor(parrafo))
-                    .font(.fogar)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .accessibilityElement(children: .combine)
+            acciones
         }
         .foregroundStyle(Color(DaysColor.fogarHueso))
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Espacio.margen)
         .background { brasa }
         .tarjetaCristal(relleno: DaysColor.fogarTarjeta)
-        .accessibilityElement(children: .combine)
     }
 
     /// Las palabras que nombran un dato llevan su color y van en negrita: el color no va solo.
     private func conColor(_ parrafo: TextosFogar.Parrafo) -> AttributedString {
         parrafo.reduce(into: AttributedString()) { total, trozo in
             var a = AttributedString(trozo.texto)
-            if let dato = trozo.dato {
-                a.font = .fogarFuerte
-                a.foregroundColor = Color(dato.trazo)
-            }
+            if trozo.dato != nil || trozo.fuerte { a.font = .fogarFuerte }
+            if let dato = trozo.dato { a.foregroundColor = Color(dato.trazo) }
             total += a
         }
     }

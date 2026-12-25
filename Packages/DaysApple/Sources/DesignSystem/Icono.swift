@@ -10,7 +10,7 @@ public enum Icono {
     public static let seguir = "play.fill"
     public static let pausa = "pause.fill"
     public static let hecho = "checkmark"
-    public static let enfermo = "bed.double"
+    public static let enfermo = "thermometer.medium"
     public static let aparcar = "archivebox"
     public static let editar = "pencil"
     public static let dictado = "mic"
@@ -34,11 +34,14 @@ public enum Icono {
     public static let recuperacion = "leaf.fill"
     public static let dormir = "moon.fill"
     public static let energiaDia = "bolt.fill"
-    public static let calma = "water.waves"
+    public static let estres = "water.waves"
     public static let ejercicio = "stopwatch"
     public static let activo = "figure.walk"
     public static let lesionado = "bandage"
-    public static let descansando = "cup.and.saucer"
+    public static let descansando = "sofa.fill"
+    public static let resaca = "wineglass"
+    public static let cansancio = "battery.25percent"
+    public static let bien = "face.smiling"
     public static let editarPantalla = "slider.horizontal.3"
     public static let abrir = "chevron.right"
 
@@ -47,11 +50,11 @@ public enum Icono {
     public static let pasosIcono = "figure.walk"
     public static let energia = "flame.fill"
 
-    // Contribuyentes de Sueño (c1.md, tarea 6)
-    public static let profundo = "arrow.down.to.line"
-    public static let rem = "brain.head.profile"
-    public static let eficiencia = "percent"
-    public static let continuidad = "moon.fill"
+    // Sueño (DESIGN.md §9)
+    public static let cama = "bed.double.fill"
+    public static let despertares = "eye"
+    public static let caidaPulso = "chart.line.downtrend.xyaxis"
+    public static let hora = "clock"
 
     // Teclado de dictado (dictado, tarea 4)
     public static let globo = "globe"

@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 /// Carril del hipnograma, de arriba (despierto) a abajo (profundo).
@@ -19,193 +18,119 @@ public struct TramoHipnograma: Equatable, Sendable {
     }
 }
 
-/// Hipnograma de una noche, con Swift Charts (c1.md, tarea 4).
-/// Cuatro carriles de arriba abajo: despierto, REM, básico, profundo.
-/// Las barras usan `DaysColor.cuerpo` con luminancias de `cuerpoLuz` distintas por carril.
+/// Las fases de una noche en carriles: despierto, REM, ligero y profundo (DESIGN.md §9).
+/// Si el reloj no dio fases, solo dos: despierto y dormido.
 public struct Hipnograma: View {
     private let tramos: [TramoHipnograma]
+    private let elegida: CarrilHipnograma?
     private let calendario: Calendar
     private let resumenAccesible: String
 
-    @Environment(\.dynamicTypeSize) private var tamano
-
-    public init(tramos: [TramoHipnograma], calendario: Calendar, resumenAccesible: String) {
-        self.tramos = tramos
+    /// Con una fase `elegida`, las demás se atenúan.
+    public init(
+        tramos: [TramoHipnograma], elegida: CarrilHipnograma? = nil, calendario: Calendar, resumenAccesible: String
+    ) {
+        self.tramos = tramos.sorted { $0.inicio < $1.inicio }
+        self.elegida = elegida
         self.calendario = calendario
         self.resumenAccesible = resumenAccesible
     }
 
+    private static let altoCarril: CGFloat = 33
+    private static let filas: [CarrilHipnograma?] = [.despierto, .rem, .basico, .profundo]
+
     public var body: some View {
-        chart
-            .frame(height: tamano.isAccessibilitySize ? Espacio.hipnograma * 1.5 : Espacio.hipnograma)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(resumenAccesible)
-    }
-
-    private var marcasX: Int { tamano.isAccessibilitySize ? 2 : 4 }
-
-    // MARK: - Datos
-
-    /// Si no hay fases reales (todo nil o despierto), se pinta una sola barra «dormido».
-    private var sinFases: Bool {
-        tramos.allSatisfy { $0.carril == nil || $0.carril == .despierto }
-    }
-
-    // MARK: - Nombres de cada carril
-
-    private static let nombreCarril: [CarrilHipnograma: String] = [
-        .despierto: "Despierto",
-        .rem: "REM",
-        .basico: "Básico",
-        .profundo: "Profundo",
-    ]
-
-    /// Alfa de `cuerpoLuz` por carril: más intensa cuanto más profundo.
-    private static let alfaCarril: [CarrilHipnograma: Double] = [
-        .despierto: DaysColor.cuerpoLuz[0],  // 0.35
-        .rem: DaysColor.cuerpoLuz[2],         // 0.61
-        .basico: DaysColor.cuerpoLuz[4],      // 0.87
-        .profundo: DaysColor.cuerpoLuz[5],    // 1.0
-    ]
-
-    // MARK: - Eje Y
-
-    /// Valor numérico del carril: invertido para que despierto quede arriba (más alto).
-    private func valorY(_ carril: CarrilHipnograma) -> Int {
-        CarrilHipnograma.allCases.count - 1 - carril.rawValue
-    }
-
-    // MARK: - Chart
-
-    @ViewBuilder
-    private var chart: some View {
-        if sinFases {
-            chartSinFases
-        } else {
-            chartConFases
-        }
-    }
-
-    private var chartConFases: some View {
-        Chart {
-            ForEach(Array(tramos.enumerated()), id: \.offset) { _, tramo in
-                if let carril = tramo.carril {
-                    BarMark(
-                        xStart: .value("Inicio", tramo.inicio),
-                        xEnd: .value("Fin", tramo.fin),
-                        y: .value("Fase", valorY(carril))
-                    )
-                    .foregroundStyle(
-                        Color(DaysColor.cuerpo).opacity(Self.alfaCarril[carril] ?? 1)
-                    )
+        let sinFases = tramos.allSatisfy { $0.carril == nil || $0.carril == .despierto }
+        let filas = sinFases ? [.despierto, nil] : Self.filas
+        VStack(spacing: Espacio.elementoEnGrupo) {
+            ZStack {
+                Uniones(tramos: tramos, filas: filas).stroke(Color(DaysColor.zona).opacity(0.7), lineWidth: 1.5)
+                ForEach(filas, id: \.self) { fila in
+                    Barras(tramos: tramos, fila: fila, filas: filas)
+                        .fill(Color(Self.color(fila)))
+                        .opacity(elegida == nil || elegida == fila ? 1 : 0.25)
                 }
             }
-        }
-        .chartXScale(domain: dominio)
-        .chartYScale(domain: -1...CarrilHipnograma.allCases.count)
-        .chartYAxis {
-            AxisMarks(values: (0..<CarrilHipnograma.allCases.count).map { $0 }) { valor in
-                AxisValueLabel {
-                    if let idx = valor.as(Int.self) {
-                        let carril = CarrilHipnograma.allCases.first { c in
-                            CarrilHipnograma.allCases.count - 1 - c.rawValue == idx
-                        }
-                        Text(carril.flatMap { Self.nombreCarril[$0] } ?? "")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Color(DaysColor.tx2))
-                    }
-                }
+            .frame(height: CGFloat(filas.count) * Self.altoCarril)
+            .animation(Movimiento.reducido, value: elegida)
+            HStack {
+                Text(hora(tramos.map(\.inicio).min()))
+                Spacer()
+                Text(hora(tramos.map(\.fin).max()))
             }
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(Color(DaysColor.tinta2))
         }
-        .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: marcasX)) { _ in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                    .foregroundStyle(Color(DaysColor.rejilla))
-                AxisValueLabel(format: formatoHora)
-                    .font(.system(size: 10))
-                    .foregroundStyle(Color(DaysColor.tx2))
-            }
-        }
-        .environment(\.calendar, calendario)
-        .environment(\.timeZone, calendario.timeZone)
-        .environment(\.locale, calendario.locale ?? .current)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(resumenAccesible)
     }
 
-    /// Sin fases: una sola barra «dormido» con los despertares como huecos.
-    private var chartSinFases: some View {
-        let dormidos = tramos.filter { $0.carril != .despierto }
-        return Chart {
-            ForEach(Array(dormidos.enumerated()), id: \.offset) { _, tramo in
-                BarMark(
-                    xStart: .value("Inicio", tramo.inicio),
-                    xEnd: .value("Fin", tramo.fin),
-                    y: .value("Fase", 1)
-                )
-                .foregroundStyle(
-                    Color(DaysColor.cuerpo).opacity(DaysColor.cuerpoLuz[3])
-                )
-            }
-            // Despertares como marcas
-            ForEach(
-                Array(tramos.filter { $0.carril == .despierto }.enumerated()),
-                id: \.offset
-            ) { _, tramo in
-                BarMark(
-                    xStart: .value("Inicio", tramo.inicio),
-                    xEnd: .value("Fin", tramo.fin),
-                    y: .value("Fase", 2)
-                )
-                .foregroundStyle(
-                    Color(DaysColor.cuerpo).opacity(DaysColor.cuerpoLuz[0])
-                )
-            }
+    public static func color(_ fila: CarrilHipnograma?) -> Token {
+        switch fila {
+        case .despierto: DaysColor.tinta
+        case .rem:       DaysColor.suenoREM
+        case .basico:    DaysColor.suenoLigero
+        case .profundo, nil: DaysColor.suenoProfundo
         }
-        .chartXScale(domain: dominio)
-        .chartYScale(domain: 0...3)
-        .chartYAxis {
-            AxisMarks(values: [1, 2]) { valor in
-                AxisValueLabel {
-                    if let idx = valor.as(Int.self) {
-                        Text(idx == 2 ? "Despierto" : "Dormido")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Color(DaysColor.tx2))
-                    }
-                }
-            }
-        }
-        .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: marcasX)) { _ in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                    .foregroundStyle(Color(DaysColor.rejilla))
-                AxisValueLabel(format: formatoHora)
-                    .font(.system(size: 10))
-                    .foregroundStyle(Color(DaysColor.tx2))
-            }
-        }
-        .environment(\.calendar, calendario)
-        .environment(\.timeZone, calendario.timeZone)
-        .environment(\.locale, calendario.locale ?? .current)
     }
 
-    // MARK: - Dominio y formato
+    private func hora(_ fecha: Date?) -> String {
+        guard let fecha else { return "" }
+        let c = calendario.dateComponents([.hour, .minute], from: fecha)
+        return "\(c.hour ?? 0):" + String(format: "%02d", c.minute ?? 0)
+    }
+}
 
-    private var dominio: ClosedRange<Date> {
-        guard let primero = tramos.map(\.inicio).min(),
-              let ultimo = tramos.map(\.fin).max() else {
-            let ahora = Date()
-            return ahora...ahora
-        }
-        return primero...ultimo
+/// Dónde cae cada tramo dentro del dibujo.
+private struct Escala {
+    let inicio: Date
+    let duracion: TimeInterval
+    let rect: CGRect
+    let filas: [CarrilHipnograma?]
+
+    init?(_ tramos: [TramoHipnograma], _ filas: [CarrilHipnograma?], _ rect: CGRect) {
+        guard let inicio = tramos.map(\.inicio).min(), let fin = tramos.map(\.fin).max(), fin > inicio else { return nil }
+        self.inicio = inicio
+        self.duracion = fin.timeIntervalSince(inicio)
+        self.rect = rect
+        self.filas = filas
     }
 
-    private var formatoHora: Date.FormatStyle {
-        Date.FormatStyle(
-            locale: calendario.locale ?? .current,
-            calendar: calendario,
-            timeZone: calendario.timeZone
-        )
-        .hour(.defaultDigits(amPM: .omitted))
-        .minute(.twoDigits)
+    func x(_ fecha: Date) -> CGFloat { rect.minX + rect.width * CGFloat(fecha.timeIntervalSince(inicio) / duracion) }
+    func y(_ fila: CarrilHipnograma?) -> CGFloat {
+        rect.minY + rect.height * (CGFloat(filas.firstIndex(of: fila) ?? 0) + 0.5) / CGFloat(filas.count)
+    }
+}
+
+private struct Barras: Shape {
+    let tramos: [TramoHipnograma]
+    let fila: CarrilHipnograma?
+    let filas: [CarrilHipnograma?]
+
+    func path(in rect: CGRect) -> Path {
+        guard let e = Escala(tramos, filas, rect) else { return Path() }
+        return tramos.filter { $0.carril == fila }.reduce(into: Path()) { t, tramo in
+            let x = e.x(tramo.inicio), ancho = max(2, e.x(tramo.fin) - x - 1.2)
+            let radio = min(7, ancho / 2)
+            t.addRoundedRect(in: CGRect(x: x + 0.6, y: e.y(fila) - 11, width: ancho, height: 22),
+                             cornerSize: CGSize(width: radio, height: radio))
+        }
+    }
+}
+
+/// Las líneas finas que llevan de una fase a la siguiente.
+private struct Uniones: Shape {
+    let tramos: [TramoHipnograma]
+    let filas: [CarrilHipnograma?]
+
+    func path(in rect: CGRect) -> Path {
+        guard let e = Escala(tramos, filas, rect) else { return Path() }
+        return zip(tramos, tramos.dropFirst()).reduce(into: Path()) { t, par in
+            guard par.0.carril != par.1.carril else { return }
+            t.move(to: CGPoint(x: e.x(par.1.inicio), y: e.y(par.0.carril)))
+            t.addLine(to: CGPoint(x: e.x(par.1.inicio), y: e.y(par.1.carril)))
+        }
     }
 }
 

@@ -239,11 +239,12 @@ private struct FormaPetalo: Shape {
 /// Lo que ocuparía el pétalo entre el principio y el final de tu zona.
 private struct HuecoZona: Shape {
     let zona: ClosedRange<Double>?
+    var escala: CGFloat = 1
 
     func path(in rect: CGRect) -> Path {
         guard let zona else { return Path() }
-        var t = Path(ellipseIn: Flor.elipse(largo: Flor.largo(zona.upperBound), en: rect))
-        t.addEllipse(in: Flor.elipse(largo: Flor.largo(zona.lowerBound), en: rect))
+        var t = Path(ellipseIn: Flor.elipse(largo: escala * Flor.largo(zona.upperBound), en: rect))
+        t.addEllipse(in: Flor.elipse(largo: escala * Flor.largo(zona.lowerBound), en: rect))
         return t
     }
 }
@@ -252,6 +253,7 @@ private struct PetaloDeLuz: View {
     let tono: Token
     let potencia: Double
     let largo: CGFloat
+    var lado = Flor.lado
     @Environment(\.colorScheme) private var esquema
 
     var body: some View {
@@ -263,7 +265,7 @@ private struct PetaloDeLuz: View {
                     .init(color: color.opacity(0.28 + 0.38 * potencia), location: 0.55),
                     .init(color: color.opacity(0.50 + 0.50 * potencia), location: 1),
                 ],
-                startPoint: .center, endPoint: UnitPoint(x: 0.5, y: 0.5 - max(1, largo) / Flor.lado)
+                startPoint: .center, endPoint: UnitPoint(x: 0.5, y: 0.5 - max(1, largo) / lado)
             ))
             .overlay { FormaPetalo(largo: largo).stroke(color, lineWidth: 1.5) }
             .blendMode(esquema == .dark ? .screen : .multiply)
@@ -274,24 +276,27 @@ private struct PetaloDeLuz: View {
 private struct TramoAnillo: View {
     let petalo: FlorCuerpo.Petalo
     let visible: Bool
+    var radio = Flor.radio
+    /// Del carril, del hueco alrededor del valor y del valor.
+    var anchos: (carril: CGFloat, hueco: CGFloat, valor: CGFloat) = (22, 13.5, 10)
 
     var body: some View {
         let hasta = visible ? petalo.valor ?? 0 : 0
         ZStack {
-            Arco(desde: 0, hasta: 100)
-                .stroke(Color(DaysColor.carril), style: StrokeStyle(lineWidth: 22, lineCap: .round))
+            Arco(desde: 0, hasta: 100, radio: radio)
+                .stroke(Color(DaysColor.carril), style: StrokeStyle(lineWidth: anchos.carril, lineCap: .round))
             if let zona = petalo.zona {
-                TramoZona(zona: zona).fill(Color(DaysColor.zona))
+                TramoZona(zona: zona, radio: radio, ancho: anchos.carril).fill(Color(DaysColor.zona))
             }
             if petalo.valor != nil {
-                Arco(desde: 0, hasta: hasta)
-                    .stroke(Color(DaysColor.carril), style: StrokeStyle(lineWidth: 13.5, lineCap: .round))
-                Arco(desde: 0, hasta: hasta)
+                Arco(desde: 0, hasta: hasta, radio: radio)
+                    .stroke(Color(DaysColor.carril), style: StrokeStyle(lineWidth: anchos.hueco, lineCap: .round))
+                Arco(desde: 0, hasta: hasta, radio: radio)
                     .stroke(Color(petalo.dato.tonoTrazo(petalo.potencia)),
-                            style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                            style: StrokeStyle(lineWidth: anchos.valor, lineCap: .round))
                 Circle().fill(.white)
-                    .frame(width: 6.4, height: 6.4)
-                    .offset(y: -Flor.radio)
+                    .frame(width: 0.64 * anchos.valor, height: 0.64 * anchos.valor)
+                    .offset(y: -radio)
                     .rotationEffect(.degrees(0.6 * hasta))
             }
         }
@@ -302,6 +307,7 @@ private struct TramoAnillo: View {
 private struct Arco: Shape {
     let desde: Double
     var hasta: Double
+    let radio: CGFloat
     var animatableData: Double {
         get { hasta }
         set { hasta = newValue }
@@ -310,7 +316,7 @@ private struct Arco: Shape {
     func path(in rect: CGRect) -> Path {
         var t = Path()
         // Un arco sin longitud no pinta su remate redondo.
-        t.addArc(center: CGPoint(x: rect.midX, y: rect.midY), radius: Flor.radio,
+        t.addArc(center: CGPoint(x: rect.midX, y: rect.midY), radius: radio,
                  startAngle: .degrees(0.6 * desde - 90),
                  endAngle: .degrees(0.6 * max(desde + 0.1, min(100, hasta)) - 90), clockwise: false)
         return t
@@ -320,13 +326,102 @@ private struct Arco: Shape {
 /// Tu zona sobre el carril, con las esquinas suaves.
 private struct TramoZona: Shape {
     let zona: ClosedRange<Double>
+    let radio: CGFloat
+    let ancho: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let esquina = 3 / Flor.radio * 180 / .pi / 0.6
+        let esquina = 3 / radio * 180 / .pi / 0.6
         let desde = max(0, zona.lowerBound) + esquina
-        let base = Arco(desde: desde, hasta: max(desde, min(100, zona.upperBound) - esquina))
-            .path(in: rect).strokedPath(StrokeStyle(lineWidth: 14))
+        let base = Arco(desde: desde, hasta: max(desde, min(100, zona.upperBound) - esquina), radio: radio)
+            .path(in: rect).strokedPath(StrokeStyle(lineWidth: ancho - 8))
         return base.union(base.strokedPath(StrokeStyle(lineWidth: 6, lineJoin: .round)))
+    }
+}
+
+// MARK: - Un pétalo de cerca
+
+/// La cabecera de un detalle: la flor ampliada y girada, con su pétalo arriba y los demás de fondo (DESIGN.md §9).
+public struct PetaloDeCerca: View {
+    private let dato: DatoCuerpo
+    private let petalos: [FlorCuerpo.Petalo]
+    @State private var abierto = false
+    @Environment(\.cuerpoEnMovimiento) private var enMovimiento
+    @Environment(\.accessibilityReduceMotion) private var reducir
+
+    public init(_ dato: DatoCuerpo, petalos: [FlorCuerpo.Petalo]) {
+        self.dato = dato
+        self.petalos = petalos
+    }
+
+    private static let escala: CGFloat = 2.25
+    private static let alto: CGFloat = 330
+    /// El centro de la flor queda cerca del borde de abajo, y el dibujo es un cuadrado a su alrededor.
+    private static let lado: CGFloat = 536
+    private static let alturaCifra: CGFloat = 152
+
+    private var visible: Bool { abierto || !enMovimiento || reducir }
+
+    public var body: some View {
+        let giro = petalos.firstIndex { $0.dato == dato } ?? 0
+        Color.clear
+            .frame(height: Self.alto)
+            .overlay(alignment: .top) {
+                ZStack {
+                    ZStack {
+                        ForEach(Array(petalos.enumerated()), id: \.element.id) { i, petalo in
+                            if petalo.dato != dato { fondo(petalo).rotationEffect(.degrees(Double(i - giro) * 72)) }
+                        }
+                    }
+                    .mask {
+                        LinearGradient(
+                            colors: [.black, .clear],
+                            startPoint: UnitPoint(x: 0.5, y: 0.72 * Self.alto / Self.lado),
+                            endPoint: UnitPoint(x: 0.5, y: Self.alto / Self.lado)
+                        )
+                    }
+                    if let petalo = petalos.first(where: { $0.dato == dato }) { principal(petalo) }
+                }
+                .frame(width: Self.lado, height: Self.lado)
+            }
+            .animation(enMovimiento && !reducir ? Movimiento.abrirFlor : nil, value: visible)
+            .onAppear { abierto = true }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(petalos.first { $0.dato == dato }?.etiqueta ?? dato.nombre)
+    }
+
+    private func fondo(_ petalo: FlorCuerpo.Petalo) -> some View {
+        let forma = FormaPetalo(largo: petalo.valor.map { Self.escala * Flor.largo($0) } ?? 0)
+        return ZStack {
+            HuecoZona(zona: petalo.zona, escala: Self.escala)
+                .fill(Color(DaysColor.zona).opacity(0.16), style: FillStyle(eoFill: true))
+            if petalo.valor != nil {
+                forma.fill(Color(petalo.dato.luz).opacity(0.2))
+                forma.stroke(Color(petalo.dato.luz).opacity(0.4), lineWidth: 2)
+            }
+        }
+    }
+
+    private func principal(_ petalo: FlorCuerpo.Petalo) -> some View {
+        ZStack {
+            HuecoZona(zona: petalo.zona, escala: Self.escala)
+                .fill(Color(DaysColor.zona).opacity(0.36), style: FillStyle(eoFill: true))
+            if let valor = petalo.valor {
+                PetaloDeLuz(tono: dato.tono(petalo.potencia), potencia: petalo.potencia,
+                            largo: visible ? Self.escala * Flor.largo(valor) : 0, lado: Self.lado)
+            }
+            TramoAnillo(petalo: petalo, visible: visible, radio: 248, anchos: (30, 19, 14))
+                .rotationEffect(.degrees(-30))
+            Group {
+                if petalo.valor != nil {
+                    Text(petalo.cifra).font(.system(size: 68, weight: .bold)).monospacedDigit()
+                } else {
+                    Text("Sin\ndatos").font(.headline).multilineTextAlignment(.center)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // cabe en el hueco del pétalo
+                }
+            }
+            .foregroundStyle(Color(DaysColor.tinta))
+            .position(x: Self.lado / 2, y: petalo.valor == nil ? Self.alturaCifra + 14 : Self.alturaCifra)
+        }
     }
 }
 
@@ -334,7 +429,7 @@ private struct TramoZona: Shape {
     @Previewable @State var elegido: DatoCuerpo?
     let datos: [(DatoCuerpo, Double?, ClosedRange<Double>)] = [
         (.recuperacion, 74, 60...82), (.sueno, 81, 70...88), (.energia, 62, 50...75),
-        (.calma, nil, 55...80), (.esfuerzo, 34, 40...60),
+        (.estres, nil, 20...45), (.esfuerzo, 34, 40...60),
     ]
     FlorCuerpo(petalos: datos.map { .init(dato: $0.0, valor: $0.1, zona: $0.2, estado: "en tu zona") }, elegido: $elegido)
         .padding()

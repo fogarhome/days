@@ -59,22 +59,29 @@ public struct HiloZona: View {
     }
 }
 
-/// Carril horizontal para lo que se va sumando durante el día.
+/// Carril horizontal para lo que se va sumando.
 public struct CarrilZona: View {
     private let valor: Double
     private let zona: ClosedRange<Double>?
+    private let color: Token?
+    private let hasta: Double?
     private let visible: Bool
     @Environment(\.accessibilityReduceMotion) private var reducir
 
-    public init(valor: Double, zona: ClosedRange<Double>?, visible: Bool = true) {
+    /// Sin `color` lleva el de Esfuerzo, más apagado fuera de tu zona. `hasta` fija dónde acaba el carril.
+    public init(
+        valor: Double, zona: ClosedRange<Double>?, color: Token? = nil, hasta: Double? = nil, visible: Bool = true
+    ) {
         self.valor = valor
         self.zona = zona
+        self.color = color
+        self.hasta = hasta
         self.visible = visible
     }
 
     public var body: some View {
         // El carril empieza en 0, y tu zona acaba siempre en el mismo sitio salvo que te la saltes.
-        let tope = max((zona?.upperBound ?? valor) * 1.5, valor * 1.05, 1)
+        let tope = max(hasta ?? (zona?.upperBound ?? valor) * 1.5, valor * 1.05, 1)
         let dentro = zona?.contains(valor) ?? true
         GeometryReader { geo in
             let util = geo.size.width - 16
@@ -90,7 +97,7 @@ public struct CarrilZona: View {
                 }
                 Capsule().fill(Color(DaysColor.carril)).frame(width: hasta + 4, height: 12).offset(x: 2)
                 if valor > 0 {
-                    Capsule().fill(Color(DatoCuerpo.esfuerzo.tonoTrazo(dentro ? 1 : 0.45)))
+                    Capsule().fill(Color(color ?? DatoCuerpo.esfuerzo.tonoTrazo(dentro ? 1 : 0.45)))
                         .frame(width: hasta + 1, height: 9).offset(x: 3.5)
                 }
                 Circle().fill(.white)

@@ -26,6 +26,11 @@ import Testing
     #expect(DatoCuerpo.sueno.potencia(95, zona: zona) == 1)
 }
 
+@Test func enEstresMenosEsMejor() {
+    #expect(DatoCuerpo.estres.potencia(10, zona: nil) == 1)
+    #expect(DatoCuerpo.estres.potencia(80, zona: nil) < DatoCuerpo.estres.potencia(40, zona: nil))
+}
+
 @Test func tocarLaFlorEligeSuPetalo() {
     let c = Flor.lado / 2
     #expect(Flor.indice(en: CGPoint(x: c, y: 10)) == 0)

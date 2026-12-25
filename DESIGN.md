@@ -197,7 +197,7 @@ Todos están dibujados en oscuro, claro y alto contraste en la página «Compone
 - **Mes:** horizonte sin cuenta atrás. Hitos con aro e icono, sin «faltan N días». Los puntos de cada día dicen qué ámbitos hay.
 
 ### Cuerpo
-Manda §9. Los detalles (Recuperación, Sueño, Esfuerzo, Energía y calma) siguen con el diseño anterior hasta su turno.
+Manda §9. Los detalles (Recuperación, Sueño, Esfuerzo, Energía y estrés) siguen con el diseño anterior hasta su turno.
 
 ### Agente (Chispa)
 - **Píldora:** al tocarla crece a una hoja de cristal con el contexto de la pantalla y tres sugerencias. Deslizar hacia arriba abre el chat completo.
@@ -329,13 +329,13 @@ Manda §9. Los detalles (Recuperación, Sueño, Esfuerzo, Energía y calma) sigu
 ## 9. Cuerpo · Cristal (elegido por Sito el 24-12-2026)
 En la pantalla Cuerpo manda esta sección sobre el resto del documento, incluidos los «no» de §7 sobre halos y degradados. Fuera de Cuerpo no cambia nada todavía.
 
-**Orden.** Una sola página, sin selector: flor, leyenda, Fogar, Energía y calma, Señales de la noche, Movimiento, Últimas dos semanas y «Editar Cuerpo». Cada dato abre su detalle. El icono de arriba a la derecha es tu estado (activo, enfermo, lesionado, descansando).
+**Orden.** Una sola página, sin selector: flor, leyenda, Fogar, Energía y estrés, Señales de la noche, Movimiento, Últimas dos semanas y «Editar Cuerpo». Cada dato abre su detalle. Arriba a la derecha, tu estado: solo el icono si estás activo; con palabra y fecha («Enfermo, hasta el 1 ene») si no.
 
 **Tu zona normal** es la referencia de todo, siempre en gris: entre qué valores sueles moverte (percentiles 15 a 85 de los 30 días anteriores; 14 días por horas en las curvas). Esfuerzo usa el rango de hoy. Con menos de 7 días no hay zona, y se dice.
 - Punto dentro o fuera de la zona. Nunca tics, metas ni rojo.
 - Estar fuera se dice con palabras («Por encima»), no solo con color.
 
-**Color.** Un color por dato: Recuperación verde, Sueño azul, Energía amarillo, Calma turquesa, Esfuerzo naranja. Cuanto más alto el valor, más color; los bajos se van a gris. En Esfuerzo manda lo cerca que está de tu zona. Los iconos no se apagan. «Calma» es el estrés del revés: 100 es un día en calma.
+**Color.** Un color por dato: Recuperación verde, Sueño azul, Energía amarillo, Estrés turquesa, Esfuerzo naranja. Cuanto más alto el valor, más color; los bajos se van a gris. En Esfuerzo manda lo cerca que está de tu zona. Los iconos no se apagan. El estrés va de 0 a 100 y en él menos es mejor: se va a gris al subir.
 
 **Cada dato, su gráfica.**
 | Dato | Gráfica |
@@ -350,6 +350,10 @@ En la pantalla Cuerpo manda esta sección sobre el resto del documento, incluido
 **Humo.** Detrás de la flor y de las tarjetas, con el color de cada dato y tan tenue como bajo sea. Nunca dentro de una gráfica. Solo se mueve el de la flor, entre 19 y 29 s por recorrido. Quieto con Reducir movimiento o ahorro de batería.
 
 **Fogar.** Cuenta cómo estás en uno o dos párrafos; no manda ni propone cambios. Tarjeta propia: noche, hueso, brasa, su F y Figtree 17. Las palabras que nombran un dato llevan su color y negrita. Hoy las frases se escriben en la app; dirán «con IA» cuando las escriba la IA.
+
+**Tu estado.** Si dos o más señales de la noche se salen, Fogar pregunta en su tarjeta: nombra las señales y ofrece Enfermo, Resaca, Cansancio y Estoy bien. Resaca y Cansancio cuentan como Descansando hasta mañana; el motivo no se guarda. Después dice qué ha apuntado, con «Cambiar» y «Deshacer». La hoja «¿Cómo estás?» enseña los cuatro estados, hasta cuándo (siempre con fecha, nunca días que faltan) y qué cambia. Volver a abrirla no alarga el plazo. Lo elegido va en tinta invertida, sin color ni tic.
+
+**Sueño.** Su detalle abre con la flor de cerca: el pétalo de Sueño arriba, con su cifra dentro, y los demás de fondo. Debajo: Fogar, Tu noche (fases en carriles y cuánto de cada una; tocar una atenúa las demás), Cómo ha ido (fichas con hilo) y Últimas dos semanas (Puntos, Horas, Horario). Todo el humo es azul. Las fases son tres tonos del azul de Sueño, siempre con su nombre. Sin datos, la flor se queda vacía y Fogar lo explica.
 
 **Movimiento.**
 | Qué | Cómo |
