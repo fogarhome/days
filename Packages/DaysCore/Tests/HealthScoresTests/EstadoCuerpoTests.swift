@@ -317,3 +317,21 @@ func avisoNormalComoMuchoUnoCadaCatorce(semilla: UInt64) {
     s[3] = aporteLista(.respiracion, valor: 16.2, lineaBase: 15, banda: 14.8...15.2) // +1,2 → sí
     #expect(avisoPosibleEnfermedad(senales: s))
 }
+
+// MARK: - Lo guardado
+
+@Test func loGuardadoAntesDeTenerDuracionSigueValiendo() throws {
+    let viejo = Data(#"{"estado":"lesionado","hasta":800000000}"#.utf8)
+    let guardado = try JSONDecoder().decode(EstadoGuardado.self, from: viejo)
+    #expect(guardado.estado == .lesionado)
+    #expect(guardado.hasta != nil)
+    #expect(guardado.duracion == nil)
+}
+
+@Test func laDuracionElegidaSeConserva() throws {
+    let cal = calendarioMadrid()
+    let nuevo = EstadoGuardado(estado: .enfermo, duracion: .sieteDias, desde: dia(cal, 2026, 3, 15), calendario: cal)
+    let vuelta = try JSONDecoder().decode(EstadoGuardado.self, from: JSONEncoder().encode(nuevo))
+    #expect(vuelta == nuevo)
+    #expect(vuelta.duracion == .sieteDias)
+}

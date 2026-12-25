@@ -1,5 +1,7 @@
 #if !TIENDA
+import AppCore
 import DesignSystem
+import Foundation
 import HealthScores
 
 /// Lo que cuenta Fogar en Cuerpo: cómo estás, en uno o dos párrafos y sin mandar nada (DESIGN.md §9).
@@ -9,22 +11,106 @@ enum TextosFogar {
     struct Trozo: Equatable {
         let texto: String
         var dato: DatoCuerpo?
+        /// En negrita, para lo que se nombra y no es un dato de la flor.
+        var fuerte = false
     }
 
     typealias Parrafo = [Trozo]
 
-    static func resumen(_ d: DatosResumen, recuperacion: Recuperacion, horasDormido: Double?, estado: EstadoCuerpo) -> [Parrafo] {
-        [noche(d, recuperacion, horasDormido), dia(d, estado)].filter { !$0.isEmpty }
+    /// `dormido`, en minutos.
+    static func resumen(_ d: DatosResumen, recuperacion: Recuperacion, dormido: DatoConZona, estado: EstadoCuerpo) -> [Parrafo] {
+        [noche(d, recuperacion, dormido), dia(d, estado)].filter { !$0.isEmpty }
     }
 
-    private static func noche(_ d: DatosResumen, _ recuperacion: Recuperacion, _ dormido: Double?) -> Parrafo {
-        guard let dormido else {
+    // MARK: - Tu estado
+
+    /// «Tu pulso y tu temperatura están por encima de tu zona. ¿Cómo te encuentras?»
+    static func pregunta(_ senales: [SenalRecuperacion]) -> Parrafo {
+        // La variabilidad es la única que avisa al bajar.
+        let arriba = senales.filter { $0 != .vfc }
+        let nombres = arriba.enumerated().flatMap { i, senal -> Parrafo in
+            [.init(texto: i == 0 ? "Tu " : i == arriba.count - 1 ? " y tu " : ", tu "),
+             .init(texto: TextosCuerpo.nombreFicha(senal).lowercased(), fuerte: true)]
+        }
+        var frase = nombres + [.init(texto: (arriba.count == 1 ? " está" : " están") + " por encima de tu zona")]
+        if senales.contains(.vfc) {
+            frase += [.init(texto: " y tu "), .init(texto: "variabilidad", fuerte: true), .init(texto: ", por debajo")]
+        }
+        return frase + [.init(texto: ". ¿Cómo te encuentras?")]
+    }
+
+    /// Lo que Fogar ha apuntado. `hasta` ya viene escrito: «hasta mañana».
+    static func apuntado(_ estado: EstadoCuerpo, motivo: String?, hasta: String?) -> Parrafo {
+        let hasta = hasta ?? "hasta que lo cambies"
+        let inicio = motivo.map { "Apuntado: \($0). Cuentas como descansando \(hasta)." }
+            ?? "Estás \(TextosCuerpo.nombreEstado(estado).lowercased()) \(hasta)."
+        return [.init(texto: inicio + " Mientras tanto, no comparo tu esfuerzo con tu zona.")]
+    }
+
+    // MARK: - Tu sueño
+
+    /// Solo dice lo que la noche cumple: sin fases no las nombra.
+    static func sueno(_ noche: NocheSueno, zonaMinutos: ClosedRange<Double>?) -> [Parrafo] {
+        let normal = switch DatoConZona(valor: noche.minutosDormido, zona: zonaMinutos).posicion {
+        case .dentro:    ", lo normal en ti"
+        case .porEncima: ", más de lo normal en ti"
+        case .porDebajo: ", menos de lo normal en ti"
+        case nil:        ""
+        }
+        // Los de menos de 5 minutos no cuentan como despertar, pero se ven en la gráfica.
+        let breves = noche.tramos.contains { $0.fase == .despierto && $0.inicio > noche.acostarse && $0.fin < noche.despertar }
+        let cortes = switch noche.despertares {
+        case 0:  breves ? ", y casi del tirón." : ", y del tirón."
+        case 1:  ", con un despertar."
+        default: ", con \(noche.despertares) despertares."
+        }
+        let horas: Parrafo = [
+            .init(texto: "Has dormido "),
+            .init(texto: TextosCuerpo.duracion(minutos: noche.minutosDormido), dato: .sueno),
+            .init(texto: normal + cortes),
+        ]
+        let profundo = Trozo(texto: "profundo", dato: .sueno), rem = Trozo(texto: "REM", dato: .sueno)
+        let fases: Parrafo? = switch (
+            (parteEnLaPrimeraMitad(.profundo, noche) ?? 0) >= 0.6, (parteEnLaPrimeraMitad(.rem, noche) ?? 1) <= 0.4
+        ) {
+        case (true, true):
+            [.init(texto: "El sueño "), profundo, .init(texto: " llegó pronto y el "), rem, .init(texto: ", al final de la noche.")]
+        case (true, false):  [.init(texto: "El sueño "), profundo, .init(texto: " llegó pronto.")]
+        case (false, true):  [.init(texto: "El sueño "), rem, .init(texto: " llegó al final de la noche.")]
+        case (false, false): nil
+        }
+        return [horas, fases].compactMap(\.self)
+    }
+
+    /// Qué parte de una fase cae en la primera mitad de la noche; `nil` si no la hubo.
+    private static func parteEnLaPrimeraMitad(_ fase: FaseSueno, _ noche: NocheSueno) -> Double? {
+        let mitad = noche.acostarse.addingTimeInterval(noche.despertar.timeIntervalSince(noche.acostarse) / 2)
+        let tramos = noche.tramos.filter { $0.fase == fase }
+        let total = tramos.map { $0.fin.timeIntervalSince($0.inicio) }.reduce(0, +)
+        guard total > 0 else { return nil }
+        return tramos.map { max(0, min($0.fin, mitad).timeIntervalSince($0.inicio)) }.reduce(0, +) / total
+    }
+
+    static func sinSueno(_ motivo: MotivoSinDato?) -> [Parrafo] {
+        let porque = motivo == .sinLecturas
+            ? "Llevabas el reloj, pero no midió tu sueño."
+            : "Suele pasar cuando el reloj se queda sin batería o no lo llevas puesto."
+        return [
+            [.init(texto: "No tengo datos de esta noche. " + porque)],
+            [.init(texto: "Tu puntuación aparecerá aquí en cuanto haya una noche nueva.")],
+        ]
+    }
+
+    // MARK: - Tu resumen
+
+    private static func noche(_ d: DatosResumen, _ recuperacion: Recuperacion, _ dormido: DatoConZona) -> Parrafo {
+        guard let minutos = dormido.valor else {
             return [.init(texto: "No tengo datos de esta noche, así que no puedo decirte cómo has dormido ni cuánto te has recuperado.")]
         }
-        let horas = Trozo(texto: TextosCuerpo.valorConUnidad(dormido, metrica: .duracionSueno), dato: .sueno)
-        let inicio: Parrafo = switch d.sueno.posicion {
-        case .porEncima: [.init(texto: "Has dormido mejor de lo habitual, "), horas]
-        case .porDebajo: [.init(texto: "Has dormido algo por debajo de lo habitual, "), horas]
+        let horas = Trozo(texto: TextosCuerpo.duracion(minutos: minutos), dato: .sueno)
+        let inicio: Parrafo = switch dormido.posicion {
+        case .porEncima: [.init(texto: "Has dormido más de lo habitual, "), horas]
+        case .porDebajo: [.init(texto: "Has dormido menos de lo habitual, "), horas]
         case .dentro:    [.init(texto: "Has dormido como sueles, "), horas]
         case nil:        [.init(texto: "Has dormido "), horas]
         }
@@ -51,17 +137,17 @@ enum TextosFogar {
         case .descansando: return [.init(texto: "Has marcado que estás descansando, así que hoy no miro tu esfuerzo.")]
         case .activo:      break
         }
-        let energia = Trozo(texto: "energía", dato: .energia), calma = Trozo(texto: "calma", dato: .calma)
+        let energia = Trozo(texto: "energía", dato: .energia), estres = Trozo(texto: "estrés", dato: .estres)
         var frase: Parrafo = switch d.energia.posicion {
         case .porEncima: [.init(texto: "Tienes más "), energia, .init(texto: " que otros días a esta hora")]
         case .porDebajo: [.init(texto: "Tienes menos "), energia, .init(texto: " que otros días a esta hora")]
         case .dentro:    [.init(texto: "Tu "), energia, .init(texto: " va como otros días a esta hora")]
         case nil:        []
         }
-        let resto: Parrafo = switch d.calma.posicion {
-        case .porEncima: [.init(texto: "el día está siendo de más "), calma, .init(texto: " de lo habitual")]
-        case .porDebajo: [.init(texto: "el día está siendo de menos "), calma, .init(texto: " de lo habitual")]
-        case .dentro:    [.init(texto: "el día lleva la "), calma, .init(texto: " de siempre")]
+        let resto: Parrafo = switch d.estres.posicion {
+        case .porEncima: [.init(texto: "el día está siendo de más "), estres, .init(texto: " de lo habitual")]
+        case .porDebajo: [.init(texto: "el día está siendo de menos "), estres, .init(texto: " de lo habitual")]
+        case .dentro:    [.init(texto: "el día lleva el "), estres, .init(texto: " de siempre")]
         case nil:        []
         }
         if frase.isEmpty {

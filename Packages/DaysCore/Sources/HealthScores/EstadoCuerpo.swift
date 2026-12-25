@@ -8,8 +8,19 @@ public enum EstadoCuerpo: String, Sendable, CaseIterable, Codable {
 }
 
 /// Duración del estado al ponerlo.
-public enum DuracionEstado: Sendable, Equatable, CaseIterable {
+public enum DuracionEstado: String, Sendable, CaseIterable, Codable {
     case hastaManana, sieteDias, catorceDias, indefinido
+
+    /// Inicio del día en que deja de valer; `nil` si no tiene fecha.
+    public func hasta(desde: Date, calendario: Calendar) -> Date? {
+        let dias: Int? = switch self {
+        case .hastaManana: 1
+        case .sieteDias:   7
+        case .catorceDias: 14
+        case .indefinido:  nil
+        }
+        return dias.map { calendario.date(byAdding: .day, value: $0, to: calendario.startOfDay(for: desde))! }
+    }
 }
 
 /// Estado persistido con fecha de vencimiento.
@@ -17,20 +28,13 @@ public struct EstadoGuardado: Sendable, Equatable, Codable {
     public let estado: EstadoCuerpo
     /// nil = hasta que lo cambie.
     public let hasta: Date?
+    /// Lo que se eligió, para enseñarlo al volver a abrir. `nil` en lo guardado antes de que existiera.
+    public let duracion: DuracionEstado?
 
     public init(estado: EstadoCuerpo, duracion: DuracionEstado, desde: Date, calendario: Calendar) {
         self.estado = estado
-        let inicioDia = calendario.startOfDay(for: desde)
-        switch duracion {
-        case .hastaManana:
-            self.hasta = calendario.date(byAdding: .day, value: 1, to: inicioDia)!
-        case .sieteDias:
-            self.hasta = calendario.date(byAdding: .day, value: 7, to: inicioDia)!
-        case .catorceDias:
-            self.hasta = calendario.date(byAdding: .day, value: 14, to: inicioDia)!
-        case .indefinido:
-            self.hasta = nil
-        }
+        self.duracion = duracion
+        self.hasta = duracion.hasta(desde: desde, calendario: calendario)
     }
 }
 
@@ -43,16 +47,14 @@ public func estadoVigente(_ guardado: EstadoGuardado?, ahora: Date) -> EstadoCue
     return ahora >= hasta ? .activo : guardado.estado
 }
 
-/// Devuelve `true` si 2 o más señales de recuperación están claramente fuera
-/// de lo normal en la dirección que indica enfermedad (pulso arriba, VFC abajo,
+/// Las señales de recuperación que están claramente fuera de lo normal en la dirección que indica enfermedad (pulso arriba, VFC abajo,
 /// temperatura arriba, respiración arriba). Solo cuentan lecturas `.lista`
 /// a más de 1,5 medias anchuras de la línea base y, como mínimo, 3 lpm,
 /// un 10 % de VFC, 0,3 °C o 1 rpm.
-public func avisoPosibleEnfermedad(senales: [AporteRecuperacion]) -> Bool {
-    var cuenta = 0
-    for aporte in senales {
+public func senalesDeAviso(_ senales: [AporteRecuperacion]) -> [AporteRecuperacion] {
+    senales.filter { aporte in
         guard case .lista(let valor, let lineaBase, let banda, _, _) = aporte.lectura else {
-            continue
+            return false
         }
         let mediaAnchura = (banda.upperBound - banda.lowerBound) / 2
         // La banda de una media nocturna puede ser estrechísima: cada señal pide además un mínimo absoluto.
@@ -66,18 +68,15 @@ public func avisoPosibleEnfermedad(senales: [AporteRecuperacion]) -> Bool {
         }
         let umbral = max(1.5 * mediaAnchura, minimo)
 
-        switch aporte.senal {
-        case .pulsoReposo where valor > lineaBase + umbral:
-            cuenta += 1
-        case .vfc where valor < lineaBase - umbral:
-            cuenta += 1
-        case .temperatura where valor > lineaBase + umbral:
-            cuenta += 1
-        case .respiracion where valor > lineaBase + umbral:
-            cuenta += 1
-        default:
-            break
+        return switch aporte.senal {
+        case .pulsoReposo, .temperatura, .respiracion: valor > lineaBase + umbral
+        case .vfc: valor < lineaBase - umbral
+        default: false
         }
     }
-    return cuenta >= 2
+}
+
+/// Con dos o más señales de aviso, Fogar pregunta cómo te encuentras.
+public func avisoPosibleEnfermedad(senales: [AporteRecuperacion]) -> Bool {
+    senalesDeAviso(senales).count >= 2
 }

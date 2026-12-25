@@ -42,6 +42,64 @@ final class CuerpoTests: XCTestCase {
         capturaResumen(.enfermo, nombre: "resumen-enfermo-aviso")
     }
 
+    func testResumenEnfermoAvisoClaro() {
+        capturaResumen(.enfermo, nombre: "resumen-enfermo-aviso-claro", esquema: .light)
+    }
+
+    func testResumenEnfermoAvisoAX5() {
+        capturaResumen(.enfermo, nombre: "resumen-enfermo-aviso-ax5", sizeCategory: .accessibilityExtraExtraExtraLarge)
+    }
+
+    /// Recién contestado, Fogar dice qué ha apuntado; al día siguiente vuelve el resumen.
+    func testResumenApuntado() {
+        fijarEstado(.descansando, duracion: .hastaManana)
+        capturaResumen(
+            .enfermo, nombre: "resumen-apuntado",
+            respuesta: RespuestaFogar(dia: tarde, motivo: "resaca", antes: "")
+        )
+    }
+
+    // MARK: - Hoja de estado
+
+    func testHojaEstado() {
+        capturaHojaEstado(.enfermo, .hastaManana, nombre: "hoja-estado")
+    }
+
+    /// Dos días después de ponerlo, la fecha sigue siendo la que se eligió.
+    func testHojaEstadoConservaLaFecha() {
+        let hace2 = calendario.date(byAdding: .day, value: -2, to: hoy)!
+        capturaHojaEstado(.lesionado, .sieteDias, desde: hace2, nombre: "hoja-estado-claro", esquema: .light)
+    }
+
+    func testHojaEstadoActivo() {
+        capturaHojaEstado(.activo, .indefinido, nombre: "hoja-estado-activo")
+    }
+
+    func testHojaEstadoAX5() {
+        capturaHojaEstado(
+            .enfermo, .hastaManana, nombre: "hoja-estado-ax5", alto: 2300,
+            sizeCategory: .accessibilityExtraExtraExtraLarge
+        )
+    }
+
+    func testFogarNombraSoloLasSenalesQueSaltan() {
+        func texto(_ senales: SenalRecuperacion...) -> String {
+            TextosFogar.pregunta(senales).map(\.texto).joined()
+        }
+        XCTAssertEqual(
+            texto(.pulsoReposo, .temperatura),
+            "Tu pulso y tu temperatura están por encima de tu zona. ¿Cómo te encuentras?"
+        )
+        XCTAssertEqual(
+            texto(.vfc, .pulsoReposo),
+            "Tu pulso está por encima de tu zona y tu variabilidad, por debajo. ¿Cómo te encuentras?"
+        )
+        XCTAssertEqual(
+            texto(.vfc, .pulsoReposo, .respiracion, .temperatura),
+            "Tu pulso, tu respiración y tu temperatura están por encima de tu zona y tu variabilidad, por debajo. ¿Cómo te encuentras?"
+        )
+    }
+
     func testResumenEstadoLesionado() {
         fijarEstado(.lesionado, duracion: .sieteDias)
         capturaResumen(.semanaNormal, nombre: "resumen-estado-lesionado")
@@ -87,10 +145,6 @@ final class CuerpoTests: XCTestCase {
     func testResumenTarjetasOcultas() {
         ocultarTodasTarjetas()
         capturaResumen(.semanaNormal, nombre: "resumen-tarjetas-ocultas")
-    }
-
-    func testSuenoNecesario() {
-        capturaSueno(.semanaNormal, nombre: "sueno-necesario")
     }
 
     func testEsfuerzoSinRangoLesionado() {
@@ -151,6 +205,14 @@ final class CuerpoTests: XCTestCase {
 
     func testSuenoNormal() {
         capturaSueno(.semanaNormal, nombre: "sueno-normal")
+    }
+
+    func testSuenoClaro() {
+        capturaSueno(.semanaNormal, nombre: "sueno-claro", esquema: .light)
+    }
+
+    func testSuenoPrimerosDias() {
+        capturaSueno(.primerosDias, nombre: "sueno-primeros-dias")
     }
 
     func testSuenoPocoSueno() {
@@ -277,13 +339,16 @@ final class CuerpoTests: XCTestCase {
             let m = ModeloCuerpo(fuente: escenario.fuente(hoy: tarde, calendario: calendario), hoy: tarde, calendario: calendario)
             return TextosFogar.resumen(
                 m.resumen, recuperacion: m.recuperacionHoy,
-                horasDormido: m.nocheSuenoHoy.map { $0.minutosDormido / 60 }, estado: estado
+                dormido: m.sueno.dormido, estado: estado
             ).map { $0.map(\.texto).joined() }
         }
         let normal = texto(.semanaNormal)
         XCTAssertEqual(normal.count, 2)
         XCTAssert(normal[0].hasPrefix("Has dormido"), normal[0])
         XCTAssert(normal.allSatisfy { $0.hasSuffix(".") && !$0.contains("  ") && !$0.contains("..") }, "\(normal)")
+        XCTAssert(texto(.pocoSueno)[0].hasPrefix("Has dormido menos de lo habitual"), texto(.pocoSueno)[0])
+        // Muchas horas y puntos normales: la frase habla de las horas, como el detalle.
+        XCTAssert(texto(.enfermo)[0].hasPrefix("Has dormido más de lo habitual"), texto(.enfermo)[0])
         XCTAssert(texto(.relojOlvidado)[0].hasPrefix("No tengo datos"))
         XCTAssert(texto(.primerosDias)[0].contains("conociéndote"))
         XCTAssert(texto(.semanaNormal, .enfermo)[1].contains("no miro tu esfuerzo"))
@@ -295,7 +360,29 @@ final class CuerpoTests: XCTestCase {
         XCTAssertEqual(DatoConZona(valor: 61, zona: 40...60).posicion, .porEncima)
         XCTAssertNil(DatoConZona(valor: 61, zona: nil).posicion)
         XCTAssertNil(DatoConZona(valor: nil, zona: 40...60).posicion)
-        XCTAssertEqual(DatosResumen.calma(estres: 0.9), 70, accuracy: 0.001)
+        XCTAssertEqual(DatosResumen.estres100(0.9), 30, accuracy: 0.001)
+    }
+
+    /// Las fases suman lo dormido, y acostarse antes de medianoche queda en negativo.
+    func testDatosDeSueno() throws {
+        let m = ModeloCuerpo(
+            fuente: EscenarioDePrueba.semanaNormal.fuente(hoy: tarde, calendario: calendario), hoy: tarde, calendario: calendario
+        )
+        let d = m.sueno, noche = try XCTUnwrap(m.nocheSuenoHoy)
+        let fases = try [d.profundo, d.ligero, d.rem].map { try XCTUnwrap($0.valor) }
+        XCTAssertEqual(fases.reduce(0, +), noche.minutosDormido, accuracy: 0.01)
+        XCTAssertEqual(d.minutos14.count, 14)
+        XCTAssertEqual(d.minutos14.last, d.dormido.valor)
+        XCTAssertNotNil(d.acostarse.zona)
+        let acostarse = try XCTUnwrap(d.acostarse.valor)
+        XCTAssertEqual(acostarse < 0, noche.enCama.start < noche.dia)
+        XCTAssertEqual(TextosCuerpo.horaReloj(-19), "23:41")
+        XCTAssertEqual(TextosCuerpo.horaReloj(466), "7:46")
+        XCTAssertEqual(TextosCuerpo.duracion(minutos: 452), "7 h 32")
+        XCTAssertEqual(TextosCuerpo.duracion(minutos: 59.7), "1 h 00")
+        let textos = TextosFogar.sueno(noche, zonaMinutos: d.dormido.zona).map { $0.map(\.texto).joined() }
+        XCTAssert(textos[0].hasPrefix("Has dormido "), textos[0])
+        XCTAssert(textos.allSatisfy { $0.hasSuffix(".") && !$0.contains("  ") }, "\(textos)")
     }
 
     /// Los días de cambio de hora, las doce siguen siendo las doce y la medianoche final es 24.
@@ -344,7 +431,7 @@ final class CuerpoTests: XCTestCase {
         XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.enfermo, hasta: ayer, ahora: ahora, calendario: cal), "Activo")
         // Varios días → fecha de fin, sin cuenta atrás.
         let enSiete = cal.date(byAdding: .day, value: 7, to: cal.startOfDay(for: ahora))!
-        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.lesionado, hasta: enSiete, ahora: ahora, calendario: cal), "Lesionado hasta el 22 mar")
+        XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.lesionado, hasta: enSiete, ahora: ahora, calendario: cal), "Lesionado hasta el 22\u{00A0}mar")
         // Sin fecha de fin → solo el nombre.
         XCTAssertEqual(TextosCuerpo.textoEstadoPildora(.descansando, hasta: nil, ahora: ahora, calendario: cal), "Descansando")
     }
@@ -372,14 +459,15 @@ final class CuerpoTests: XCTestCase {
         _ escenario: EscenarioDePrueba,
         nombre: String,
         esquema: ColorScheme = .dark,
-        sizeCategory: ContentSizeCategory = .large
+        sizeCategory: ContentSizeCategory = .large,
+        respuesta: RespuestaFogar? = nil
     ) {
         let cal = calendario
         let h = tarde
         let fuente = escenario.fuente(hoy: h, calendario: cal)
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
-            ResumenCuerpo(modelo: modelo, avisoDescartadoFecha: .constant(""))
+            ResumenCuerpo(modelo: modelo, respuesta: .constant(respuesta))
         }
         let host = UIHostingController(
             rootView: vista
@@ -407,6 +495,41 @@ final class CuerpoTests: XCTestCase {
         assertSnapshot(
             of: host,
             as: .image(on: config, perceptualPrecision: 0.98),
+            named: nombre,
+            testName: "cuerpo"
+        )
+    }
+
+    private func capturaHojaEstado(
+        _ estado: HealthScores.EstadoCuerpo, _ duracion: HealthScores.DuracionEstado, desde: Date? = nil,
+        nombre: String, esquema: ColorScheme = .dark, alto: CGFloat = 400, sizeCategory: ContentSizeCategory = .large
+    ) {
+        let opciones = OpcionesEstado(
+            elegido: .constant(estado), duracion: .constant(duracion),
+            guardado: estado == .activo ? nil
+                : EstadoGuardado(estado: estado, duracion: duracion, desde: desde ?? hoy, calendario: calendario),
+            esfuerzo: DatoConZona(valor: 14, zona: 40...60), ahora: tarde, calendario: calendario
+        )
+        let host = UIHostingController(
+            rootView: opciones
+                .frame(maxHeight: .infinity, alignment: .top)
+                .background(Color(DaysColor.fondoCuerpo))
+                .preferredColorScheme(esquema)
+                .environment(\.sizeCategory, sizeCategory)
+        )
+        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+        assertSnapshot(
+            of: host,
+            as: .image(
+                on: ViewImageConfig(
+                    size: CGSize(width: 390, height: alto),
+                    traits: UITraitCollection(traitsFrom: [
+                        UITraitCollection(displayScale: 3),
+                        UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
+                    ])
+                ),
+                perceptualPrecision: 0.98
+            ),
             named: nombre,
             testName: "cuerpo"
         )
@@ -610,21 +733,24 @@ final class CuerpoTests: XCTestCase {
         let h = hoy
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
-            SuenoCuerpo(modelo: modelo)
+            SuenoCuerpo(modelo: modelo, petalos: DatoCuerpo.allCases.map {
+                .init(dato: $0, valor: modelo.resumen[$0].valor, zona: modelo.resumen[$0].zona, estado: "")
+            })
         }
         let host = UIHostingController(
             rootView: vista
                 .preferredColorScheme(esquema)
                 .environment(\.sizeCategory, sizeCategory)
+                .environment(\.cuerpoEnMovimiento, false)
         )
         host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
         let alto: CGFloat
         switch sizeCategory {
         case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
              .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
-            alto = 2000
+            alto = 4600
         default:
-            alto = 1300
+            alto = 1950
         }
         let config = ViewImageConfig(
             safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),

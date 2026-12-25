@@ -5,12 +5,14 @@ import SwiftUI
 
 /// Partes de Cuerpo que se pueden ocultar y ordenar.
 enum TarjetaCuerpo: String, CaseIterable, Codable, Identifiable {
-    case energiaCalma, senales, movimiento, dosSemanas
+    /// Conserva el nombre guardado: si cambia, se pierde el orden que haya elegido cada persona.
+    case energiaEstres = "energiaCalma"
+    case senales, movimiento, dosSemanas
     var id: String { rawValue }
 
     var nombre: String {
         switch self {
-        case .energiaCalma: "Energía y calma"
+        case .energiaEstres: "Energía y estrés"
         case .senales:      "Señales de la noche"
         case .movimiento:   "Movimiento"
         case .dosSemanas:   "Últimas dos semanas"
@@ -31,23 +33,32 @@ struct ConfigTarjetas: Codable, Equatable {
 
 /// Lo que se abre al tocar un dato.
 enum DetalleCuerpo: Hashable {
-    case recuperacion, sueno, energiaCalma, esfuerzo
+    case recuperacion, sueno, energiaEstres, esfuerzo
     case metrica(MetricaDiaria)
 
     init(_ dato: DatoCuerpo) {
         self = switch dato {
         case .recuperacion:    .recuperacion
         case .sueno:           .sueno
-        case .energia, .calma: .energiaCalma
+        case .energia, .estres: .energiaEstres
         case .esfuerzo:        .esfuerzo
         }
     }
 }
 
+/// Lo que le has contestado hoy a Fogar. Solo en memoria: el motivo es un dato de salud.
+struct RespuestaFogar: Equatable {
+    let dia: Date
+    /// «resaca», «cansancio»…
+    let motivo: String?
+    /// El estado que había guardado, para «Deshacer».
+    let antes: String
+}
+
 /// Pantalla Cuerpo (DESIGN.md §9): la flor, lo que cuenta Fogar y el resto del día, en una sola página.
 struct ResumenCuerpo: View {
     let modelo: ModeloCuerpo
-    @Binding var avisoDescartadoFecha: String
+    @Binding var respuesta: RespuestaFogar?
 
     @AppStorage("estadoGuardadoJSON") private var estadoJSON: String = ""
     @AppStorage("tarjetasConfigJSON") private var tarjetasJSON: String = ""
@@ -55,6 +66,7 @@ struct ResumenCuerpo: View {
     @State private var mostrarHojaEstado = false
     @State private var mostrarEditarTarjetas = false
     @Environment(\.procedenciaCuerpo) private var procedencia
+    @Environment(\.dynamicTypeSize) private var letra
 
     private var datos: DatosResumen {
         estado == .activo ? modelo.resumen : modelo.resumen.sinCompararEsfuerzo()
@@ -78,10 +90,9 @@ struct ResumenCuerpo: View {
         return config
     }
 
-    private var debeMostrarAviso: Bool {
-        guard estado == .activo, modelo.hayAvisoEnfermedad else { return false }
-        let hoyStr = fechaStr(modelo.calendario.startOfDay(for: modelo.hoy))
-        return avisoDescartadoFecha != hoyStr
+    /// «hasta mañana»; `nil` si no tiene fecha.
+    private var hasta: String? {
+        estadoGuardado?.hasta.map { TextosCuerpo.textoHasta($0, ahora: modelo.hoy, calendario: modelo.calendario) }
     }
 
     private var petalos: [FlorCuerpo.Petalo] {
@@ -101,11 +112,7 @@ struct ResumenCuerpo: View {
                     FlorCuerpo(petalos: petalos, elegido: $elegido)
                     leyenda(petalos)
                 }
-                if debeMostrarAviso { seccionAviso }
-                TarjetaFogar(parrafos: TextosFogar.resumen(
-                    datos, recuperacion: modelo.recuperacionHoy,
-                    horasDormido: modelo.nocheSuenoHoy.map { $0.minutosDormido / 60 }, estado: estado
-                ))
+                fogar
                 ForEach(configTarjetas.orden.filter(configTarjetas.visibles.contains)) { tarjeta in
                     seccion(tarjeta)
                 }
@@ -119,13 +126,13 @@ struct ResumenCuerpo: View {
         .background(Color(DaysColor.fondoCuerpo))
         .scrollEdgeEffectStyle(.hard, for: .top)
         .navigationTitle("Cuerpo")
-        .navigationSubtitle(subtitulo)
+        .navigationSubtitle(TextosCuerpo.subtitulo(hoy: modelo.hoy, calendario: modelo.calendario, procedencia))
         .toolbar { ToolbarItem(placement: .topBarTrailing) { botonEstado } }
         .navigationDestination(for: DetalleCuerpo.self) { destino in
             switch destino {
             case .recuperacion:   DetalleRecuperacion(modelo: modelo)
-            case .sueno:          SuenoCuerpo(modelo: modelo)
-            case .energiaCalma:   EstresEnergiaCuerpo(modelo: modelo)
+            case .sueno:          SuenoCuerpo(modelo: modelo, petalos: petalos)
+            case .energiaEstres:   EstresEnergiaCuerpo(modelo: modelo)
             case .esfuerzo:       DetalleEsfuerzo(modelo: modelo, mostrarRango: estado == .activo)
             case .metrica(let m): DetalleMetrica(metrica: m, modelo: modelo)
             }
@@ -138,33 +145,30 @@ struct ResumenCuerpo: View {
         }
         .sheet(isPresented: $mostrarHojaEstado) {
             HojaEstado(
-                estadoActual: estado,
-                ahora: modelo.hoy,
-                calendario: modelo.calendario
-            ) { nuevoEstado in
-                guardarEstado(nuevoEstado)
-            }
-            .presentationDetents([.medium])
+                actual: estado, guardado: estadoGuardado, esfuerzo: modelo.resumen.esfuerzo,
+                ahora: modelo.hoy, calendario: modelo.calendario
+            ) { guardarEstado($0) }
+            .presentationDetents(letra > .xLarge ? [.large] : [.medium, .large])
+            .presentationDragIndicator(.visible)
         }
     }
 
     // MARK: - Cabecera
-
-    /// «Hoy, 15 mar» y, siempre, si lo que se ve es real o de prueba.
-    private var subtitulo: String {
-        var formato = Date.FormatStyle(locale: Locale(identifier: "es_ES"), calendar: modelo.calendario)
-            .day().month(.abbreviated)
-        formato.timeZone = modelo.calendario.timeZone
-        let fecha = "Hoy, " + modelo.hoy.formatted(formato)
-        return procedencia.map { "\(fecha) \u{00B7} \(TextosCuerpo.procedencia($0))" } ?? fecha
-    }
 
     private var botonEstado: some View {
         let texto = TextosCuerpo.textoEstadoPildora(
             estado, hasta: estadoGuardado?.hasta, ahora: modelo.hoy, calendario: modelo.calendario
         )
         return Button { mostrarHojaEstado = true } label: {
-            Label(texto, systemImage: TextosCuerpo.iconoEstado(estado))
+            HStack(spacing: 8) {
+                Image(systemName: TextosCuerpo.iconoEstado(estado))
+                if estado != .activo {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(TextosCuerpo.nombreEstado(estado)).font(.subheadline.weight(.semibold))
+                        Text(hasta ?? "sin fecha").font(.caption).foregroundStyle(Color(DaysColor.tinta2))
+                    }
+                }
+            }
         }
         .accessibilityLabel("Tu estado: \(texto)")
     }
@@ -188,15 +192,8 @@ struct ResumenCuerpo: View {
                 .accessibilityHint("Abre \(petalo.dato.nombre)")
                 .transition(.opacity)
             } else {
-                HStack(spacing: Espacio.elementoEnGrupo) {
-                    RoundedRectangle(cornerRadius: Radio.asa)
-                        .fill(Color(DaysColor.zona))
-                        .frame(width: 20, height: 14)
-                    Text("Tu zona normal")
-                }
-                .foregroundStyle(Color(DaysColor.tinta2))
+                LeyendaZona(texto: "Tu zona normal")
                 .frame(minHeight: Espacio.toqueMinimo)
-                .accessibilityElement(children: .combine)
                 .transition(.opacity)
             }
         }
@@ -214,42 +211,51 @@ struct ResumenCuerpo: View {
         return "Tu zona: \(numeros). Estás \(p.estado.replacingOccurrences(of: " de tu zona", with: ""))"
     }
 
-    // MARK: - Aviso de enfermedad
+    // MARK: - Fogar
 
-    private var seccionAviso: some View {
-        VStack(spacing: Espacio.elementoEnGrupo) {
-            Text("¿Te encuentras regular? Puedes marcar que estás enfermo")
-                .font(.subheadline)
-                .foregroundStyle(Color(DaysColor.tinta))
-                .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Espacio.grupo) {
-                Button {
-                    let guardado = EstadoGuardado(
-                        estado: .enfermo,
-                        duracion: .hastaManana,
-                        desde: modelo.hoy,
-                        calendario: modelo.calendario
-                    )
-                    guardarEstado(guardado)
-                } label: {
-                    Label("Marcar enfermo", systemImage: Icono.enfermo)
+    @ViewBuilder private var fogar: some View {
+        if estado == .activo, modelo.hayAvisoEnfermedad, respuestaDeHoy == nil {
+            TarjetaFogar(
+                subtitulo: "Te pregunta \u{00B7} vale hasta mañana",
+                parrafos: [TextosFogar.pregunta(senalesDeAviso(modelo.senales).map(\.senal))]
+            ) {
+                BotonesFogar(columnas: 4) {
+                    BotonFogar("Enfermo", Icono.enfermo) { apuntar(.enfermo) }
+                    BotonFogar("Resaca", Icono.resaca) { apuntar(.descansando, motivo: "resaca") }
+                    BotonFogar("Cansancio", Icono.cansancio) { apuntar(.descansando, motivo: "cansancio") }
+                    BotonFogar("Estoy bien", Icono.bien) { apuntar(.activo) }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color(DaysColor.cuerpo))
-
-                Button {
-                    avisoDescartadoFecha = fechaStr(modelo.calendario.startOfDay(for: modelo.hoy))
-                } label: {
-                    Label("Ahora no", systemImage: Icono.cerrar)
-                }
-                .buttonStyle(.borderless)
-                .tint(Color(DaysColor.tinta))
             }
+        } else if estado != .activo, let respuesta = respuestaDeHoy {
+            TarjetaFogar(
+                subtitulo: "Apuntado",
+                parrafos: [TextosFogar.apuntado(estado, motivo: respuesta.motivo, hasta: hasta)]
+            ) {
+                BotonesFogar(columnas: 2) {
+                    BotonFogar("Cambiar", Icono.editar, enLinea: true) { mostrarHojaEstado = true }
+                    BotonFogar("Deshacer", Icono.deshacer, enLinea: true) {
+                        estadoJSON = respuesta.antes
+                        self.respuesta = nil
+                    }
+                }
+            }
+        } else {
+            TarjetaFogar(parrafos: TextosFogar.resumen(
+                datos, recuperacion: modelo.recuperacionHoy,
+                dormido: modelo.sueno.dormido, estado: estado
+            ))
         }
-        .padding(Espacio.margen)
-        .tarjetaCristal()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Aviso de posible enfermedad")
+    }
+
+    private var respuestaDeHoy: RespuestaFogar? {
+        respuesta.flatMap { modelo.calendario.isDate($0.dia, inSameDayAs: modelo.hoy) ? $0 : nil }
+    }
+
+    private func apuntar(_ estado: EstadoCuerpo, motivo: String? = nil) {
+        guardarEstado(EstadoGuardado(
+            estado: estado, duracion: estado == .activo ? .indefinido : .hastaManana,
+            desde: modelo.hoy, calendario: modelo.calendario
+        ), motivo: motivo)
     }
 
     // MARK: - Secciones
@@ -262,7 +268,7 @@ struct ResumenCuerpo: View {
                     .font(.title3.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
                 switch tarjeta {
-                case .energiaCalma: TarjetaEnergiaCalma(datos: datos)
+                case .energiaEstres: TarjetaEnergiaEstres(datos: datos)
                 case .senales:      FichasNoche(modelo: modelo)
                 case .movimiento:   TarjetaMovimiento(datos: datos)
                 case .dosSemanas:   TarjetaDosSemanas(datos: datos)
@@ -284,8 +290,10 @@ struct ResumenCuerpo: View {
 
     // MARK: - Privado
 
-    private func guardarEstado(_ guardado: EstadoGuardado) {
+    private func guardarEstado(_ guardado: EstadoGuardado, motivo: String? = nil) {
         guard let data = try? JSONEncoder().encode(guardado) else { return }
+        // «Deshacer» vuelve a lo que había antes de la primera respuesta de hoy.
+        respuesta = RespuestaFogar(dia: modelo.hoy, motivo: motivo, antes: respuestaDeHoy?.antes ?? estadoJSON)
         estadoJSON = String(data: data, encoding: .utf8) ?? ""
     }
 
@@ -295,92 +303,6 @@ struct ResumenCuerpo: View {
         } else {
             guard let data = try? JSONEncoder().encode(config) else { return }
             tarjetasJSON = String(data: data, encoding: .utf8) ?? ""
-        }
-    }
-
-    private func fechaStr(_ date: Date) -> String {
-        let c = modelo.calendario.dateComponents([.year, .month, .day], from: date)
-        return "\(c.year!)-\(c.month!)-\(c.day!)"
-    }
-}
-
-// MARK: - Hoja de estado (c4-c0.md, tarea 6)
-
-/// Hoja para elegir el estado del cuerpo y su duración.
-private struct HojaEstado: View {
-    let estadoActual: EstadoCuerpo
-    let ahora: Date
-    let calendario: Calendar
-    let alGuardar: (EstadoGuardado) -> Void
-
-    @State private var estadoElegido: EstadoCuerpo = .activo
-    @State private var duracion: DuracionEstado = .hastaManana
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Estado") {
-                    ForEach(EstadoCuerpo.allCases, id: \.self) { e in
-                        Button {
-                            estadoElegido = e
-                        } label: {
-                            HStack {
-                                Text(TextosCuerpo.nombreEstado(e))
-                                    .foregroundStyle(Color(DaysColor.tx))
-                                Spacer()
-                                if e == estadoElegido {
-                                    Image(systemName: Icono.hecho)
-                                        .foregroundStyle(Color(DaysColor.cuerpo))
-                                }
-                            }
-                        }
-                        .frame(minHeight: Espacio.toqueMinimo)
-                    }
-                }
-                if estadoElegido != .activo {
-                    Section("Duración") {
-                        ForEach(DuracionEstado.allCases, id: \.self) { d in
-                            Button {
-                                duracion = d
-                            } label: {
-                                HStack {
-                                    Text(TextosCuerpo.nombreDuracion(d))
-                                        .foregroundStyle(Color(DaysColor.tx))
-                                    Spacer()
-                                    if d == duracion {
-                                        Image(systemName: Icono.hecho)
-                                            .foregroundStyle(Color(DaysColor.cuerpo))
-                                    }
-                                }
-                            }
-                            .frame(minHeight: Espacio.toqueMinimo)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Estado del cuerpo")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") {
-                        let guardado = EstadoGuardado(
-                            estado: estadoElegido,
-                            duracion: estadoElegido == .activo ? .indefinido : duracion,
-                            desde: ahora,
-                            calendario: calendario
-                        )
-                        alGuardar(guardado)
-                        dismiss()
-                    }
-                }
-            }
-        }
-        .onAppear {
-            estadoElegido = estadoActual
         }
     }
 }

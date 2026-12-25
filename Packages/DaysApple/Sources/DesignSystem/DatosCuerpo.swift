@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Los cinco datos de la flor de Cuerpo, en el orden en que se dibujan (DESIGN.md §9).
 public enum DatoCuerpo: String, CaseIterable, Identifiable, Sendable {
-    case recuperacion, sueno, energia, calma, esfuerzo
+    case recuperacion, sueno, energia, estres, esfuerzo
 
     public var id: String { rawValue }
 
@@ -11,7 +11,7 @@ public enum DatoCuerpo: String, CaseIterable, Identifiable, Sendable {
         case .recuperacion: "Recuperación"
         case .sueno: "Sueño"
         case .energia: "Energía"
-        case .calma: "Calma"
+        case .estres: "Estrés"
         case .esfuerzo: "Esfuerzo"
         }
     }
@@ -21,7 +21,7 @@ public enum DatoCuerpo: String, CaseIterable, Identifiable, Sendable {
         case .recuperacion: Icono.recuperacion
         case .sueno: Icono.dormir
         case .energia: Icono.energiaDia
-        case .calma: Icono.calma
+        case .estres: Icono.estres
         case .esfuerzo: Icono.energia
         }
     }
@@ -32,7 +32,7 @@ public enum DatoCuerpo: String, CaseIterable, Identifiable, Sendable {
         case .recuperacion: DaysColor.luzRecuperacion
         case .sueno: DaysColor.luzSueno
         case .energia: DaysColor.luzEnergia
-        case .calma: DaysColor.luzCalma
+        case .estres: DaysColor.luzEstres
         case .esfuerzo: DaysColor.luzEsfuerzo
         }
     }
@@ -43,18 +43,20 @@ public enum DatoCuerpo: String, CaseIterable, Identifiable, Sendable {
         case .recuperacion: DaysColor.trazoRecuperacion
         case .sueno: DaysColor.trazoSueno
         case .energia: DaysColor.trazoEnergia
-        case .calma: DaysColor.trazoCalma
+        case .estres: DaysColor.trazoEstres
         case .esfuerzo: DaysColor.trazoEsfuerzo
         }
     }
 
     /// Cuánto color lleva un valor, de 0 a 1. Los datos bajos se van a gris, nunca a rojo.
-    /// En Esfuerzo más no es mejor: manda lo cerca que está de tu zona.
+    /// En Esfuerzo más no es mejor: manda lo cerca que está de tu zona. En Estrés, menos es mejor.
     public func potencia(_ valor: Double, zona: ClosedRange<Double>?) -> Double {
         var v = valor
         if self == .esfuerzo {
             let fuera = zona.map { max($0.lowerBound - valor, valor - $0.upperBound, 0) } ?? 0
             v = 78 - 3 * fuera
+        } else if self == .estres {
+            v = 100 - valor
         }
         return pow(min(1, max(0, (v - 12) / 66)), 1.15)
     }

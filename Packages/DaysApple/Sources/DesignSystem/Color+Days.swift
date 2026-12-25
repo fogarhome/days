@@ -68,22 +68,30 @@ public enum DaysColor {
     public static let zona = Token(0x7E8492FF, 0x747B89FF, ac: 0xA4AAB6FF, 0x5A606CFF)
     public static let filoLuz = Token(0xFFFFFF24, 0xFFFFFFFF, ac: 0xFFFFFF80, 0x00000080)
     public static let filo = Token(0xFFFFFF0A, 0x17181B0F, ac: 0xFFFFFF80, 0x00000080)
+    /// Botones y casillas sin elegir, sobre una tarjeta o una hoja.
+    public static let casilla = Token(0x33363DFF, 0xE6E8EDFF)
     static let apagadoLuz = Token(0x5B5F69FF, 0xB9BDC6FF)
     static let apagadoTrazo = Token(0x868B97FF, 0x737987FF)
     public static let luzRecuperacion = Token(0x2BD07BFF, 0x2BD07BFF)
     public static let luzSueno = Token(0x5C8DFFFF, 0x5C8DFFFF)
     public static let luzEnergia = Token(0xFFC233FF, 0xFFC233FF)
-    public static let luzCalma = Token(0x22C7C9FF, 0x22C7C9FF)
+    public static let luzEstres = Token(0x22C7C9FF, 0x22C7C9FF)
     public static let luzEsfuerzo = Token(0xFF6B3DFF, 0xFF6B3DFF)
     public static let trazoRecuperacion = Token(0x2BD07BFF, 0x0A7A42FF)
     public static let trazoSueno = Token(0x5C8DFFFF, 0x2A5BE0FF)
     public static let trazoEnergia = Token(0xFFC233FF, 0x9A6400FF)
-    public static let trazoCalma = Token(0x22C7C9FF, 0x0A757AFF)
+    public static let trazoEstres = Token(0x22C7C9FF, 0x0A757AFF)
     public static let trazoEsfuerzo = Token(0xFF6B3DFF, 0xC63A12FF)
+
+    // Fases del sueño: el azul de Sueño en tres tonos. Van siempre con su nombre.
+    public static let suenoProfundo = trazoSueno
+    public static let suenoLigero = Token(0x496CBFFF, 0x6A8CE7FF)
+    public static let suenoREM = Token(0xA5C0FFFF, 0x95ACEBFF)
 
     // Fogar: noche, hueso y brasa de su marca.
     public static let fogarTarjeta = Token(0x10181AC7, 0xFFFDF9C7, ac: 0x0B1012FF, 0xFFFDF9FF)
     public static let fogarHueso = Token(0xECE6DCFF, 0x0B1012FF, ac: 0xFFFFFFFF, 0x000000FF)
+    public static let fogarBoton = Token(0xECE6DC1F, 0x0B101212)
     public static let fogarNoche = Token(0x0B1012FF, 0x0B1012FF)
     public static let fogarSombra = Token(0x2A1512FF, 0x2A1512FF)
     public static let fogarBrasa = Token(0xEE6A2CFF, 0xEE6A2CFF)

@@ -17,8 +17,7 @@ final class ModeloCuerpo: Sendable {
     // Sueño (c1.md, tareas 5-6)
     let nocheSuenoHoy: NocheSueno?
     let puntuacionSuenoHoy: PuntuacionSueno?
-    let semanaSuenoHoy: SemanaSueno?
-    let regularidadHoy: Regularidad?
+    let sueno: DatosSueno
 
     // Esfuerzo (c4-c0.md, tarea 5)
     let esfuerzos90: [EsfuerzoDia]
@@ -32,9 +31,6 @@ final class ModeloCuerpo: Sendable {
     let estresHoy: EstresDia?
     let energiaHoy: EnergiaDia?
     let estresSemana: [EstresDia]
-
-    // Sueño necesario (c4-c0.md, tarea 7)
-    let referenciaHorasSueno: Double
 
     // Resumen (c4-c0.md, tarea 6)
     let hayAvisoEnfermedad: Bool
@@ -77,14 +73,12 @@ final class ModeloCuerpo: Sendable {
         let nocheHoy = noches.last { calendario.startOfDay(for: $0.dia) == diaHoy }
         self.nocheSuenoHoy = nocheHoy
         let ref = referenciaSueno(noches: noches, dia: diaHoy, calendario: calendario)
-        self.referenciaHorasSueno = ref.horas
         if let nocheHoy {
             self.puntuacionSuenoHoy = puntuacionSueno(nocheHoy, referenciaHoras: ref.horas, referenciaProvisional: ref.provisional)
         } else {
             self.puntuacionSuenoHoy = nil
         }
-        self.semanaSuenoHoy = semanaSueno(noches: noches, dia: diaHoy, referenciaHoras: ref.horas, calendario: calendario)
-        self.regularidadHoy = regularidad(noches: noches, dia: diaHoy, calendario: calendario)
+        self.sueno = DatosSueno(noches: noches, dia: diaHoy, calendario: calendario)
 
         // Esfuerzo: 90 días (c4-c0.md, tarea 5)
         let esfs = esfuerzosDia(fuente, desde: desde90, hasta: manana, calendario: calendario)

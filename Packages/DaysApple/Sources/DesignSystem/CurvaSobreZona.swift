@@ -46,12 +46,14 @@ public struct CurvaSobreZona: View {
     private let x: ClosedRange<Double>
     private let y: ClosedRange<Double>
     private let grosor: CGFloat
+    private let liso: Bool
     private let visible: Bool
     @Environment(\.accessibilityReduceMotion) private var reducir
 
+    /// `liso` pinta toda la línea con el color del dato, para escalas que no van de 0 a 100.
     public init(
         puntos: [Punto], franja: [Franja], dato: DatoCuerpo,
-        x: ClosedRange<Double>, y: ClosedRange<Double> = 0...100, grosor: CGFloat = 6, visible: Bool = true
+        x: ClosedRange<Double>, y: ClosedRange<Double> = 0...100, grosor: CGFloat = 6, liso: Bool = false, visible: Bool = true
     ) {
         let conDato = puntos.enumerated().filter { $0.element.y != nil }
         let tramos = tramosSinHueco(conDato.map(\.element.x))
@@ -61,6 +63,7 @@ public struct CurvaSobreZona: View {
         self.x = x
         self.y = y
         self.grosor = grosor
+        self.liso = liso
         self.visible = visible
     }
 
@@ -123,7 +126,7 @@ public struct CurvaSobreZona: View {
         let paso = (y.upperBound - y.lowerBound) / 6
         return LinearGradient(
             colors: (0...6).map { i in
-                Color(dato.tonoTrazo(dato == .esfuerzo ? 1 : dato.potencia(y.lowerBound + paso * Double(i), zona: nil)))
+                Color(dato.tonoTrazo(liso || dato == .esfuerzo ? 1 : dato.potencia(y.lowerBound + paso * Double(i), zona: nil)))
             },
             startPoint: .bottom, endPoint: .top
         )

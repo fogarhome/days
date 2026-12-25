@@ -320,11 +320,11 @@ final class ComponentesTests: XCTestCase {
 
     // MARK: - Cuerpo (DESIGN.md §9)
 
-    /// Con un dato elegido, los demás se apartan. Calma no tiene dato.
+    /// Con un dato elegido, los demás se apartan. Estrés no tiene dato.
     func testFlorConUnDatoElegido() {
         let datos: [(DatoCuerpo, Double?, ClosedRange<Double>)] = [
             (.recuperacion, 74, 60...82), (.sueno, 100, 70...88), (.energia, 0, 50...75),
-            (.calma, nil, 55...80), (.esfuerzo, 34, 40...60),
+            (.estres, nil, 20...45), (.esfuerzo, 34, 40...60),
         ]
         capturaAncha(
             FlorCuerpo(

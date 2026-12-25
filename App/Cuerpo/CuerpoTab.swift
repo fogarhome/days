@@ -67,18 +67,18 @@ struct ContenidoCuerpo: View {
     /// El último escenario de prueba elegido.
     var prueba = EscenarioDePrueba.semanaNormal
     let elegir: (ProcedenciaCuerpo) -> Void
-    /// En memoria: que hubo un aviso es un dato de salud.
-    @State private var avisoDescartado = ""
+    @State private var respuesta: RespuestaFogar?
 
     var body: some View {
         NavigationStack {
             contenido
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) { menuDeDatos }
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 }
         }
         .environment(\.procedenciaCuerpo, procedencia)
-        .onChange(of: procedencia) { avisoDescartado = "" }
+        .onChange(of: procedencia) { respuesta = nil }
     }
 
     @ViewBuilder private var contenido: some View {
@@ -103,7 +103,7 @@ struct ContenidoCuerpo: View {
             .background(Color(DaysColor.fondoCuerpo))
             .navigationSubtitle(TextosCuerpo.procedencia(procedencia))
         case .lista(let modelo):
-            ResumenCuerpo(modelo: modelo, avisoDescartadoFecha: $avisoDescartado)
+            ResumenCuerpo(modelo: modelo, respuesta: $respuesta)
         }
     }
 

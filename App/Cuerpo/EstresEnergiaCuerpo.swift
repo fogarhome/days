@@ -29,7 +29,7 @@ struct EstresEnergiaCuerpo: View {
         }
         .background(Color(DaysColor.bg))
         .lineaDeProcedencia()
-        .navigationTitle("Energía y calma")
+        .navigationTitle("Energía y estrés")
         // CurvaEnergia y la gráfica semanal leen del entorno; sin esto
         // la CI (UTC) agrupa días y formatea horas con otra zona horaria.
         .environment(\.calendar, modelo.calendario)
@@ -150,14 +150,14 @@ struct EstresEnergiaCuerpo: View {
                 Chart(barrasSemana) { barra in
                     BarMark(
                         x: .value("Día", barra.clave),
-                        y: .value("Estrés", barra.estres)
+                        y: .value("Estrés", DatosResumen.estres100(barra.estres))
                     )
                     .foregroundStyle(Color(DaysColor.cuerpo))
                     .cornerRadius(Radio.asa)
                 }
-                .chartYScale(domain: 0...3)
+                .chartYScale(domain: 0...100)
                 .chartYAxis {
-                    AxisMarks(values: esAX ? [0, 3] : [0, 1, 2, 3]) { _ in
+                    AxisMarks(values: esAX ? [0, 100] : [0, 50, 100]) { _ in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: Trazo.rejilla))
                             .foregroundStyle(Color(DaysColor.rejilla))
                         AxisValueLabel()
@@ -231,7 +231,7 @@ struct EstresEnergiaCuerpo: View {
     // MARK: - Privado
 
     private func formatearEstres(_ valor: Double) -> String {
-        String(format: "%.1f", valor).replacingOccurrences(of: ".", with: ",")
+        "\(Int(DatosResumen.estres100(valor).rounded()))"
     }
 }
 #endif
