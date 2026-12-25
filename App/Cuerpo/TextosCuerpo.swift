@@ -352,33 +352,37 @@ enum TextosCuerpo {
         "Esta noche te vendría bien dormir unas \(valorConUnidad(horas, metrica: .duracionSueno))"
     }
 
-    // MARK: - Frase de hoy (c4-c0.md, tarea 6)
+    // MARK: - Tu zona (DESIGN.md §9)
 
-    /// Frase que encabeza el Resumen según la Recuperación, el Sueño y el estado.
-    /// Determinista: mismos datos → misma frase.
-    static func fraseHoy(nivel: NivelRecuperacion?, suenoCorto: Bool, estado: EstadoCuerpo) -> String {
-        switch estado {
-        case .enfermo:
-            return suenoCorto ? "Cuídate, descansa y duerme más si puedes" : "Cuídate y descansa"
-        case .lesionado:
-            return suenoCorto ? "Recupérate a tu ritmo; dormir más ayuda" : "Recupérate a tu ritmo"
-        case .descansando:
-            return suenoCorto ? "Día de descanso, pero has dormido poco" : "Día de descanso"
-        case .activo:
-            break
+    /// «dentro de tu zona», para detrás de «Sueño: 81 de 100,».
+    static func enZona(_ posicion: PosicionRango?) -> String {
+        switch posicion {
+        case .dentro:    "dentro de tu zona"
+        case .porDebajo: "por debajo de tu zona"
+        case .porEncima: "por encima de tu zona"
+        case nil:        "sin zona todavía"
         }
-        guard let nivel else {
-            return suenoCorto ? "Sin datos de Recuperación; has dormido poco" : "Sin datos de Recuperación todavía"
+    }
+
+    /// Versión corta para fichas y filas.
+    static func enZonaCorto(_ posicion: PosicionRango?) -> String {
+        switch posicion {
+        case .dentro:    "En tu zona"
+        case .porDebajo: "Por debajo"
+        case .porEncima: "Por encima"
+        case nil:        "Conociendo tu zona"
         }
-        switch (nivel, suenoCorto) {
-        case (.muyBien, false): return "Tu cuerpo responde muy bien"
-        case (.muyBien, true):  return "Tu cuerpo responde muy bien, aunque has dormido poco"
-        case (.bien, false):    return "Día normal, todo en orden"
-        case (.bien, true):     return "Todo en orden, pero has dormido poco"
-        case (.justo, false):   return "Hoy conviene tomárselo con calma"
-        case (.justo, true):    return "Hoy conviene tomárselo con calma; has dormido poco"
-        case (.suave, false):   return "Tu cuerpo pide un poco de calma hoy"
-        case (.suave, true):    return "Tu cuerpo pide calma; has dormido poco"
+    }
+
+    /// Nombre corto de cada señal en su ficha.
+    static func nombreFicha(_ senal: SenalRecuperacion) -> String {
+        switch senal {
+        case .vfc:          "Variabilidad"
+        case .pulsoReposo:  "Pulso"
+        case .sueno:        "En la cama" // la métrica cuenta el tramo entero, también lo despierto
+        case .respiracion:  "Respiración"
+        case .temperatura:  "Temperatura"
+        case .saturacion:   "Oxígeno"
         }
     }
 
@@ -404,6 +408,15 @@ enum TextosCuerpo {
         case .enfermo:     "Enfermo"
         case .lesionado:   "Lesionado"
         case .descansando: "Descansando"
+        }
+    }
+
+    static func iconoEstado(_ estado: EstadoCuerpo) -> String {
+        switch estado {
+        case .activo:      Icono.activo
+        case .enfermo:     Icono.enfermo
+        case .lesionado:   Icono.lesionado
+        case .descansando: Icono.descansando
         }
     }
 
@@ -464,18 +477,6 @@ enum TextosCuerpo {
         return partes.joined(separator: ", ")
     }
 
-    // MARK: - Tarjetas de Resumen (c3.md, tarea 5)
-
-    /// «Energía, 42 de 100»
-    static func etiquetaAccesibleEnergiaTarjeta(ahora: Int) -> String {
-        "Energía, \(ahora) de 100"
-    }
-
-    /// «Estrés, 1,2 algo de estrés. 180 min tranquilo, 90 min medio, 20 min alto»
-    static func etiquetaAccesibleEstresTarjeta(estres: Double, minutosPorBanda: [Int]) -> String {
-        "Estrés, \(formatearDecimal(estres, decimales: 1)), \(palabraEstres(estres)). \(resumenBandas(minutosPorBanda))"
-    }
-
     // MARK: - Explicación de Recuperación (c4-c0.md, tarea 8)
 
     /// «sube la nota», «baja la nota» o «apenas cuenta».
@@ -493,19 +494,6 @@ enum TextosCuerpo {
     /// «No cuentan hoy: Saturación, Temperatura»
     static func noContribuyenHoy(_ senales: [SenalRecuperacion]) -> String {
         "No cuentan hoy: " + senales.map { nombreSenal($0) }.joined(separator: ", ")
-    }
-
-    /// «Todo en orden» para la tarjeta Monitor de salud sin avisos.
-    static let todoEnOrden = "Todo en orden"
-
-    /// «Calibrando: VFC, Saturación»
-    static func textoCalibrando(_ senales: [SenalRecuperacion]) -> String {
-        "Calibrando: " + senales.map { nombreSenal($0) }.joined(separator: ", ")
-    }
-
-    /// «Sin dato hoy: Temperatura»
-    static func textoSinDatoSenal(_ senales: [SenalRecuperacion]) -> String {
-        "Sin dato hoy: " + senales.map { nombreSenal($0) }.joined(separator: ", ")
     }
 
     // MARK: - Privado

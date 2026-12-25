@@ -97,17 +97,12 @@ final class CuerpoTests: XCTestCase {
         capturaEsfuerzo(.semanaNormal, nombre: "esfuerzo-sin-rango-lesionado", mostrarRango: false)
     }
 
-    // MARK: - Capturas de tarjetas de Energía y Estrés en Resumen (c3.md, tarea 5)
-
-    func testResumenConEnergiaEstres() {
-        capturaResumen(.semanaNormal, nombre: "resumen-con-energia-estres")
+    func testResumenPocoSueno() {
+        capturaResumen(.pocoSueno, nombre: "resumen-poco-sueno")
     }
 
-    func testResumenEnergiaAX5() {
-        capturaResumen(
-            .semanaNormal, nombre: "resumen-energia-ax5",
-            sizeCategory: .accessibilityExtraExtraExtraLarge
-        )
+    func testResumenPocoSuenoClaro() {
+        capturaResumen(.pocoSueno, nombre: "resumen-poco-sueno-claro", esquema: .light)
     }
 
     // MARK: - Capturas de DetalleRecuperacion (c4-c0.md, tareas 6 y 8)
@@ -276,15 +271,65 @@ final class CuerpoTests: XCTestCase {
 
     // MARK: - Textos de estado (c4-c0.md, tarea 6)
 
-    func testFraseHoyDeterminista() {
-        // Dos llamadas idénticas dan la misma frase.
-        let a = TextosCuerpo.fraseHoy(nivel: .bien, suenoCorto: false, estado: .activo)
-        let b = TextosCuerpo.fraseHoy(nivel: .bien, suenoCorto: false, estado: .activo)
-        XCTAssertEqual(a, b)
-        // Estados no activos dominan sobre el nivel.
-        XCTAssertEqual(TextosCuerpo.fraseHoy(nivel: .muyBien, suenoCorto: false, estado: .enfermo), "Cuídate y descansa")
-        // Sin nivel + sueño corto.
-        XCTAssert(TextosCuerpo.fraseHoy(nivel: nil, suenoCorto: true, estado: .activo).contains("dormido poco"))
+    /// Solo cuenta cómo estás, y dice cuándo no lo sabe.
+    func testFogarCuentaLoQueHay() {
+        func texto(_ escenario: EscenarioDePrueba, _ estado: HealthScores.EstadoCuerpo = .activo) -> [String] {
+            let m = ModeloCuerpo(fuente: escenario.fuente(hoy: tarde, calendario: calendario), hoy: tarde, calendario: calendario)
+            return TextosFogar.resumen(
+                m.resumen, recuperacion: m.recuperacionHoy,
+                horasDormido: m.nocheSuenoHoy.map { $0.minutosDormido / 60 }, estado: estado
+            ).map { $0.map(\.texto).joined() }
+        }
+        let normal = texto(.semanaNormal)
+        XCTAssertEqual(normal.count, 2)
+        XCTAssert(normal[0].hasPrefix("Has dormido"), normal[0])
+        XCTAssert(normal.allSatisfy { $0.hasSuffix(".") && !$0.contains("  ") && !$0.contains("..") }, "\(normal)")
+        XCTAssert(texto(.relojOlvidado)[0].hasPrefix("No tengo datos"))
+        XCTAssert(texto(.primerosDias)[0].contains("conociéndote"))
+        XCTAssert(texto(.semanaNormal, .enfermo)[1].contains("no miro tu esfuerzo"))
+    }
+
+    func testLaPosicionSaleDeTuZona() {
+        XCTAssertEqual(DatoConZona(valor: 34, zona: 40...60).posicion, .porDebajo)
+        XCTAssertEqual(DatoConZona(valor: 40, zona: 40...60).posicion, .dentro)
+        XCTAssertEqual(DatoConZona(valor: 61, zona: 40...60).posicion, .porEncima)
+        XCTAssertNil(DatoConZona(valor: 61, zona: nil).posicion)
+        XCTAssertNil(DatoConZona(valor: nil, zona: 40...60).posicion)
+        XCTAssertEqual(DatosResumen.calma(estres: 0.9), 70, accuracy: 0.001)
+    }
+
+    /// Los días de cambio de hora, las doce siguen siendo las doce y la medianoche final es 24.
+    func testHoraDelDiaConCambioDeHora() {
+        for (mes, d) in [(3, 29), (10, 25), (3, 15)] {
+            let dia = calendario.date(from: DateComponents(year: 2026, month: mes, day: d))!
+            let doce = calendario.date(from: DateComponents(year: 2026, month: mes, day: d, hour: 12, minute: 30))!
+            let fin = calendario.date(byAdding: .day, value: 1, to: dia)!
+            XCTAssertEqual(DatosResumen.hora(dia, delDia: dia, calendario: calendario), 0)
+            XCTAssertEqual(DatosResumen.hora(doce, delDia: dia, calendario: calendario), 12.5)
+            XCTAssertEqual(DatosResumen.hora(fin, delDia: dia, calendario: calendario), 24)
+        }
+    }
+
+    func testLesionadoNoComparaElEsfuerzo() {
+        let m = ModeloCuerpo(
+            fuente: EscenarioDePrueba.semanaNormal.fuente(hoy: tarde, calendario: calendario), hoy: tarde, calendario: calendario
+        )
+        XCTAssertNotNil(m.resumen.esfuerzo.zona)
+        let sin = m.resumen.sinCompararEsfuerzo()
+        XCTAssertNil(sin.esfuerzo.zona)
+        XCTAssertEqual(sin.esfuerzo.valor, m.resumen.esfuerzo.valor)
+        XCTAssertNil(sin.dosSemanas.first { $0.dato == .esfuerzo }?.zona)
+        XCTAssertNotNil(sin.dosSemanas.first { $0.dato == .sueno }?.zona)
+    }
+
+    /// Los primeros días la energía parte de un inicio inventado: no se enseña.
+    func testSinRecuperacionNoHayEnergia() {
+        let m = ModeloCuerpo(
+            fuente: EscenarioDePrueba.primerosDias.fuente(hoy: tarde, calendario: calendario), hoy: tarde, calendario: calendario
+        )
+        XCTAssertNotNil(m.energiaHoy)
+        XCTAssertNil(m.resumen.energia.valor)
+        XCTAssert(m.resumen.curvaEnergia.isEmpty)
     }
 
     func testTextoEstadoPildora() {
@@ -320,6 +365,9 @@ final class CuerpoTests: XCTestCase {
         }
     }
 
+    /// Las cinco de la tarde: la curva del día ya tiene recorrido.
+    private var tarde: Date { hoy.addingTimeInterval(17 * 3600) }
+
     private func capturaResumen(
         _ escenario: EscenarioDePrueba,
         nombre: String,
@@ -327,25 +375,26 @@ final class CuerpoTests: XCTestCase {
         sizeCategory: ContentSizeCategory = .large
     ) {
         let cal = calendario
-        let h = hoy
+        let h = tarde
         let fuente = escenario.fuente(hoy: h, calendario: cal)
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
-            ResumenCuerpo(modelo: modelo, seccion: .constant(.resumen), avisoDescartadoFecha: .constant(""))
+            ResumenCuerpo(modelo: modelo, avisoDescartadoFecha: .constant(""))
         }
         let host = UIHostingController(
             rootView: vista
                 .preferredColorScheme(esquema)
                 .environment(\.sizeCategory, sizeCategory)
+                .environment(\.cuerpoEnMovimiento, false)
         )
         host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
         let alto: CGFloat
         switch sizeCategory {
         case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
              .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
-            alto = 4800
+            alto = 5200
         default:
-            alto = 1600
+            alto = 2300
         }
         let config = ViewImageConfig(
             safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),

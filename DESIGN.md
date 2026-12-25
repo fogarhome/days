@@ -196,16 +196,8 @@ Todos están dibujados en oscuro, claro y alto contraste en la página «Compone
 - **Agente:** argumenta con la energía. Si algo se repite, pide el alcance.
 - **Mes:** horizonte sin cuenta atrás. Hitos con aro e icono, sin «faltan N días». Los puntos de cada día dicen qué ámbitos hay.
 
-### Cuerpo › Resumen
-- **Protagonista:** Recuperación 74 como anillo de 50 marcas (1 marca = 2 puntos, siempre redondeando hacia abajo). La luz sube de tenue a pleno y la última marca es más larga. La tendencia de 7 días va dentro, bajo «Bien».
-- **Sueño y Esfuerzo:** anillos pequeños de 30 marcas, sin degradado.
-- **Energía:** curva neutra, continua en lo vivido y punteada en lo que queda, con «estás aquí» en naranja.
-- **Agua y proteína:** Marcas lineales (1 marca = 0,1 L o 10 g) con una raya gris de rango, nunca de meta. Hidratos y grasa, solo con su cifra.
-- **Colores:** solo Cuerpo y Comida.
-- Cada cifra va con una palabra al lado.
-- **XXL:**
-  - El relleno inferior suma accesorio + tab bar + 16.
-  - Las secciones muestran solo el icono salvo la activa; el nombre llega por VoiceOver y Large Content Viewer.
+### Cuerpo
+Manda §9. Los detalles (Recuperación, Sueño, Esfuerzo, Energía y calma) siguen con el diseño anterior hasta su turno.
 
 ### Agente (Chispa)
 - **Píldora:** al tocarla crece a una hoja de cristal con el contexto de la pantalla y tres sugerencias. Deslizar hacia arriba abre el chat completo.
@@ -266,7 +258,7 @@ Todos están dibujados en oscuro, claro y alto contraste en la página «Compone
 | Pulsar | escala 0,97 |
 | Momento expresivo | uno por pantalla como máximo (en Foco, el cierre de Paso hecho) |
 | Reducir movimiento | fundidos de 200 ms en lugar de deslizamientos y barridos; se mantienen los hápticos de confirmación |
-| Bucles | ninguno |
+| Bucles | ninguno, salvo el humo de Cuerpo (§9) |
 | Celebraciones | ninguna ruidosa: ni confeti ni anillos que estallan |
 
 - Cada animación explica algo: la hoja sube desde su origen y Foco se acerca desde Hoy.
@@ -304,9 +296,6 @@ Todos están dibujados en oscuro, claro y alto contraste en la página «Compone
   - Equilibrar el hueco inferior.
   - Bajar el peso de lo próximo (la tutoría), según el principio de no presionar.
 - **Foco B:** avisar con honestidad y sin culpa cuando el tramo atraviesa un evento con hora.
-- **Cuerpo:**
-  - El arco gris sin rótulo junto al anillo (dato inventado, 62–84).
-  - Al desplazar, el anillo grande queda cortado bajo el título.
 - **Isla:** quitar «16:00 Tutoría» de la Live Activity (el anillo pequeño ya es continuo: resuelto en Componentes).
 - **Aparcar:**
   - Recalcular «libres».
@@ -336,3 +325,39 @@ Todos están dibujados en oscuro, claro y alto contraste en la página «Compone
 - Pista `ha-prog-pista` y alfas de `cu-m*`: propuestos en K4, pendientes de validar en las capturas.
 - Tabla de SF Symbols por validar.
 - Hápticos fuera de Paso hecho.
+
+## 9. Cuerpo · Cristal (elegido por Sito el 24-12-2026)
+En la pantalla Cuerpo manda esta sección sobre el resto del documento, incluidos los «no» de §7 sobre halos y degradados. Fuera de Cuerpo no cambia nada todavía.
+
+**Orden.** Una sola página, sin selector: flor, leyenda, Fogar, Energía y calma, Señales de la noche, Movimiento, Últimas dos semanas y «Editar Cuerpo». Cada dato abre su detalle. El icono de arriba a la derecha es tu estado (activo, enfermo, lesionado, descansando).
+
+**Tu zona normal** es la referencia de todo, siempre en gris: entre qué valores sueles moverte (percentiles 15 a 85 de los 30 días anteriores; 14 días por horas en las curvas). Esfuerzo usa el rango de hoy. Con menos de 7 días no hay zona, y se dice.
+- Punto dentro o fuera de la zona. Nunca tics, metas ni rojo.
+- Estar fuera se dice con palabras («Por encima»), no solo con color.
+
+**Color.** Un color por dato: Recuperación verde, Sueño azul, Energía amarillo, Calma turquesa, Esfuerzo naranja. Cuanto más alto el valor, más color; los bajos se van a gris. En Esfuerzo manda lo cerca que está de tu zona. Los iconos no se apagan. «Calma» es el estrés del revés: 100 es un día en calma.
+
+**Cada dato, su gráfica.**
+| Dato | Gráfica |
+|---|---|
+| Cambia durante el día | Curva sobre tu zona de cada hora, con huecos si faltan horas |
+| Se mide una vez por noche | Hilo vertical con bolita |
+| Se va sumando | Carril horizontal |
+| Dos semanas | Tendencia sobre tu zona, con huecos los días sin dato |
+
+**Cristal.** Liquid Glass del sistema, solo en navegación y controles. Las tarjetas son translúcidas con filo de luz, sin desenfoque. Con Reducir transparencia o Aumentar contraste son opacas y no hay humo.
+
+**Humo.** Detrás de la flor y de las tarjetas, con el color de cada dato y tan tenue como bajo sea. Nunca dentro de una gráfica. Solo se mueve el de la flor, entre 19 y 29 s por recorrido. Quieto con Reducir movimiento o ahorro de batería.
+
+**Fogar.** Cuenta cómo estás en uno o dos párrafos; no manda ni propone cambios. Tarjeta propia: noche, hueso, brasa, su F y Figtree 17. Las palabras que nombran un dato llevan su color y negrita. Hoy las frases se escriben en la app; dirán «con IA» cuando las escriba la IA.
+
+**Movimiento.**
+| Qué | Cómo |
+|---|---|
+| Abrir la pantalla | Los pétalos salen del centro uno tras otro: muelle de 0,7 s, 50 ms entre ellos. Es el momento expresivo |
+| Hilos y carriles | Al verse por primera vez, la marca va a su sitio: muelle de 0,45 s sin rebote |
+| Curvas | Se trazan de izquierda a derecha en 0,6 s, una vez |
+| Elegir un dato | Los demás bajan al 30 % en 200 ms, con háptico de selección |
+| Reducir movimiento | Todo aparece en su sitio |
+
+**Letra grande.** Desde XXL, los datos de la flor pasan a una lista debajo. En AX, las fichas van en una columna.

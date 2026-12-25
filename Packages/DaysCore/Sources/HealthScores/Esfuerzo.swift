@@ -33,6 +33,7 @@ public struct EsfuerzoDia: Sendable, Equatable {
 public func pulsoReferencia(
     _ fuente: any FuenteDeSalud,
     dia: Date,
+    resumenes ya: [ResumenDiario]? = nil,
     calendario: Calendar
 ) -> PulsoReferencia {
     let inicioDia = calendario.startOfDay(for: dia)
@@ -40,7 +41,7 @@ public func pulsoReferencia(
     let hace90 = calendario.date(byAdding: .day, value: -90, to: inicioDia)!
     return pulsoReferencia(
         dia: inicioDia,
-        resumenes: resumenesDiarios(fuente, desde: hace60, hasta: inicioDia, calendario: calendario),
+        resumenes: ya ?? resumenesDiarios(fuente, desde: hace60, hasta: inicioDia, calendario: calendario),
         entrenos: maximosEntreno(fuente, desde: hace90, hasta: inicioDia),
         calendario: calendario)
 }

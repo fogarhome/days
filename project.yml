@@ -48,6 +48,7 @@ targets:
         NSSupportsLiveActivities: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [audio]
+        UIAppFonts: [Figtree-Regular.ttf, Figtree-Bold.ttf]
         NSMicrophoneUsageDescription: "days usa el micrófono para dictar texto con el teclado de dictado."
         NSHealthShareUsageDescription: "days lee tus datos de Salud para calcular tu sueño, recuperación, esfuerzo y estrés. Se quedan en tu iPhone."
         CFBundleURLTypes:
@@ -56,6 +57,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fogarhome.days
         TARGETED_DEVICE_FAMILY: "1,2"
+        # Todavía no hay icono: sin esto, el catálogo de imágenes lo exige.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
     dependencies:
       - package: DaysCore
         products: [AppCore, PlanKit, HealthScores, FogarClient, WatchFalso, Dictado]

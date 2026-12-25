@@ -57,6 +57,39 @@ public enum DaysColor {
     /// Alfas de `cu-m1`…`cu-m6`: la luz del anillo de Cuerpo, de tenue a pleno.
     public static let cuerpoLuz: [Double] = [0.35, 0.48, 0.61, 0.74, 0.87, 1]
     public static let comida = Token(0xE0B04AFF, 0xB07A12FF, ac: 0xF2CB6EFF, 0x6E4B06FF)
+
+    // Cuerpo (DESIGN.md §9): neutros grises y un color por dato.
+    public static let fondoCuerpo = Token(0x17181BFF, 0xF3F4F6FF, ac: 0x0C0D0FFF, 0xFFFFFFFF)
+    /// Translúcida: deja pasar algo del humo. Con más contraste, opaca.
+    public static let tarjeta = Token(0x24262BC7, 0xFFFFFFB8, ac: 0x1C1E22FF, 0xFFFFFFFF)
+    public static let tinta = Token(0xF5F5F7FF, 0x17181BFF, ac: 0xFFFFFFFF, 0x000000FF)
+    public static let tinta2 = Token(0xABAEB6FF, 0x5A5E67FF, ac: 0xD5D7DCFF, 0x3A3D43FF)
+    public static let carril = Token(0x363A43FF, 0xCDD2DBFF)
+    public static let zona = Token(0x7E8492FF, 0x747B89FF, ac: 0xA4AAB6FF, 0x5A606CFF)
+    public static let filoLuz = Token(0xFFFFFF24, 0xFFFFFFFF, ac: 0xFFFFFF80, 0x00000080)
+    public static let filo = Token(0xFFFFFF0A, 0x17181B0F, ac: 0xFFFFFF80, 0x00000080)
+    static let apagadoLuz = Token(0x5B5F69FF, 0xB9BDC6FF)
+    static let apagadoTrazo = Token(0x868B97FF, 0x737987FF)
+    public static let luzRecuperacion = Token(0x2BD07BFF, 0x2BD07BFF)
+    public static let luzSueno = Token(0x5C8DFFFF, 0x5C8DFFFF)
+    public static let luzEnergia = Token(0xFFC233FF, 0xFFC233FF)
+    public static let luzCalma = Token(0x22C7C9FF, 0x22C7C9FF)
+    public static let luzEsfuerzo = Token(0xFF6B3DFF, 0xFF6B3DFF)
+    public static let trazoRecuperacion = Token(0x2BD07BFF, 0x0A7A42FF)
+    public static let trazoSueno = Token(0x5C8DFFFF, 0x2A5BE0FF)
+    public static let trazoEnergia = Token(0xFFC233FF, 0x9A6400FF)
+    public static let trazoCalma = Token(0x22C7C9FF, 0x0A757AFF)
+    public static let trazoEsfuerzo = Token(0xFF6B3DFF, 0xC63A12FF)
+
+    // Fogar: noche, hueso y brasa de su marca.
+    public static let fogarTarjeta = Token(0x10181AC7, 0xFFFDF9C7, ac: 0x0B1012FF, 0xFFFDF9FF)
+    public static let fogarHueso = Token(0xECE6DCFF, 0x0B1012FF, ac: 0xFFFFFFFF, 0x000000FF)
+    public static let fogarNoche = Token(0x0B1012FF, 0x0B1012FF)
+    public static let fogarSombra = Token(0x2A1512FF, 0x2A1512FF)
+    public static let fogarBrasa = Token(0xEE6A2CFF, 0xEE6A2CFF)
+    public static let fogarAscua = Token(0xB8361AFF, 0xB8361AFF)
+    public static let fogarTrazo = Token(0xECE6DCFF, 0xECE6DCFF)
+
     /// Solo Chispa y el agente.
     public static let chispa = Token(0xA995FFFF, 0x6B4FD8FF, ac: 0xC6B8FFFF, 0x4F33C4FF)
 

@@ -28,7 +28,8 @@ struct EstresEnergiaCuerpo: View {
             .padding(.bottom, Espacio.grupo)
         }
         .background(Color(DaysColor.bg))
-        .navigationTitle("Cuerpo")
+        .lineaDeProcedencia()
+        .navigationTitle("Energía y calma")
         // CurvaEnergia y la gráfica semanal leen del entorno; sin esto
         // la CI (UTC) agrupa días y formatea horas con otra zona horaria.
         .environment(\.calendar, modelo.calendario)

@@ -7,19 +7,17 @@ import SwiftUI
 public struct CurvaEnergia: View {
     private let puntos: [(fecha: Date, valor: Double)]
     private let ahora: Date?
-    private let pequena: Bool
 
     @Environment(\.dynamicTypeSize) private var tamano
 
-    public init(puntos: [(Date, Double)], ahora: Date?, pequena: Bool = false) {
+    public init(puntos: [(Date, Double)], ahora: Date?) {
         self.puntos = puntos.map { (fecha: $0.0, valor: $0.1) }
         self.ahora = ahora
-        self.pequena = pequena
     }
 
     public var body: some View {
         chart
-            .frame(height: pequena ? 60 : 140)
+            .frame(height: 140)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(etiquetaAccesible)
     }
@@ -65,7 +63,7 @@ public struct CurvaEnergia: View {
                     y: .value("Energía", puntos[i].valor)
                 )
                 .foregroundStyle(Color(DaysColor.cuerpo))
-                .lineStyle(StrokeStyle(lineWidth: pequena ? 1.5 : 2, lineCap: .round))
+                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                 .interpolationMethod(.catmullRom)
             }
 
@@ -75,13 +73,11 @@ public struct CurvaEnergia: View {
                     y: .value("Energía", valor)
                 )
                 .foregroundStyle(Color(DaysColor.cuerpo))
-                .symbolSize(pequena ? 20 : 36)
+                .symbolSize(36)
             }
         }
         .chartYScale(domain: 0...100)
-        .chartXAxis(pequena ? .hidden : .automatic)
-        .chartYAxis(pequena ? .hidden : .automatic)
-        .modifier(EjesConEstilo(pequena: pequena, esAX: esAX))
+        .modifier(EjesConEstilo(esAX: esAX))
     }
 
     /// Busca el valor más cercano a la fecha dada.
@@ -92,10 +88,8 @@ public struct CurvaEnergia: View {
     }
 }
 
-/// Aplica el estilo de ejes solo cuando no es la variante pequeña.
 /// En AX5 reduce las marcas para que no se solapen las cifras.
 private struct EjesConEstilo: ViewModifier {
-    let pequena: Bool
     let esAX: Bool
 
     @Environment(\.calendar) private var calendario
@@ -110,27 +104,23 @@ private struct EjesConEstilo: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        if pequena {
-            content
-        } else {
-            content
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: esAX ? 2 : 4)) { _ in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(Color(DaysColor.rejilla))
-                        AxisValueLabel(format: formatoHora)
-                            .foregroundStyle(Color(DaysColor.tx2))
-                    }
+        content
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: esAX ? 2 : 4)) { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                        .foregroundStyle(Color(DaysColor.rejilla))
+                    AxisValueLabel(format: formatoHora)
+                        .foregroundStyle(Color(DaysColor.tx2))
                 }
-                .chartYAxis {
-                    AxisMarks(values: esAX ? [0, 50, 100] : [0, 25, 50, 75, 100]) { _ in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(Color(DaysColor.rejilla))
-                        AxisValueLabel()
-                            .foregroundStyle(Color(DaysColor.tx2))
-                    }
+            }
+            .chartYAxis {
+                AxisMarks(values: esAX ? [0, 50, 100] : [0, 25, 50, 75, 100]) { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                        .foregroundStyle(Color(DaysColor.rejilla))
+                    AxisValueLabel()
+                        .foregroundStyle(Color(DaysColor.tx2))
                 }
-        }
+            }
     }
 }
 
@@ -146,21 +136,6 @@ private struct EjesConEstilo: ViewModifier {
     }
     let ahora = puntos.last!.0
     CurvaEnergia(puntos: puntos, ahora: ahora)
-        .padding()
-        .background(Color(DaysColor.bg))
-        .preferredColorScheme(.dark)
-}
-
-#Preview("Pequeña") {
-    let cal = Calendar(identifier: .gregorian)
-    let base = cal.date(from: DateComponents(year: 2026, month: 3, day: 15, hour: 7))!
-    let puntos: [(Date, Double)] = (0..<40).map { i in
-        let fecha = base.addingTimeInterval(Double(i) * 15 * 60)
-        let valor = 72.0 - Double(i) * 0.8
-        return (fecha, max(0, min(100, valor)))
-    }
-    CurvaEnergia(puntos: puntos, ahora: puntos.last!.0, pequena: true)
-        .frame(width: 160)
         .padding()
         .background(Color(DaysColor.bg))
         .preferredColorScheme(.dark)

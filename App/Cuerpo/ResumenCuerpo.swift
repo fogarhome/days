@@ -3,23 +3,17 @@ import DesignSystem
 import HealthScores
 import SwiftUI
 
-/// Secciones del selector de Cuerpo (c1.md, tarea 5; c3.md, tarea 4).
-enum SeccionCuerpo: String, CaseIterable {
-    case resumen, sueno, estresEnergia
-}
-
-/// Tarjetas editables del Resumen (c4-c0.md, tarea 7; c3.md, tarea 5).
+/// Partes de Cuerpo que se pueden ocultar y ordenar.
 enum TarjetaCuerpo: String, CaseIterable, Codable, Identifiable {
-    case monitorSalud, sueno, esfuerzo, energia, estres
+    case energiaCalma, senales, movimiento, dosSemanas
     var id: String { rawValue }
 
     var nombre: String {
         switch self {
-        case .monitorSalud: "Monitor de salud"
-        case .sueno:        "Sueño"
-        case .esfuerzo:     "Esfuerzo"
-        case .energia:      "Energía"
-        case .estres:       "Estrés"
+        case .energiaCalma: "Energía y calma"
+        case .senales:      "Señales de la noche"
+        case .movimiento:   "Movimiento"
+        case .dosSemanas:   "Últimas dos semanas"
         }
     }
 }
@@ -35,21 +29,36 @@ struct ConfigTarjetas: Codable, Equatable {
     )
 }
 
-/// Pantalla Cuerpo › Resumen (c4-c0.md, tarea 6).
-/// Frase de hoy, tres anillos, píldora de estado, aviso de enfermedad y tarjetas.
+/// Lo que se abre al tocar un dato.
+enum DetalleCuerpo: Hashable {
+    case recuperacion, sueno, energiaCalma, esfuerzo
+    case metrica(MetricaDiaria)
+
+    init(_ dato: DatoCuerpo) {
+        self = switch dato {
+        case .recuperacion:    .recuperacion
+        case .sueno:           .sueno
+        case .energia, .calma: .energiaCalma
+        case .esfuerzo:        .esfuerzo
+        }
+    }
+}
+
+/// Pantalla Cuerpo (DESIGN.md §9): la flor, lo que cuenta Fogar y el resto del día, en una sola página.
 struct ResumenCuerpo: View {
     let modelo: ModeloCuerpo
-    @Binding var seccion: SeccionCuerpo
     @Binding var avisoDescartadoFecha: String
 
     @AppStorage("estadoGuardadoJSON") private var estadoJSON: String = ""
     @AppStorage("tarjetasConfigJSON") private var tarjetasJSON: String = ""
+    @State private var elegido: DatoCuerpo?
     @State private var mostrarHojaEstado = false
     @State private var mostrarEditarTarjetas = false
-    @State private var navegarRecuperacion = false
-    @State private var navegarEsfuerzo = false
-    @Environment(\.dynamicTypeSize) private var tamanoTexto
-    @ScaledMetric(relativeTo: .body) private var ladoAnilloEscalado: CGFloat = Espacio.anilloPequeno
+    @Environment(\.procedenciaCuerpo) private var procedencia
+
+    private var datos: DatosResumen {
+        estado == .activo ? modelo.resumen : modelo.resumen.sinCompararEsfuerzo()
+    }
 
     private var estadoGuardado: EstadoGuardado? {
         guard let data = estadoJSON.data(using: .utf8), !estadoJSON.isEmpty else { return nil }
@@ -58,16 +67,6 @@ struct ResumenCuerpo: View {
 
     private var estado: EstadoCuerpo {
         estadoVigente(estadoGuardado, ahora: modelo.hoy)
-    }
-
-    private var nivelRecuperacion: NivelRecuperacion? {
-        if case .lista(let p, _, _) = modelo.recuperacionHoy { return nivel(puntuacion: p) }
-        return nil
-    }
-
-    private var suenoCorto: Bool {
-        guard let ps = modelo.puntuacionSuenoHoy else { return false }
-        return ps.puntuacion < 60
     }
 
     private var configTarjetas: ConfigTarjetas {
@@ -85,33 +84,50 @@ struct ResumenCuerpo: View {
         return avisoDescartadoFecha != hoyStr
     }
 
+    private var petalos: [FlorCuerpo.Petalo] {
+        DatoCuerpo.allCases.map { dato in
+            let d = datos[dato]
+            let texto = d.valor == nil ? "sin dato"
+                : dato == .esfuerzo && !datos.comparaEsfuerzo ? "hoy sin comparar" : TextosCuerpo.enZona(d.posicion)
+            return .init(dato: dato, valor: d.valor, zona: d.zona, estado: texto)
+        }
+    }
+
     var body: some View {
+        let petalos = self.petalos
         ScrollView {
-            VStack(spacing: Espacio.grupo) {
-                seccionFrase
-                seccionAnillos
-                if debeMostrarAviso {
-                    seccionAviso
+            VStack(alignment: .leading, spacing: Espacio.seccion) {
+                VStack(spacing: Espacio.pastillaH) {
+                    FlorCuerpo(petalos: petalos, elegido: $elegido)
+                    leyenda(petalos)
                 }
-                seccionTarjetas
+                if debeMostrarAviso { seccionAviso }
+                TarjetaFogar(parrafos: TextosFogar.resumen(
+                    datos, recuperacion: modelo.recuperacionHoy,
+                    horasDormido: modelo.nocheSuenoHoy.map { $0.minutosDormido / 60 }, estado: estado
+                ))
+                ForEach(configTarjetas.orden.filter(configTarjetas.visibles.contains)) { tarjeta in
+                    seccion(tarjeta)
+                }
+                editar
             }
             .padding(.horizontal, Espacio.margen)
-            .padding(.bottom, Espacio.grupo)
+            .padding(.vertical, Espacio.grupo)
+            .background(alignment: .top) { HumoCuerpo(petalos: petalos, elegido: elegido) }
         }
-        .background(Color(DaysColor.bg))
+        .foregroundStyle(Color(DaysColor.tinta))
+        .background(Color(DaysColor.fondoCuerpo))
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .navigationTitle("Cuerpo")
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                PildoraEstado(
-                    texto: TextosCuerpo.textoEstadoPildora(
-                        estado, hasta: estadoGuardado?.hasta,
-                        ahora: modelo.hoy, calendario: modelo.calendario
-                    ),
-                    alTocar: { mostrarHojaEstado = true }
-                )
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Editar") { mostrarEditarTarjetas = true }
+        .navigationSubtitle(subtitulo)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { botonEstado } }
+        .navigationDestination(for: DetalleCuerpo.self) { destino in
+            switch destino {
+            case .recuperacion:   DetalleRecuperacion(modelo: modelo)
+            case .sueno:          SuenoCuerpo(modelo: modelo)
+            case .energiaCalma:   EstresEnergiaCuerpo(modelo: modelo)
+            case .esfuerzo:       DetalleEsfuerzo(modelo: modelo, mostrarRango: estado == .activo)
+            case .metrica(let m): DetalleMetrica(metrica: m, modelo: modelo)
             }
         }
         .sheet(isPresented: $mostrarEditarTarjetas) {
@@ -130,77 +146,72 @@ struct ResumenCuerpo: View {
             }
             .presentationDetents([.medium])
         }
-        .navigationDestination(isPresented: $navegarRecuperacion) {
-            DetalleRecuperacion(modelo: modelo)
-        }
-        .navigationDestination(isPresented: $navegarEsfuerzo) {
-            DetalleEsfuerzo(modelo: modelo, mostrarRango: estado == .activo)
-        }
     }
 
-    // MARK: - Frase de hoy
+    // MARK: - Cabecera
 
-    private var seccionFrase: some View {
-        Text(TextosCuerpo.fraseHoy(nivel: nivelRecuperacion, suenoCorto: suenoCorto, estado: estado))
-            .font(.subheadline)
-            .foregroundStyle(Color(DaysColor.tx2))
-            .frame(maxWidth: .infinity, alignment: .leading)
+    /// «Hoy, 15 mar» y, siempre, si lo que se ve es real o de prueba.
+    private var subtitulo: String {
+        var formato = Date.FormatStyle(locale: Locale(identifier: "es_ES"), calendar: modelo.calendario)
+            .day().month(.abbreviated)
+        formato.timeZone = modelo.calendario.timeZone
+        let fecha = "Hoy, " + modelo.hoy.formatted(formato)
+        return procedencia.map { "\(fecha) \u{00B7} \(TextosCuerpo.procedencia($0))" } ?? fecha
     }
 
-    // MARK: - Tres anillos
+    private var botonEstado: some View {
+        let texto = TextosCuerpo.textoEstadoPildora(
+            estado, hasta: estadoGuardado?.hasta, ahora: modelo.hoy, calendario: modelo.calendario
+        )
+        return Button { mostrarHojaEstado = true } label: {
+            Label(texto, systemImage: TextosCuerpo.iconoEstado(estado))
+        }
+        .accessibilityLabel("Tu estado: \(texto)")
+    }
 
-    private var seccionAnillos: some View {
-        AnillosHoy(anillos: anillosDelModelo, alTocar: { indice in
-            switch indice {
-            case 0: navegarRecuperacion = true
-            case 1: seccion = .sueno
-            case 2: navegarEsfuerzo = true
-            default: break
+    // MARK: - Leyenda de la flor
+
+    /// Sin nada elegido explica el gris; con un dato, dice tu zona y lleva a su detalle.
+    private func leyenda(_ petalos: [FlorCuerpo.Petalo]) -> some View {
+        ZStack {
+            if let petalo = petalos.first(where: { $0.dato == elegido }) {
+                NavigationLink(value: DetalleCuerpo(petalo.dato)) {
+                    HStack(spacing: Espacio.elementoEnGrupo) {
+                        Text(textoZona(petalo))
+                        Image(systemName: Icono.abrir).font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(Color(DaysColor.tinta))
+                    .frame(minHeight: Espacio.toqueMinimo)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(EstiloPulsable())
+                .accessibilityHint("Abre \(petalo.dato.nombre)")
+                .transition(.opacity)
+            } else {
+                HStack(spacing: Espacio.elementoEnGrupo) {
+                    RoundedRectangle(cornerRadius: Radio.asa)
+                        .fill(Color(DaysColor.zona))
+                        .frame(width: 20, height: 14)
+                    Text("Tu zona normal")
+                }
+                .foregroundStyle(Color(DaysColor.tinta2))
+                .frame(minHeight: Espacio.toqueMinimo)
+                .accessibilityElement(children: .combine)
+                .transition(.opacity)
             }
-        })
+        }
+        .font(.subheadline.weight(.medium))
+        .frame(maxWidth: .infinity)
+        .animation(Movimiento.reducido, value: elegido)
     }
 
-    private var anillosDelModelo: [AnilloHoy] {
-        let recup: AnilloHoy
-        switch modelo.recuperacionHoy {
-        case .lista(let p, _, _):
-            let niv = nivel(puntuacion: p)
-            recup = AnilloHoy(
-                nombre: "Recuperación",
-                puntuacion: p,
-                encendidas: marcasAnilloPequeno(puntuacion: p),
-                palabra: TextosCuerpo.palabraNivel(niv)
-            )
-        case .calibrando, .sinDato:
-            recup = AnilloHoy(nombre: "Recuperación", puntuacion: nil, encendidas: 0, palabra: "")
+    private func textoZona(_ p: FlorCuerpo.Petalo) -> String {
+        guard p.valor != nil else { return "Hoy no hay dato de \(p.dato.nombre.lowercased())" }
+        guard let zona = p.zona else {
+            return p.dato == .esfuerzo && !datos.comparaEsfuerzo ? "Hoy no lo comparo con tu zona" : "Todavía no conozco tu zona"
         }
-
-        let sueno: AnilloHoy
-        if let ps = modelo.puntuacionSuenoHoy {
-            let niv = nivel(puntuacion: ps.puntuacion)
-            sueno = AnilloHoy(
-                nombre: "Sueño",
-                puntuacion: ps.puntuacion,
-                encendidas: marcasAnilloPequeno(puntuacion: ps.puntuacion),
-                palabra: TextosCuerpo.palabraNivel(niv)
-            )
-        } else {
-            sueno = AnilloHoy(nombre: "Sueño", puntuacion: nil, encendidas: 0, palabra: "")
-        }
-
-        let esfuerzo: AnilloHoy
-        if let esf = modelo.esfuerzoHoy {
-            esfuerzo = AnilloHoy(
-                nombre: "Esfuerzo",
-                puntuacion: esf.esfuerzo,
-                encendidas: marcasAnilloPequeno(puntuacion: esf.esfuerzo),
-                palabra: TextosCuerpo.palabraEsfuerzo(esf.esfuerzo)
-            )
-        } else {
-            esfuerzo = AnilloHoy(nombre: "Esfuerzo", puntuacion: nil, encendidas: 0, palabra: "")
-        }
-
-        return [recup, sueno, esfuerzo]
+        let numeros = "de \(Int(max(0, zona.lowerBound).rounded())) a \(Int(min(100, zona.upperBound).rounded()))"
+        return "Tu zona: \(numeros). Estás \(p.estado.replacingOccurrences(of: " de tu zona", with: ""))"
     }
 
     // MARK: - Aviso de enfermedad
@@ -209,7 +220,7 @@ struct ResumenCuerpo: View {
         VStack(spacing: Espacio.elementoEnGrupo) {
             Text("¿Te encuentras regular? Puedes marcar que estás enfermo")
                 .font(.subheadline)
-                .foregroundStyle(Color(DaysColor.tx))
+                .foregroundStyle(Color(DaysColor.tinta))
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: Espacio.grupo) {
                 Button {
@@ -232,330 +243,43 @@ struct ResumenCuerpo: View {
                     Label("Ahora no", systemImage: Icono.cerrar)
                 }
                 .buttonStyle(.borderless)
-                .tint(Color(DaysColor.tx))
+                .tint(Color(DaysColor.tinta))
             }
         }
         .padding(Espacio.margen)
-        .background(
-            RoundedRectangle(cornerRadius: Radio.panel)
-                .fill(Color(DaysColor.panel))
-        )
+        .tarjetaCristal()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Aviso de posible enfermedad")
     }
 
-    // MARK: - Tarjetas dinámicas (c4-c0.md, tarea 7)
+    // MARK: - Secciones
 
     @ViewBuilder
-    private var seccionTarjetas: some View {
-        let config = configTarjetas
-        let visibles = config.orden.filter { config.visibles.contains($0) }
-        if visibles.isEmpty {
-            Button { mostrarEditarTarjetas = true } label: {
-                Text("Has ocultado todas las tarjetas \u{00B7} Editar")
-                    .font(.subheadline)
-                    .foregroundStyle(Color(DaysColor.tx2))
-                    .frame(maxWidth: .infinity, minHeight: Espacio.toqueMinimo, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        } else {
-            ForEach(visibles) { tarjeta in
-                Group {
-                    switch tarjeta {
-                    case .monitorSalud: tarjetaSenales
-                    case .sueno:        tarjetaSueno
-                    case .esfuerzo:     tarjetaEsfuerzo
-                    case .energia:      tarjetaEnergia
-                    case .estres:       tarjetaEstres
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    // MARK: - Tarjeta de señales (Monitor de salud, c4-c0.md tarea 8)
-
-    private var tarjetaSenales: some View {
-        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-            Button { navegarRecuperacion = true } label: {
-                HStack {
-                    Text("Monitor de salud")
-                        .font(.headline)
-                        .foregroundStyle(Color(DaysColor.tx))
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color(DaysColor.tx2))
-                }
-            }
-            .buttonStyle(.plain)
-
-            contenidoMonitor
-        }
-        .navigationDestination(for: MetricaDiaria.self) { metrica in
-            DetalleMetrica(metrica: metrica, modelo: modelo)
-        }
-    }
-
-    @ViewBuilder
-    private var contenidoMonitor: some View {
-        switch modelo.recuperacionHoy {
-        case .calibrando(let faltan):
-            Text("Conociendo tu normal \u{00B7} faltan \(faltan) noches")
-                .font(.subheadline)
-                .foregroundStyle(Color(DaysColor.tx2))
-        case .sinDato:
-            Text("Sin datos de esta noche")
-                .font(.subheadline)
-                .foregroundStyle(Color(DaysColor.tx2))
-        case .lista:
-            let avisos = senalesQueAvisan(aportes: modelo.senales)
-            if avisos.isEmpty {
-                Text(TextosCuerpo.todoEnOrden)
-                    .font(.subheadline)
-                    .foregroundStyle(Color(DaysColor.tx2))
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(avisos, id: \.self) { senal in
-                        if let aporte = modelo.senales.first(where: { $0.senal == senal }) {
-                            NavigationLink(value: aporte.metrica) {
-                                filaDeAporte(aporte)
-                                    .frame(minHeight: Espacio.toqueMinimo)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            pieMonitor
-        }
-    }
-
-    @ViewBuilder
-    private var pieMonitor: some View {
-        let calibrando = modelo.senales.filter {
-            if case .calibrando = $0.lectura { return true }
-            return false
-        }.map(\.senal)
-        let sinDato = modelo.senales.filter {
-            if case .sinDato = $0.lectura { return true }
-            return false
-        }.map(\.senal)
-
-        if !calibrando.isEmpty || !sinDato.isEmpty {
-            VStack(alignment: .leading, spacing: 2) {
-                if !calibrando.isEmpty {
-                    Text(TextosCuerpo.textoCalibrando(calibrando))
-                        .font(.caption)
-                        .foregroundStyle(Color(DaysColor.tx2))
-                }
-                if !sinDato.isEmpty {
-                    Text(TextosCuerpo.textoSinDatoSenal(sinDato))
-                        .font(.caption)
-                        .foregroundStyle(Color(DaysColor.tx2))
+    private func seccion(_ tarjeta: TarjetaCuerpo) -> some View {
+        if tarjeta != .dosSemanas || !datos.dosSemanas.isEmpty {
+            VStack(alignment: .leading, spacing: Espacio.pastillaH) {
+                Text(tarjeta.nombre)
+                    .font(.title3.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+                switch tarjeta {
+                case .energiaCalma: TarjetaEnergiaCalma(datos: datos)
+                case .senales:      FichasNoche(modelo: modelo)
+                case .movimiento:   TarjetaMovimiento(datos: datos)
+                case .dosSemanas:   TarjetaDosSemanas(datos: datos)
                 }
             }
         }
     }
 
-    @ViewBuilder
-    private func filaDeAporte(_ aporte: AporteRecuperacion) -> some View {
-        let nombre = TextosCuerpo.nombreSenal(aporte.senal)
-        let icono = TextosCuerpo.iconoSenal(aporte.senal)
-
-        switch aporte.lectura {
-        case .lista(let valor, _, _, let estado, _):
-            FilaSenal(
-                icono: icono,
-                nombre: nombre,
-                valor: TextosCuerpo.valorConUnidad(valor, metrica: aporte.metrica),
-                estado: TextosCuerpo.textoEstado(estado, metrica: aporte.metrica)
-            )
-        case .calibrando(let rango, _):
-            FilaSenal(
-                icono: icono,
-                nombre: nombre,
-                valor: TextosCuerpo.rangoConUnidad(rango, metrica: aporte.metrica),
-                estado: "calibrando"
-            )
-        case .sinDato:
-            FilaSenal(
-                icono: icono,
-                nombre: nombre,
-                valor: "\u{2014}",
-                estado: "sin dato"
-            )
+    private var editar: some View {
+        Button { mostrarEditarTarjetas = true } label: {
+            Label("Editar Cuerpo", systemImage: Icono.editarPantalla)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color(DaysColor.tinta2))
+                .frame(maxWidth: .infinity, minHeight: Espacio.toqueMinimo)
+                .contentShape(Rectangle())
         }
-    }
-
-    // MARK: - Tarjeta de Sueño
-
-    private var tarjetaSueno: some View {
-        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-            Text("Sueño")
-                .font(.headline)
-                .foregroundStyle(Color(DaysColor.tx))
-            Button { seccion = .sueno } label: {
-                if let ps = modelo.puntuacionSuenoHoy, let noche = modelo.nocheSuenoHoy {
-                    let niv = nivel(puntuacion: ps.puntuacion)
-                    let anillo = AnilloMarcas(
-                        encendidas: marcasAnilloPequeno(puntuacion: ps.puntuacion),
-                        tamano: .pequeno,
-                        contenido: .cifra(ps.puntuacion, palabra: TextosCuerpo.palabraNivel(niv), pie: nil),
-                        etiquetaAccesible: ""
-                    )
-                    .frame(
-                        width: tamanoTexto.isAccessibilitySize ? ladoAnilloEscalado : Espacio.anilloPequeno,
-                        height: tamanoTexto.isAccessibilitySize ? ladoAnilloEscalado : Espacio.anilloPequeno
-                    )
-                    let texto = Text(TextosCuerpo.horasDormido(noche.minutosDormido))
-                        .font(.subheadline)
-                        .foregroundStyle(Color(DaysColor.tx2))
-                    Group {
-                        if tamanoTexto.isAccessibilitySize {
-                            VStack(spacing: Espacio.elementoEnGrupo) { anillo; texto }
-                        } else {
-                            HStack(spacing: Espacio.grupo) { anillo; texto }
-                        }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(TextosCuerpo.etiquetaAccesibleSueno(
-                        puntuacion: ps.puntuacion, nivel: niv, minutosDormido: noche.minutosDormido
-                    ))
-                    .accessibilityAddTraits(.isButton)
-                } else {
-                    Text("Sin datos de esta noche")
-                        .font(.subheadline)
-                        .foregroundStyle(Color(DaysColor.tx2))
-                }
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    // MARK: - Tarjeta de Esfuerzo
-
-    private var tarjetaEsfuerzo: some View {
-        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-            Text("Esfuerzo")
-                .font(.headline)
-                .foregroundStyle(Color(DaysColor.tx))
-            Button { navegarEsfuerzo = true } label: {
-                if let esf = modelo.esfuerzoHoy {
-                    let palabra = TextosCuerpo.palabraEsfuerzo(esf.esfuerzo)
-                    let anillo = AnilloMarcas(
-                        encendidas: marcasAnilloPequeno(puntuacion: esf.esfuerzo),
-                        tamano: .pequeno,
-                        contenido: .cifra(esf.esfuerzo, palabra: palabra, pie: nil),
-                        etiquetaAccesible: ""
-                    )
-                    .frame(
-                        width: tamanoTexto.isAccessibilitySize ? ladoAnilloEscalado : Espacio.anilloPequeno,
-                        height: tamanoTexto.isAccessibilitySize ? ladoAnilloEscalado : Espacio.anilloPequeno
-                    )
-                    let texto = Text(TextosCuerpo.activoPasivo(activo: esf.activo, pasivo: esf.pasivo))
-                        .font(.subheadline)
-                        .foregroundStyle(Color(DaysColor.tx2))
-                    Group {
-                        if tamanoTexto.isAccessibilitySize {
-                            VStack(spacing: Espacio.elementoEnGrupo) { anillo; texto }
-                        } else {
-                            HStack(spacing: Espacio.grupo) { anillo; texto }
-                        }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(TextosCuerpo.etiquetaAccesibleEsfuerzo(esfuerzo: esf.esfuerzo))
-                    .accessibilityAddTraits(.isButton)
-                } else {
-                    Text("Sin datos de hoy")
-                        .font(.subheadline)
-                        .foregroundStyle(Color(DaysColor.tx2))
-                }
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    // MARK: - Tarjeta de Energía (c3.md, tarea 5)
-
-    private var tarjetaEnergia: some View {
-        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-            Text("Energía")
-                .font(.headline)
-                .foregroundStyle(Color(DaysColor.tx))
-            Button { seccion = .estresEnergia } label: {
-                if let energia = modelo.energiaHoy {
-                    VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-                        Text("\(Int(energia.ahora.rounded()))")
-                            .font(.system(.title2, design: .rounded, weight: .semibold))
-                            .foregroundStyle(Color(DaysColor.cuerpo))
-                            .monospacedDigit()
-                        CurvaEnergia(
-                            puntos: energia.puntos.map { ($0.momento, $0.valor) },
-                            ahora: energia.puntos.last?.momento,
-                            pequena: true
-                        )
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(TextosCuerpo.etiquetaAccesibleEnergiaTarjeta(
-                        ahora: Int(energia.ahora.rounded())
-                    ))
-                    .accessibilityAddTraits(.isButton)
-                } else {
-                    Text("Sin datos de hoy")
-                        .font(.subheadline)
-                        .foregroundStyle(Color(DaysColor.tx2))
-                }
-            }
-            .buttonStyle(.plain)
-        }
-        .environment(\.calendar, modelo.calendario)
-        .environment(\.timeZone, modelo.calendario.timeZone)
-        .environment(\.locale, Locale(identifier: "es_ES"))
-    }
-
-    // MARK: - Tarjeta de Estrés (c3.md, tarea 5)
-
-    private var tarjetaEstres: some View {
-        VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-            Text("Estrés")
-                .font(.headline)
-                .foregroundStyle(Color(DaysColor.tx))
-            Button { seccion = .estresEnergia } label: {
-                if let estres = modelo.estresHoy {
-                    VStack(alignment: .leading, spacing: Espacio.elementoEnGrupo) {
-                        HStack(alignment: .firstTextBaseline, spacing: Espacio.elementoEnGrupo) {
-                            Text(formatearEstres(estres.estres))
-                                .font(.system(.title2, design: .rounded, weight: .semibold))
-                                .foregroundStyle(Color(DaysColor.cuerpo))
-                                .monospacedDigit()
-                            Text(TextosCuerpo.palabraEstres(estres.estres))
-                                .font(.subheadline)
-                                .foregroundStyle(Color(DaysColor.tx2))
-                        }
-                        BarraEstres24h(
-                            tramos: estres.tramos,
-                            resumenAccesible: TextosCuerpo.resumenBandas(estres.minutosPorBanda)
-                        )
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(TextosCuerpo.etiquetaAccesibleEstresTarjeta(
-                        estres: estres.estres, minutosPorBanda: estres.minutosPorBanda
-                    ))
-                    .accessibilityAddTraits(.isButton)
-                } else {
-                    Text("Sin datos de hoy")
-                        .font(.subheadline)
-                        .foregroundStyle(Color(DaysColor.tx2))
-                }
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private func formatearEstres(_ valor: Double) -> String {
-        String(format: "%.1f", valor).replacingOccurrences(of: ".", with: ",")
+        .buttonStyle(EstiloPulsable())
     }
 
     // MARK: - Privado
@@ -663,7 +387,7 @@ private struct HojaEstado: View {
 
 // MARK: - Hoja de editar tarjetas (c4-c0.md, tarea 7)
 
-/// Hoja para ocultar, mostrar y reordenar las tarjetas del Resumen.
+/// Hoja para ocultar, mostrar y reordenar las partes de Cuerpo.
 struct HojaEditarTarjetas: View {
     @State private var config: ConfigTarjetas
     let alGuardar: (ConfigTarjetas) -> Void
@@ -687,7 +411,7 @@ struct HojaEditarTarjetas: View {
                 }
                 .deleteDisabled(true)
             }
-            .navigationTitle("Editar tarjetas")
+            .navigationTitle("Editar Cuerpo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -32,7 +32,8 @@ struct SuenoCuerpo: View {
             .padding(.bottom, Espacio.grupo)
         }
         .background(Color(DaysColor.bg))
-        .navigationTitle("Cuerpo")
+        .lineaDeProcedencia()
+        .navigationTitle("Sueño")
     }
 
     // MARK: - Anillo
