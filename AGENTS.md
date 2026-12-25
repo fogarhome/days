@@ -28,7 +28,16 @@ there. This repo's own skills are edited in `.claude/skills/` and mirrored to `.
 - **Deciding what to refactor or clean up** → tech-debt
 - **Planning or judging tests** → testing-strategy; property-based-testing for parsers/serialisers/state machines; mutation-testing to check tests can fail
 - **Writing or reviewing Swift / SwiftUI** → write-swift while writing; swiftui-expert-skill or swiftui-pro for review; swift-concurrency-expert; swiftui-performance-audit
+- **Writing or reviewing Swift tests** → swift-testing-pro (XCTest only for UI and snapshot tests)
+- **Charts and data drawn in SwiftUI** → swift-charts-specialist
+- **Tokens, passwords, keys or biometrics on Apple platforms** → keychain-cryptokit-specialist, then security-audit
+- **Reading or writing Apple Health data** → healthkit-specialist + healthkit-whats-new-27 (limited history changes baselines)
+- **Widgets, controls, Live Activities, Dynamic Island** → widgetkit-specialist, activitykit-specialist
+- **Liquid Glass in SwiftUI** → swiftui-liquid-glass for the API; native-ios-design for where glass belongs, type, colour and icons
+- **VoiceOver, Dynamic Type and other iOS assistive technologies** → ios-accessibility while building; accessibility-review to audit
 - **Any code change (always on)** → Ponytail rules below: smallest complete change; ponytail-review on diffs, ponytail-audit / ponytail-debt for bloat
+- **Writing anything in the repo (always on)** → English rule below: docs, comments, logs, errors, commits, PRs and issues in English; only i18n translations stay in other languages
+- **Designing a new UI piece or a visible change to one** → design-flow: diverge into real prototypes, critique with fixed lenses, the human chooses in a review room, then distil and build
 - **Building or reshaping UI** → impeccable (shape → craft → polish) with no-ui-slop; uxkin-research for real-app references; learn-taste to capture what the user likes
 - **iPhone, iPad, Watch screens and flows** → apple-design + ios/ipados/watchos-design-guidelines; ios-screens and ios-flows to design, ios-review to check; mobile-native, mobile-ios-design
 - **Motion, transitions, gestures** → emil-design-eng for principles; animate / choreograph to build; review-animations and animation-performance to check; remove-animations for reduced motion
@@ -45,6 +54,7 @@ and have them challenge each other's findings before reporting.
 | Skill | Origin | Use for |
 |---|---|---|
 | `accessibility-review` | shared | Run a WCAG 2.1 AA accessibility audit on a design or page. Trigger with "audit accessibility", "check a11y", "is this accessible?", or when reviewing a design for color contrast, keyboard navigation, touch target… |
+| `activitykit-specialist` | shared | Best practices for Live Activities with ActivityKit and the Dynamic Island. Consult when writing, reviewing or debugging code that imports ActivityKit, or when adding live tracking (delivery, ride, game score, timer,… |
 | `agentic-actions-auditor` | shared | Audits GitHub Actions workflows for security vulnerabilities in AI agent integrations including Claude Code Action, Gemini CLI, OpenAI Codex, and GitHub AI Inference. Detects attack vectors where attacker-controlled… |
 | `animate` | shared | Build an animation from scratch, making the decisions in the order that determines whether it feels right — should it animate at all, what purpose, which tool, which properties, which curve and duration, how it… |
 | `animation-performance` | shared | Keep web animations inside the frame budget — animate composite-only properties, keep motion off the main thread when the page is busy, and find the cause when an animation drops frames. Use when an animation is… |
@@ -54,23 +64,29 @@ and have them challenge each other's findings before reporting.
 | `break-ui` | shared | Try to break a piece of UI by feeding it worst-case data — long names, unbreakable emails, one-letter names, missing fields, huge counts, zero items, long labels, non-Latin text, emoji, extreme numbers — then render… |
 | `choreograph` | shared | Coordinate several elements that animate together — decide what moves, in what order, how much they overlap, and what stays still — so a group reads as one intentional motion instead of a pile of separate animations.… |
 | `code-review` | shared | Review code changes for security, performance, and correctness. Trigger with a PR URL or diff, "review this before I merge", "is this code safe?", or when checking a change for N+1 queries, injection risks, missing… |
+| `design-flow` | shared | The one flow for designing any Fogar interface (web panel, TV, Mac, phone), for a new piece or a visible change to an existing one. Diverge into real prototypes, critique them with fixed lenses (taste and anti-AI… |
 | `differential-review` | shared | Performs security-focused differential review of code changes. Adapts analysis depth to codebase size, uses git blame for context, calculates blast radius by counting callers, checks test coverage of modified code,… |
 | `emil-design-eng` | shared | Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's… |
 | `entry-point-analyzer` | shared | Analyzes smart contract codebases to identify state-changing entry points for security auditing. Detects externally callable functions that modify state, categorizes them by access level (public, admin,… |
 | `find-animation-opportunities` | shared | Search a codebase or UI for places that don't animate but should, and reject everything that shouldn't. Read-only; it proposes motion with exact values, it does not implement it. Use when the user asks "what could be… |
 | `fp-check` | shared | Systematically verifies suspected security bugs to eliminate false positives, producing a TRUE POSITIVE or FALSE POSITIVE verdict with documented evidence for each. Use when asked whether a specific finding is real,… |
 | `gestures` | shared | Build drag, swipe, and sheet interactions that track the finger 1:1 and stay interruptible. Use when building or fixing anything the user drags, swipes, flings, holds, or dismisses with a gesture — drawers, sheets,… |
+| `healthkit-specialist` | shared | Best practices for HealthKit on iOS, iPadOS, watchOS, visionOS and macOS. Consult when writing, reviewing or debugging code that imports HealthKit or HealthKitUI, or when an app reads or writes health and fitness… |
+| `healthkit-whats-new-27` | shared | What changed in HealthKit with the iOS 27, iPadOS 27, watchOS 27, visionOS 27 and macOS 27 SDKs. Consult when an app built with the 27 SDK reads Health data, tracks workouts or records reproductive health, or when… |
 | `impeccable` | shared | Use to design, redesign, critique, audit, polish or animate a frontend: websites, landing pages, dashboards, app UI, components, native iOS/Android screens, or a design system (DESIGN.md). |
 | `improve-animations` | shared | Survey a codebase's animation and motion code as a senior motion advisor, then produce a prioritized audit and self-contained implementation plans for other agents (or cheaper models) to execute. Read-only on source… |
+| `ios-accessibility` | shared | Expert guidance on iOS accessibility best practices, patterns, and implementation. Use when developers mention: (1) iOS accessibility, VoiceOver, Dynamic Type, or assistive technologies, (2) accessibility labels,… |
 | `ios-design-guidelines` | shared | Apple Human Interface Guidelines for iPhone. Use when building, reviewing, or refactoring SwiftUI/UIKit interfaces for iOS. Triggers on tasks involving iPhone UI, iOS components, accessibility, Dynamic Type, Dark… |
 | `ios-flows` | shared | Plan an iPhone app flow from how real apps handle it before building it: onboarding, sign-up and sign-in, paywalls and trials, permissions, subscription management and cancellation, account deletion, settings, search… |
 | `ios-review` | shared | Review an existing iPhone app screen or flow and list what to fix, most important first: navigation, layout and safe areas, touch targets, Dynamic Type, dark mode, accessibility, missing states, permissions, paywall… |
 | `ios-screens` | shared | Build iPhone app screens that feel native instead of like a website in an app. Use when designing or building iOS UI in SwiftUI, UIKit, React Native, Expo or Flutter: navigation and tab bars, lists, forms, sheets,… |
 | `ipados-design-guidelines` | shared | Apple Human Interface Guidelines for iPad. Use when building iPad-optimized interfaces, implementing multitasking, pointer support, keyboard shortcuts, or responsive layouts. Triggers on tasks involving iPad, Split… |
+| `keychain-cryptokit-specialist` | shared | Best practices for storing secrets and doing cryptography on Apple platforms: Keychain Services (SecItem), CryptoKit and LocalAuthentication, on iOS, iPadOS, macOS, tvOS, watchOS and visionOS. Consult when writing,… |
 | `learn-taste` | shared | Turn a session's design corrections into rules, with their why, in DESIGN.md, a project skill, or a lint check. |
 | `mobile-ios-design` | shared | Master iOS Human Interface Guidelines and SwiftUI patterns for building native iOS apps. Use when designing iOS interfaces, implementing SwiftUI views, or ensuring apps follow Apple's design principles. |
 | `mobile-native` | shared | Make a web app feel native on a phone — the small CSS and meta-tag fixes that separate "a website in a browser" from something that feels installed. Covers sticky hover states, tap highlight flashes, the 100vh bug,… |
 | `mutation-testing` | shared | Configures mewt or muton campaigns, analyzes surviving mutants, and investigates bugs exposed by testing gaps. Use when setting up mutation testing, reviewing campaign results, identifying equivalent mutants, or… |
+| `native-ios-design` | shared | Rules for making a SwiftUI screen look and behave like a polished native iOS 26+ app - Dynamic Type up to AX5, where Liquid Glass belongs, colour roles and contrast, SF Symbols, reduced motion. Use when building or… |
 | `no-ui-slop` | shared | Build UI that fits the product instead of generic AI defaults. Use whenever building, designing, redesigning, restyling, polishing or reviewing screens, pages, components, flows or design systems, including requests… |
 | `ponytail` | shared | Lazy senior dev mode: the smallest change that fully solves the task, and a reply a busy human understands in one read. Use on any coding task (writing, fixing, refactoring, reviewing, choosing dependencies) and when… |
 | `ponytail-audit` | shared | Quality audit of a whole repo: bugs, security holes, what breaks under real load, risky code without tests, slow paths, and what to delete, merge or split. Ranked, each finding explained in plain English. One-shot… |
@@ -86,8 +102,11 @@ and have them challenge each other's findings before reporting.
 | `sharp-edges` | shared | Identifies error-prone APIs, dangerous configurations, and footgun designs that enable security mistakes. Use when reviewing API designs, configuration schemas, cryptographic library ergonomics, or evaluating whether… |
 | `skill-scout` | shared | Find agent skills that would help this repository, audit them for security, and propose them to fogarhome/fogar-skills. Use when asked "is there a skill for X", "find better skills for this repo", when a task keeps… |
 | `supply-chain-risk-auditor` | shared | Audits a project's dependencies for supply-chain risk: version-matched advisories for direct dependencies and the full lockfile tree, abandoned or archived upstreams, npm publisher concentration, and install-time… |
+| `swift-charts-specialist` | shared | Best practices for Swift Charts on iOS, iPadOS, macOS, watchOS, tvOS and visionOS. Consult when writing, reviewing or debugging code that imports Charts, or when an app shows line, bar, area, point, rule, rectangle… |
 | `swift-concurrency-expert` | shared | Swift Concurrency review and remediation for Swift 6.2+. Use when asked to review Swift Concurrency usage, improve concurrency compliance, or fix Swift concurrency compiler errors in a feature or file. Concrete… |
+| `swift-testing-pro` | shared | Writes, reviews, and improves Swift Testing code using modern APIs and best practices. Use when reading, writing, or reviewing projects that use Swift Testing. |
 | `swiftui-expert-skill` | shared | Use when writing, reviewing, or refactoring SwiftUI code for iOS or macOS, including state and `@Observable` data flow, view composition, resizable layouts, safe areas, display scale, performance, lists, environment,… |
+| `swiftui-liquid-glass` | shared | Implement, review, and refactor SwiftUI features using the iOS 26+ Liquid Glass API. Use when adopting Liquid Glass in new UI, converting existing surfaces to glass, reviewing glass usage for correctness, or fixing… |
 | `swiftui-performance-audit` | shared | Audit and improve SwiftUI runtime performance from code review and architecture. Use for requests to diagnose slow rendering, janky scrolling, high CPU/memory usage, excessive view updates, or layout thrash in… |
 | `swiftui-pro` | shared | Comprehensively reviews SwiftUI code for best practices on modern APIs, maintainability, and performance. Use when reading, writing, or reviewing SwiftUI projects. |
 | `swiftui-ui-patterns` | shared | Best practices and example-driven guidance for building SwiftUI views and components, including navigation hierarchies, custom view modifiers, and responsive layouts with stacks and grids. Use when creating or… |
@@ -98,6 +117,7 @@ and have them challenge each other's findings before reporting.
 | `uxkin-research` | shared | Research how real products handle a screen, flow or visual style before designing it. Use when the person asks how other apps do something, wants UI inspiration or comparable apps, needs examples of a flow… |
 | `variant-analysis` | shared | Hunts for the other instances of a bug already found — the variants of one root cause across a codebase. Use immediately after a vulnerability, logic bug, or bad pattern turns up in a specific file and the question… |
 | `watchos-design-guidelines` | shared | Apple Human Interface Guidelines for Apple Watch. Use when building watchOS apps, complications, or workout features. Triggers on tasks involving Watch UI, Digital Crown, glanceable interfaces, or wrist-based… |
+| `widgetkit-specialist` | shared | Best practices for WidgetKit widgets and controls on iOS, iPadOS, macOS, watchOS and visionOS. Consult when writing, reviewing or debugging a widget extension, or when adding a Home Screen, Lock Screen, StandBy,… |
 | `write-swift` | shared | How to write modern Swift well — modeling with value types, Swift 6 data-race safety and approachable concurrency (@concurrent, main-actor-by-default, actors, task groups), protocols and generics (some vs any), API… |
 
 Shared subagents (`.claude/agents/`): `impeccable-asset-producer`, `impeccable-documenter`, `impeccable-finish-reviewer`, `impeccable-manual-edit-applier`, `impeccable-motion-reviewer`.
@@ -134,4 +154,14 @@ Take the first option that fully works:
 - A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
 
 Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+
+### English only
+
+Everything written in a fogarhome repository is in English:
+
+- README, `docs/`, CHANGELOG, AGENTS.md / CLAUDE.md and any other documentation.
+- Code comments, docstrings, log messages and error messages.
+- Commit messages, branch names, pull request and issue titles and bodies, review comments.
+
+The only exception is end-user text that goes through translation (i18n): the source strings are English and other languages, such as `translations/es.json` or the `es` locale of a website, stay as translations. When you touch existing text in another language, write the new or changed part in English.
 <!-- END:fogar-skills -->
