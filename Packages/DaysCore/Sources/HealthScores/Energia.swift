@@ -23,11 +23,13 @@ public struct EnergiaDia: Sendable, Equatable {
 /// Energía del día: una reserva de 0 a 100 que empieza al despertar con la Recuperación
 /// y baja con las horas despierto, el estrés y el esfuerzo.
 /// `nil` si no hay ni muestras de pulso ni Recuperación.
+/// `resumenes`: los 60 días anteriores y ese, si ya están calculados.
 // shortcut: constantes provisionales (0,5 / 0,3 / 0,25 / 60 / 07:00), para revisar con Sito
 public func energiaDia(
     dia: Date,
     hasta: Date,
     fuente: any FuenteDeSalud,
+    resumenes ya: [ResumenDiario]? = nil,
     calendario: Calendar
 ) -> EnergiaDia? {
     let inicioDia = calendario.startOfDay(for: dia)
@@ -46,7 +48,7 @@ public func energiaDia(
 
     // Recuperación → energía inicial
     let hace60 = calendario.date(byAdding: .day, value: -60, to: inicioDia)!
-    let resumenes = resumenesDiarios(fuente, desde: hace60, hasta: finDia, calendario: calendario)
+    let resumenes = ya ?? resumenesDiarios(fuente, desde: hace60, hasta: finDia, calendario: calendario)
     let rec = recuperacion(dia: dia, resumenes: resumenes, calendario: calendario)
 
     let valorInicio: Double
@@ -85,7 +87,7 @@ public func energiaDia(
     let estresHoy = estresDia(dia: dia, fuente: fuente, calendario: calendario)
 
     // Pulso de referencia para carga de Banister
-    let ref = pulsoReferencia(fuente, dia: dia, calendario: calendario)
+    let ref = pulsoReferencia(fuente, dia: dia, resumenes: resumenes, calendario: calendario)
     let guardia = ref.maximo - ref.reposo
 
     // Entrenos del día

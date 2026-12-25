@@ -125,7 +125,7 @@ private func medianaEnteros(_ valores: [Int]) -> Double {
 }
 
 /// Percentil interpolado de un array ya ordenado.
-private func percentil(_ ordenados: [Double], p: Double) -> Double {
+func percentil(_ ordenados: [Double], p: Double) -> Double {
     let n = ordenados.count
     guard n > 0 else { return 0 }
     if n == 1 { return ordenados[0] }

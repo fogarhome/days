@@ -142,7 +142,7 @@ final class CargaCuerpoTests: XCTestCase {
     ) {
         let host = UIHostingController(rootView: ContenidoCuerpo(
             carga: carga, procedencia: procedencia, elegir: { _ in }
-        ).dynamicTypeSize(letra))
+        ).dynamicTypeSize(letra).environment(\.cuerpoEnMovimiento, false))
         host.overrideUserInterfaceStyle = .dark
         assertSnapshot(
             of: host, as: .image(on: .iPhone13Pro, perceptualPrecision: 0.98), named: nombre, testName: "carga-cuerpo"

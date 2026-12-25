@@ -43,7 +43,7 @@ Día, semana y mes, con la bandeja «Cuando puedas» y la curva de energía. Ent
 **Sin diseñar en la Fase 1:** se deriva del sistema de `DESIGN.md`.
 
 ## 5. Cuerpo
-Selector superior con 6 secciones; cada una en 3 capas: la frase de hoy → las tarjetas → el detalle.
+Una sola página, sin selector (decidido por Sito en diciembre de 2026, `DESIGN.md` §9): cada dato abre su detalle. La tabla recoge el contenido de cada detalle.
 
 | Sección | Contenido |
 |---|---|

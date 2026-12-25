@@ -306,43 +306,6 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
-    // MARK: - AnillosHoy (tarea 4, c4-c0)
-
-    private var anillosNormales: [AnilloHoy] {
-        [
-            AnilloHoy(nombre: "Recuperación", puntuacion: 74, encendidas: 22, palabra: "Bien"),
-            AnilloHoy(nombre: "Sueño", puntuacion: 68, encendidas: 20, palabra: "Justo"),
-            AnilloHoy(nombre: "Esfuerzo", puntuacion: 54, encendidas: 16, palabra: "Moderado"),
-        ]
-    }
-
-    func testAnillosHoy() {
-        capturaAncha(
-            AnillosHoy(anillos: anillosNormales, alTocar: { _ in }),
-            nombre: "anillos-hoy"
-        )
-    }
-
-    func testAnillosHoySinDato() {
-        let anillos = [
-            AnilloHoy(nombre: "Recuperación", puntuacion: 74, encendidas: 22, palabra: "Bien"),
-            AnilloHoy(nombre: "Sueño", puntuacion: 68, encendidas: 20, palabra: "Justo"),
-            AnilloHoy(nombre: "Esfuerzo", puntuacion: nil, encendidas: 0, palabra: ""),
-        ]
-        capturaAncha(
-            AnillosHoy(anillos: anillos, alTocar: { _ in }),
-            nombre: "anillos-hoy-sin-dato"
-        )
-    }
-
-    func testAnillosHoyAX5() {
-        capturaAncha(
-            AnillosHoy(anillos: anillosNormales, alTocar: { _ in }),
-            nombre: "anillos-hoy-ax5",
-            sizeCategory: .accessibilityExtraExtraExtraLarge
-        )
-    }
-
     // MARK: - BarrasZonas (tarea 4, c4-c0)
 
     func testBarrasZonas() {
@@ -355,12 +318,34 @@ final class ComponentesTests: XCTestCase {
         )
     }
 
-    // MARK: - PildoraEstado (tarea 4, c4-c0)
+    // MARK: - Cuerpo (DESIGN.md §9)
 
-    func testPildoraEstado() {
+    /// Con un dato elegido, los demás se apartan. Calma no tiene dato.
+    func testFlorConUnDatoElegido() {
+        let datos: [(DatoCuerpo, Double?, ClosedRange<Double>)] = [
+            (.recuperacion, 74, 60...82), (.sueno, 100, 70...88), (.energia, 0, 50...75),
+            (.calma, nil, 55...80), (.esfuerzo, 34, 40...60),
+        ]
         capturaAncha(
-            PildoraEstado(texto: "Activo", alTocar: {}),
-            nombre: "pildora-estado"
+            FlorCuerpo(
+                petalos: datos.map { .init(dato: $0.0, valor: $0.1, zona: $0.2, estado: "dentro de tu zona") },
+                elegido: .constant(.esfuerzo)
+            ).environment(\.cuerpoEnMovimiento, false),
+            nombre: "flor-elegida"
+        )
+    }
+
+    func testMedidoresDeZona() {
+        capturaAncha(
+            VStack(spacing: 24) {
+                HStack(spacing: 24) {
+                    ForEach([54.0, 50, 58, 0, 200], id: \.self) { HiloZona(valor: $0, zona: 50...58) }
+                    HiloZona(valor: 54, zona: 54...54)
+                    HiloZona(valor: nil, zona: nil)
+                }
+                ForEach([0.0, 2000, 5240, 14000], id: \.self) { CarrilZona(valor: $0, zona: 4200...7000) }
+            },
+            nombre: "medidores-zona"
         )
     }
 
@@ -388,14 +373,6 @@ final class ComponentesTests: XCTestCase {
                 .environment(\.calendar, calGrafica)
                 .environment(\.timeZone, calGrafica.timeZone),
             nombre: "curva-energia"
-        )
-    }
-
-    func testCurvaEnergiaPequena() {
-        capturaAncha(
-            CurvaEnergia(puntos: puntosCurva, ahora: puntosCurva.last!.0, pequena: true),
-            nombre: "curva-energia-pequena",
-            ancho: 180
         )
     }
 

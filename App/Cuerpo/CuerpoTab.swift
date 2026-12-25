@@ -67,16 +67,13 @@ struct ContenidoCuerpo: View {
     /// El último escenario de prueba elegido.
     var prueba = EscenarioDePrueba.semanaNormal
     let elegir: (ProcedenciaCuerpo) -> Void
-    @State private var seccion: SeccionCuerpo = .resumen
     /// En memoria: que hubo un aviso es un dato de salud.
     @State private var avisoDescartado = ""
 
     var body: some View {
         NavigationStack {
             contenido
-                .lineaDeProcedencia()
                 .toolbar {
-                    if case .lista = carga { ToolbarItem(placement: .principal) { selector } }
                     ToolbarItem(placement: .topBarTrailing) { menuDeDatos }
                 }
         }
@@ -89,8 +86,9 @@ struct ContenidoCuerpo: View {
         case .cargando:
             ProgressView(procedencia == .salud ? TextosCuerpo.leyendoSalud : TextosCuerpo.preparandoPrueba)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(DaysColor.bg))
+                .background(Color(DaysColor.fondoCuerpo))
                 .navigationTitle("Cuerpo")
+                .navigationSubtitle(TextosCuerpo.procedencia(procedencia))
         case .sinDatos:
             ContentUnavailableView {
                 Label(TextosCuerpo.sinDatosTitulo, systemImage: Icono.salud)
@@ -102,24 +100,11 @@ struct ContenidoCuerpo: View {
             }
             .tint(Color(DaysColor.tx))
             .navigationTitle("Cuerpo")
-            .background(Color(DaysColor.bg))
+            .background(Color(DaysColor.fondoCuerpo))
+            .navigationSubtitle(TextosCuerpo.procedencia(procedencia))
         case .lista(let modelo):
-            switch seccion {
-            case .resumen: ResumenCuerpo(modelo: modelo, seccion: $seccion, avisoDescartadoFecha: $avisoDescartado)
-            case .sueno: SuenoCuerpo(modelo: modelo)
-            case .estresEnergia: EstresEnergiaCuerpo(modelo: modelo)
-            }
+            ResumenCuerpo(modelo: modelo, avisoDescartadoFecha: $avisoDescartado)
         }
-    }
-
-    private var selector: some View {
-        Picker("Sección", selection: $seccion) {
-            Text("Resumen").tag(SeccionCuerpo.resumen)
-            Text("Sueño").tag(SeccionCuerpo.sueno)
-            Text("Estrés").tag(SeccionCuerpo.estresEnergia)
-        }
-        .pickerStyle(.segmented)
-        .frame(maxWidth: 300)
     }
 
     private var menuDeDatos: some View {

@@ -30,6 +30,18 @@ public enum Icono {
     public static let datosDePrueba = "flask"
     public static let porQue = "questionmark.circle"
 
+    // Cuerpo (DESIGN.md §9)
+    public static let recuperacion = "leaf.fill"
+    public static let dormir = "moon.fill"
+    public static let energiaDia = "bolt.fill"
+    public static let calma = "water.waves"
+    public static let ejercicio = "stopwatch"
+    public static let activo = "figure.walk"
+    public static let lesionado = "bandage"
+    public static let descansando = "cup.and.saucer"
+    public static let editarPantalla = "slider.horizontal.3"
+    public static let abrir = "chevron.right"
+
     // Esfuerzo (c4-c0.md, tarea 5)
     public static let entreno = "figure.run"
     public static let pasosIcono = "figure.walk"

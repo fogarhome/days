@@ -38,6 +38,7 @@ final class ModeloCuerpo: Sendable {
 
     // Resumen (c4-c0.md, tarea 6)
     let hayAvisoEnfermedad: Bool
+    let resumen: DatosResumen
 
     init(fuente: any FuenteDeSalud, hoy: Date, calendario: Calendar) {
         self.hoy = hoy
@@ -117,6 +118,13 @@ final class ModeloCuerpo: Sendable {
             }
             .reduce(0, +)
         self.energiaActivaHoy = kcal > 0 ? Int(kcal.rounded()) : nil
+
+        self.resumen = DatosResumen(
+            fuente: fuente, hoy: hoy, calendario: calendario, resumenes: res,
+            recuperacionHoy: rec, recuperaciones: puntuaciones, noches: noches, referenciaSueno: ref,
+            esfuerzos: esfs, rangoEsfuerzo: rangoHoy,
+            estresHoy: estresHoy, energiaHoy: energiaHoy
+        )
     }
 
     private static func lecturasSinPuntuacion(res: [ResumenDiario], dia: Date, calendario: Calendar) -> [AporteRecuperacion] {
