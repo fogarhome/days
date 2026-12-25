@@ -72,9 +72,11 @@ extension DatosResumen {
         recuperacionHoy: Recuperacion, recuperaciones: [Date: Double], noches: [NocheSueno],
         referenciaSueno ref: (horas: Double, provisional: Bool),
         esfuerzos: [EsfuerzoDia], rangoEsfuerzo: RangoEsfuerzo?,
-        estresHoy: EstresDia?, energiaHoy energia: EnergiaDia?
+        estreses: [EstresDia], energiaHoy energia: EnergiaDia?
     ) {
         let diaHoy = calendario.startOfDay(for: hoy)
+        let estresPorDia = Dictionary(uniqueKeysWithValues: estreses.map { ($0.dia, $0) })
+        let estresHoy = estresPorDia[diaHoy]
         func dia(_ hace: Int) -> Date { calendario.date(byAdding: .day, value: -hace, to: diaHoy)! }
         func anteriores(_ serie: [Date: Double]) -> [Double] { (1...Self.diasDeZona).compactMap { serie[dia($0)] } }
         func zona100(_ valores: [Double]) -> ClosedRange<Double>? {
@@ -115,11 +117,12 @@ extension DatosResumen {
         for hace in 1...Self.diasDeCurva {
             let d = dia(hace), desde = calendario.date(byAdding: .day, value: -60, to: d)!
             let previos = resumenes.filter { $0.dia >= desde && $0.dia <= d }
-            if let e = energiaDia(dia: d, hasta: dia(hace - 1), fuente: fuente, resumenes: previos, calendario: calendario),
+            if let e = energiaDia(dia: d, hasta: dia(hace - 1), fuente: fuente, resumenes: previos,
+                                  estres: estresPorDia[d], calendario: calendario),
                !e.provisional {
                 diasEnergia.append(curva(e))
             }
-            if let e = estresDia(dia: d, fuente: fuente, calendario: calendario) {
+            if let e = estresPorDia[d] {
                 diasEstres.append(curva(e))
                 niveles.append(Self.estres100(e.estres))
             }

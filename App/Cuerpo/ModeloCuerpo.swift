@@ -81,7 +81,7 @@ final class ModeloCuerpo: Sendable {
         self.sueno = DatosSueno(noches: noches, dia: diaHoy, calendario: calendario)
 
         // Esfuerzo: 90 días (c4-c0.md, tarea 5)
-        let esfs = esfuerzosDia(fuente, desde: desde90, hasta: manana, calendario: calendario)
+        let esfs = esfuerzosDia(fuente, desde: desde90, hasta: manana, resumenes: res, calendario: calendario)
         self.esfuerzos90 = esfs
         self.esfuerzoHoy = esfs.last { calendario.startOfDay(for: $0.dia) == diaHoy }
 
@@ -93,10 +93,15 @@ final class ModeloCuerpo: Sendable {
         self.bandaHoy = bandaEsfuerzo(esfuerzos: esfs, dia: diaHoy, calendario: calendario)
 
         // Estrés y energía (c3.md, tarea 4)
-        self.estresHoy = estresDia(dia: diaHoy, fuente: fuente, calendario: calendario)
-        self.energiaHoy = energiaDia(dia: diaHoy, hasta: hoy, fuente: fuente, calendario: calendario)
+        // El estrés de hoy y el de los 14 días con los que se compara, de una vez.
+        let hace14 = calendario.date(byAdding: .day, value: -14, to: diaHoy)!
+        let estreses = estresesDia(desde: hace14, hasta: manana, fuente: fuente, calendario: calendario)
+        self.estresHoy = estreses.last { $0.dia == diaHoy }
+        self.energiaHoy = energiaDia(
+            dia: diaHoy, hasta: hoy, fuente: fuente, resumenes: res, estres: estresHoy, calendario: calendario
+        )
         let hace7 = calendario.date(byAdding: .day, value: -6, to: diaHoy)!
-        self.estresSemana = estresesDia(desde: hace7, hasta: manana, fuente: fuente, calendario: calendario)
+        self.estresSemana = estreses.filter { $0.dia >= hace7 }
 
         // Pasos y energía activa de hoy
         if let p = res.last(where: { calendario.startOfDay(for: $0.dia) == diaHoy })?.valores[.pasos] {
@@ -117,7 +122,7 @@ final class ModeloCuerpo: Sendable {
             fuente: fuente, hoy: hoy, calendario: calendario, resumenes: res,
             recuperacionHoy: rec, recuperaciones: puntuaciones, noches: noches, referenciaSueno: ref,
             esfuerzos: esfs, rangoEsfuerzo: rangoHoy,
-            estresHoy: estresHoy, energiaHoy: energiaHoy
+            estreses: estreses, energiaHoy: energiaHoy
         )
     }
 

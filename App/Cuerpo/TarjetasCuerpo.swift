@@ -342,6 +342,7 @@ struct TarjetaFogar<Acciones: View>: View {
                         Text(subtitulo).font(.footnote).foregroundStyle(Color(DaysColor.tinta2))
                     }
                 }
+                .unredacted() // mientras carga, solo se tapa lo que dirá
                 ForEach(Array(parrafos.enumerated()), id: \.offset) { _, parrafo in
                     Text(conColor(parrafo))
                         .font(.fogar)

@@ -1,8 +1,10 @@
 import AppCore
+import DesignSystem
 import HealthKit
 import HealthScores
 import SnapshotTesting
 import SwiftUI
+import WatchFalso
 import XCTest
 @testable import Days
 @testable import HealthKitBridge
@@ -27,24 +29,54 @@ final class CargaCuerpoTests: XCTestCase {
     // MARK: - Carga
 
     func testSinMuestrasNoHayDatos() async {
-        let carga = await cargarCuerpo(.salud, hoy: hoy, calendario: calendario) { _, _ in [] }
+        let carga = await cargarCuerpo(.salud, hoy: hoy, calendario: calendario) { _, _, _ in [] }
         guard case .sinDatos = carga else { return XCTFail("Debía ser sinDatos") }
     }
 
     func testSaludSeNormalizaAntesDeCalcular() async {
         let noche = MuestraSalud(tipo: .sueno, inicio: hora(-1), fin: hora(7),
                                  contenido: .faseSueno(.basico), fuente: fuenteWatch)
-        let carga = await cargarCuerpo(.salud, hoy: hoy, calendario: calendario) { _, _ in [noche] }
+        let carga = await cargarCuerpo(.salud, hoy: hoy, calendario: calendario) { _, _, _ in [noche] }
         XCTAssertEqual(modelo(carga)?.nocheSuenoHoy?.minutosDormido, 480)
         XCTAssertNil(modelo(carga)?.esfuerzoHoy, "Sin pulso no hay esfuerzo: no se rellena")
     }
 
     func testLosDatosDePruebaNoLeenSalud() async {
-        let carga = await cargarCuerpo(.prueba(.primerosDias), hoy: hoy, calendario: calendario) { _, _ in
+        let carga = await cargarCuerpo(.prueba(.primerosDias), hoy: hoy, calendario: calendario) { _, _, _ in
             XCTFail("No debía leer Salud")
             return []
         }
         XCTAssertNotNil(modelo(carga))
+    }
+
+    /// Cuerpo se enseña sin esperar al pulso antiguo, y lo que enseña ya no cambia al llegar.
+    func testSeAdelantaSinElPulsoAntiguo() async throws {
+        let inicio = calendario.date(byAdding: .day, value: -364, to: calendario.startOfDay(for: hoy))!
+        let reloj = WatchFalso(
+            perfil: .generico, escenario: Escenario(inicio: inicio, tramos: [.normal(dias: 361), .enfermo(dias: 4)]),
+            semilla: 1, calendario: calendario
+        )
+        let adelantos = Adelantos()
+        let carga = await cargarCuerpo(.salud, hoy: hoy, calendario: calendario, leer: { tipos, desde, hasta in
+            tipos.subtracting([.latidos]).sorted { $0.rawValue < $1.rawValue }
+                .flatMap { reloj.muestras($0, desde: desde, hasta: hasta) }
+        }, primero: { adelantos.modelos.append($0) })
+
+        XCTAssertEqual(adelantos.modelos.count, 1)
+        let antes = try XCTUnwrap(adelantos.modelos.first), final = try XCTUnwrap(modelo(carga))
+        XCTAssertEqual(antes.recuperacionHoy, final.recuperacionHoy)
+        XCTAssertEqual(antes.tendencia7, final.tendencia7)
+        XCTAssertEqual(antes.senales, final.senales)
+        XCTAssertEqual(antes.nocheSuenoHoy, final.nocheSuenoHoy)
+        XCTAssertEqual(antes.esfuerzos90, final.esfuerzos90)
+        XCTAssertEqual(antes.rangoHoy, final.rangoHoy)
+        XCTAssertEqual(antes.estresSemana, final.estresSemana)
+        XCTAssertEqual(antes.energiaHoy, final.energiaHoy)
+        for dato in DatoCuerpo.allCases { XCTAssertEqual(antes.resumen[dato], final.resumen[dato], dato.nombre) }
+        XCTAssertEqual(antes.resumenes.suffix(181), final.resumenes.suffix(181))
+        // Lo único que faltaba: el pulso en reposo antiguo de la gráfica de un año.
+        XCTAssertNil(antes.resumenes[30].valores[.pulsoReposoSueno])
+        XCTAssertNotNil(final.resumenes[30].valores[.pulsoReposoSueno])
     }
 
     func testRecargaALosQuinceMinutosOConElDia() {
@@ -61,7 +93,7 @@ final class CargaCuerpoTests: XCTestCase {
 
     func testVolverALaOpcionAnteriorSinTerminarNoSeQuedaCargando() async {
         let prueba = ProcedenciaCuerpo.prueba(.primerosDias)
-        let c = cargador(prueba, AccesoSalud(pedirPermiso: {}, leer: { _, _ in
+        let c = cargador(prueba, AccesoSalud(pedirPermiso: {}, leer: { _, _, _ in
             try? await Task.sleep(for: .seconds(60))
             return []
         }))
@@ -80,7 +112,7 @@ final class CargaCuerpoTests: XCTestCase {
                                             contenido: .faseSueno(.basico), fuente: fuenteWatch))
         var bloqueado = true
         let c = cargador(.salud, AccesoSalud(
-            pedirPermiso: { await falso.pedir() }, leer: { _, _ in await falso.leer() }, bloqueado: { bloqueado }
+            pedirPermiso: { await falso.pedir() }, leer: { _, _, _ in await falso.leer() }, bloqueado: { bloqueado }
         ))
         c.ponerAlDia(ahora: hoy)
         await c.tarea?.value
@@ -160,3 +192,5 @@ private actor SaludFalsa {
     func leer() -> [MuestraSalud] { muestras }
     func vaciar() { muestras = [] }
 }
+
+@MainActor private final class Adelantos { var modelos: [ModeloCuerpo] = [] }

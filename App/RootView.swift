@@ -4,6 +4,9 @@ import SwiftUI
 
 struct RootView: View {
     let modules: Modules
+    #if !TIENDA
+    @State private var cargadorCuerpo = CargadorCuerpo(calendario: .autoupdatingCurrent)
+    #endif
 
     var body: some View {
         TabView {
@@ -14,6 +17,10 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        #if !TIENDA
+        // Desde que se abre la app: así Cuerpo ya está listo, o casi, al entrar. No pide permiso.
+        .task { if modules.tabs.contains(.cuerpo) { cargadorCuerpo.ponerAlDia() } }
+        #endif
     }
 
     @ViewBuilder
@@ -21,7 +28,7 @@ struct RootView: View {
         switch tab {
         #if !TIENDA
         case .cuerpo:
-            CuerpoTab(calendario: .autoupdatingCurrent)
+            CuerpoTab(cargador: cargadorCuerpo)
         #endif
         default:
             PantallaVacia(tab: tab, conDictado: modules.fogar && tab == .hoy)

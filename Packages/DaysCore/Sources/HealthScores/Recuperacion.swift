@@ -82,14 +82,18 @@ public func recuperacion(
     resumenes: [ResumenDiario],
     calendario: Calendar
 ) -> Recuperacion {
-    let diaInicio = calendario.startOfDay(for: dia)
+    recuperacion(dia: dia, series: construirSeries(resumenes: resumenes, calendario: calendario), calendario: calendario)
+}
 
-    // Construir series y excluidos a partir de los resúmenes
-    let (series, excluidos) = construirSeries(resumenes: resumenes, calendario: calendario)
+/// Con las series ya construidas: quien puntúa muchos días las construye una vez.
+func recuperacion(dia: Date, series datos: SeriesDiarias, calendario: Calendar) -> Recuperacion {
+    let diaInicio = calendario.startOfDay(for: dia)
+    let (series, excluidos) = datos
 
     // Obtener las lecturas de las seis señales
     let aportes = lecturasDeLasSeisSeñales(
-        dia: diaInicio, series: series, excluidos: excluidos, calendario: calendario
+        dia: diaInicio, series: series, excluidos: excluidos,
+        anteriores: diasAnteriores(a: diaInicio, calendario: calendario)
     )
 
     // ¿El resumen de hoy tiene valor de VFC o de pulso?
@@ -154,11 +158,10 @@ public func recuperacion(
 
 // MARK: - Privado
 
+typealias SeriesDiarias = (series: [MetricaDiaria: [Date: Double]], excluidos: Set<Date>)
+
 /// Construye las series [Date: Double] por métrica y el conjunto de días excluidos.
-private func construirSeries(
-    resumenes: [ResumenDiario],
-    calendario: Calendar
-) -> ([MetricaDiaria: [Date: Double]], Set<Date>) {
+func construirSeries(resumenes: [ResumenDiario], calendario: Calendar) -> SeriesDiarias {
     var series: [MetricaDiaria: [Date: Double]] = [:]
     var excluidos: Set<Date> = []
 
@@ -180,11 +183,11 @@ private func lecturasDeLasSeisSeñales(
     dia: Date,
     series: [MetricaDiaria: [Date: Double]],
     excluidos: Set<Date>,
-    calendario: Calendar
+    anteriores: [Date]
 ) -> [AporteRecuperacion] {
     SenalRecuperacion.allCases.map { senal in
         let (metrica, lect) = lecturaDeSenal(
-            senal, dia: dia, series: series, excluidos: excluidos, calendario: calendario
+            senal, dia: dia, series: series, excluidos: excluidos, anteriores: anteriores
         )
         let aporte = calcularAporte(senal: senal, lectura: lect)
         return AporteRecuperacion(senal: senal, metrica: metrica, lectura: lect, aporte: aporte)
@@ -198,25 +201,25 @@ private func lecturaDeSenal(
     dia: Date,
     series: [MetricaDiaria: [Date: Double]],
     excluidos: Set<Date>,
-    calendario: Calendar
+    anteriores: [Date]
 ) -> (MetricaDiaria, Lectura) {
     if senal == .vfc {
         let serieRMSSD = series[.rmssdSueno] ?? [:]
         let lectRMSSD = lectura(.rmssdSueno, dia: dia, serie: serieRMSSD,
-                                excluidos: excluidos, calendario: calendario)
+                                excluidos: excluidos, anteriores: anteriores)
         if esLecturaLista(lectRMSSD) {
             return (.rmssdSueno, lectRMSSD)
         }
         let serieSDNN = series[.sdnnSueno] ?? [:]
         let lectSDNN = lectura(.sdnnSueno, dia: dia, serie: serieSDNN,
-                               excluidos: excluidos, calendario: calendario)
+                               excluidos: excluidos, anteriores: anteriores)
         return (.sdnnSueno, lectSDNN)
     }
 
     let metrica = senal.metricaPrincipal
     let serie = series[metrica] ?? [:]
     let lect = lectura(metrica, dia: dia, serie: serie,
-                       excluidos: excluidos, calendario: calendario)
+                       excluidos: excluidos, anteriores: anteriores)
     return (metrica, lect)
 }
 

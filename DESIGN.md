@@ -358,10 +358,11 @@ En la pantalla Cuerpo manda esta sección sobre el resto del documento, incluido
 **Movimiento.**
 | Qué | Cómo |
 |---|---|
+| Cargando | Un esqueleto con las piezas en su sitio: anillo vacío, nombres a la vista y barras donde irán los números y lo que dirá Fogar. Una sombra suave lo cruza en 1,6 s |
 | Abrir la pantalla | Los pétalos salen del centro uno tras otro: muelle de 0,7 s, 50 ms entre ellos. Es el momento expresivo |
 | Hilos y carriles | Al verse por primera vez, la marca va a su sitio: muelle de 0,45 s sin rebote |
 | Curvas | Se trazan de izquierda a derecha en 0,6 s, una vez |
 | Elegir un dato | Los demás bajan al 30 % en 200 ms, con háptico de selección |
-| Reducir movimiento | Todo aparece en su sitio |
+| Reducir movimiento | Todo aparece en su sitio; el esqueleto no se mueve |
 
 **Letra grande.** Desde XXL, los datos de la flor pasan a una lista debajo. En AX, las fichas van en una columna.

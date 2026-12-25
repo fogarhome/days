@@ -6,15 +6,8 @@ import SwiftUI
 struct CuerpoTab: View {
     @AppStorage("escenarioDePrueba") private var escenario = EscenarioDePrueba.semanaNormal.rawValue
     @AppStorage("cuerpoConSalud") private var conSalud = false
-    @State private var cargador: CargadorCuerpo
+    let cargador: CargadorCuerpo
     @Environment(\.scenePhase) private var fase
-
-    init(calendario: Calendar) {
-        let guardado = UserDefaults.standard.string(forKey: "escenarioDePrueba")
-        let procedencia: ProcedenciaCuerpo = UserDefaults.standard.bool(forKey: "cuerpoConSalud")
-            ? .salud : .prueba(guardado.flatMap(EscenarioDePrueba.init) ?? .semanaNormal)
-        _cargador = State(initialValue: CargadorCuerpo(procedencia: procedencia, calendario: calendario))
-    }
 
     var body: some View {
         ContenidoCuerpo(
@@ -31,6 +24,16 @@ struct CuerpoTab: View {
         conSalud = nueva == .salud
         if case .prueba(let elegido) = nueva { escenario = elegido.rawValue }
         cargador.elegir(nueva)
+    }
+}
+
+extension CargadorCuerpo {
+    /// Con los datos que se eligieron la última vez.
+    convenience init(calendario: Calendar) {
+        let guardado = UserDefaults.standard.string(forKey: "escenarioDePrueba")
+        let procedencia: ProcedenciaCuerpo = UserDefaults.standard.bool(forKey: "cuerpoConSalud")
+            ? .salud : .prueba(guardado.flatMap(EscenarioDePrueba.init) ?? .semanaNormal)
+        self.init(procedencia: procedencia, calendario: calendario)
     }
 }
 
@@ -84,9 +87,7 @@ struct ContenidoCuerpo: View {
     @ViewBuilder private var contenido: some View {
         switch carga {
         case .cargando:
-            ProgressView(procedencia == .salud ? TextosCuerpo.leyendoSalud : TextosCuerpo.preparandoPrueba)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(DaysColor.fondoCuerpo))
+            EsqueletoCuerpo(texto: procedencia == .salud ? TextosCuerpo.leyendoSalud : TextosCuerpo.preparandoPrueba)
                 .navigationTitle("Cuerpo")
                 .navigationSubtitle(TextosCuerpo.procedencia(procedencia))
         case .sinDatos:

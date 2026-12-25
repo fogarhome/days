@@ -63,12 +63,30 @@ public func lectura(
     excluidos: Set<Date>,
     calendario: Calendar
 ) -> Lectura {
+    lectura(metrica, dia: dia, serie: serie, excluidos: excluidos,
+            anteriores: diasAnteriores(a: dia, calendario: calendario))
+}
+
+/// Los 60 días anteriores a `dia`, del más cercano al más lejano.
+func diasAnteriores(a dia: Date, calendario: Calendar) -> [Date] {
+    (1...60).compactMap {
+        calendario.date(byAdding: .day, value: -$0, to: dia).map { calendario.startOfDay(for: $0) }
+    }
+}
+
+/// `anteriores`: `diasAnteriores(a: dia)`. Calcular esas fechas es lo que más tarda, y sirven para todas las métricas.
+func lectura(
+    _ metrica: MetricaDiaria,
+    dia: Date,
+    serie: [Date: Double],
+    excluidos: Set<Date>,
+    anteriores: [Date]
+) -> Lectura {
     // Si el día no tiene valor, .sinDato
     guard let valorDia = serie[dia] else { return .sinDato }
 
     // Recoger los valores de la ventana de 60 días anteriores a `dia`, sin `dia` ni excluidos
-    let ventana = valoresEnVentana(dia: dia, serie: serie, excluidos: excluidos,
-                                   dias: 60, calendario: calendario)
+    let ventana = anteriores.compactMap { excluidos.contains($0) ? nil : serie[$0] }
 
     let diasConDato = ventana.count
 
@@ -105,8 +123,7 @@ public func lectura(
     var confianza: Confianza = diasConDato >= 30 ? .alta : .media
 
     // Si en los 7 días anteriores hay menos de 4 con dato, baja un nivel
-    let recientes = diasConDatoRecientes(dia: dia, serie: serie, excluidos: excluidos,
-                                          dias: 7, calendario: calendario)
+    let recientes = anteriores.prefix(7).filter { !excluidos.contains($0) && serie[$0] != nil }.count
     if recientes < 4 {
         confianza = nivelInferior(confianza)
     }
@@ -116,43 +133,6 @@ public func lectura(
 }
 
 // MARK: - Privado
-
-/// Valores de la serie en la ventana de `dias` días anteriores a `dia`,
-/// excluyendo el propio `dia` y los días en `excluidos`.
-private func valoresEnVentana(
-    dia: Date,
-    serie: [Date: Double],
-    excluidos: Set<Date>,
-    dias: Int,
-    calendario: Calendar
-) -> [Double] {
-    var valores: [Double] = []
-    for offset in 1...dias {
-        guard let fecha = calendario.date(byAdding: .day, value: -offset, to: dia) else { continue }
-        let inicio = calendario.startOfDay(for: fecha)
-        if excluidos.contains(inicio) { continue }
-        if let valor = serie[inicio] { valores.append(valor) }
-    }
-    return valores
-}
-
-/// Número de días con dato en los `dias` días anteriores a `dia` (sin el propio `dia`).
-private func diasConDatoRecientes(
-    dia: Date,
-    serie: [Date: Double],
-    excluidos: Set<Date>,
-    dias: Int,
-    calendario: Calendar
-) -> Int {
-    var cuenta = 0
-    for offset in 1...dias {
-        guard let fecha = calendario.date(byAdding: .day, value: -offset, to: dia) else { continue }
-        let inicio = calendario.startOfDay(for: fecha)
-        if excluidos.contains(inicio) { continue }
-        if serie[inicio] != nil { cuenta += 1 }
-    }
-    return cuenta
-}
 
 /// Baja un nivel de confianza (mínimo .baja).
 private func nivelInferior(_ confianza: Confianza) -> Confianza {
