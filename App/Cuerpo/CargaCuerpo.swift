@@ -20,14 +20,14 @@ enum CargaCuerpo {
 /// Acceso a Salud. Los tests usan uno inventado.
 struct AccesoSalud: Sendable {
     var pedirPermiso: @Sendable () async -> Void
-    /// Lee en `[desde, hasta)`, sin normalizar.
-    var leer: @Sendable (_ desde: Date, _ hasta: Date) async -> [MuestraSalud]
+    /// Lee esos tipos en `[desde, hasta)`, sin normalizar.
+    var leer: @Sendable (_ tipos: Set<TipoSalud>, _ desde: Date, _ hasta: Date) async -> [MuestraSalud]
     /// Con el iPhone bloqueado, Salud no contesta.
     var bloqueado: @MainActor @Sendable () -> Bool = { false }
 
     static let real = AccesoSalud(
         pedirPermiso: { try? await HealthKitBridge().pedirPermiso() },
-        leer: { desde, hasta in await HealthKitBridge().leer(desde: desde, hasta: hasta) },
+        leer: { tipos, desde, hasta in await HealthKitBridge().leer(tipos, desde: desde, hasta: hasta) },
         bloqueado: { !UIApplication.shared.isProtectedDataAvailable }
     )
 }
@@ -48,7 +48,7 @@ struct AccesoSalud: Sendable {
         self.salud = salud
     }
 
-    /// Al entrar en Cuerpo o volver a la app. Nunca pide permiso.
+    /// Al abrir la app, entrar en Cuerpo o volver. Nunca pide permiso.
     func ponerAlDia(ahora: Date = Date()) {
         guard tarea == nil else { return }
         if let cargado, !tocaRecargar(cargado: cargado, ahora: ahora, calendario: calendario) { return }
@@ -72,7 +72,9 @@ struct AccesoSalud: Sendable {
         tarea = Task { [procedencia, calendario, salud] in
             if conPermiso { await salud.pedirPermiso() }
             guard !Task.isCancelled else { return }
-            let nueva = await cargarCuerpo(procedencia, hoy: ahora, calendario: calendario, leer: salud.leer)
+            let nueva = await cargarCuerpo(
+                procedencia, hoy: ahora, calendario: calendario, leer: salud.leer, primero: { self.adelantar($0) }
+            )
             guard !Task.isCancelled else { return }
             tarea = nil
             // Bloqueado se conserva lo que había y se probará otra vez. Si no, es que ya no hay datos o permiso.
@@ -81,16 +83,27 @@ struct AccesoSalud: Sendable {
             if case .lista = nueva { cargado = ahora }
         }
     }
+
+    /// Cuerpo sin el pulso antiguo. Si ya se ve uno completo, se espera al siguiente completo.
+    private func adelantar(_ modelo: ModeloCuerpo) {
+        guard !Task.isCancelled else { return }
+        if case .lista = carga { return }
+        carga = .lista(modelo)
+    }
 }
 
 /// El año de la gráfica y la noche con la que empieza.
 private let diasDeHistoria = 365
+/// El pulso es casi todo lo que hay en Salud y lo que más tarda en leerse. Con estos días sale todo menos
+/// la parte antigua de la gráfica de un año: 90 de esfuerzo, sus 90 anteriores de referencia y margen.
+private let diasDePulso = 182
 
 /// Lee y calcula fuera del hilo principal: con un año de datos tarda.
 @concurrent
 func cargarCuerpo(
     _ procedencia: ProcedenciaCuerpo, hoy: Date, calendario: Calendar,
-    leer: @Sendable (Date, Date) async -> [MuestraSalud]
+    leer: @Sendable (Set<TipoSalud>, Date, Date) async -> [MuestraSalud],
+    primero: @MainActor @Sendable (ModeloCuerpo) -> Void = { _ in }
 ) async -> CargaCuerpo {
     switch procedencia {
     case .prueba(let escenario):
@@ -98,12 +111,24 @@ func cargarCuerpo(
             fuente: escenario.fuente(hoy: hoy, calendario: calendario), hoy: hoy, calendario: calendario
         ))
     case .salud:
-        let desde = calendario.date(byAdding: .day, value: -diasDeHistoria, to: calendario.startOfDay(for: hoy))!
-        let muestras = await leer(desde, hoy)
-        guard !muestras.isEmpty else { return .sinDatos }
-        return .lista(ModeloCuerpo(
-            fuente: FuenteEnMemoria(normalizar(muestras)), hoy: hoy, calendario: calendario
-        ))
+        let dia = calendario.startOfDay(for: hoy)
+        let desde = calendario.date(byAdding: .day, value: -diasDeHistoria, to: dia)!
+        let desdePulso = calendario.date(byAdding: .day, value: -diasDePulso, to: dia)!
+        func modelo(_ muestras: [MuestraSalud]) -> ModeloCuerpo {
+            ModeloCuerpo(fuente: FuenteEnMemoria(normalizar(muestras)), hoy: hoy, calendario: calendario)
+        }
+
+        async let resto = leer(Set(TipoSalud.allCases).subtracting([.pulso]), desde, hoy)
+        async let pulso = leer([.pulso], desdePulso, hoy)
+        let recientes = await resto + pulso
+        guard !Task.isCancelled else { return .sinDatos }
+        let adelanto = recientes.isEmpty ? nil : modelo(recientes)
+        if let adelanto { await primero(adelanto) }
+
+        let antiguo = await leer([.pulso], desde, desdePulso)
+        guard !Task.isCancelled else { return .sinDatos }
+        if antiguo.isEmpty { return adelanto.map(CargaCuerpo.lista) ?? .sinDatos }
+        return .lista(modelo(recientes + antiguo))
     }
 }
 

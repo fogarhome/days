@@ -44,7 +44,7 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: days
-        UILaunchScreen: {}
+        UILaunchScreen: { UIColorName: FondoArranque } # sin color, iOS abre en blanco
         NSSupportsLiveActivities: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [audio]

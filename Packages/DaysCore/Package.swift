@@ -30,3 +30,8 @@ let package = Package(
         .testTarget(name: "WatchFalsoTests", dependencies: ["WatchFalso"]),
     ]
 )
+
+// También en Debug: sin optimizar, los cálculos de un año de Salud tardan varias veces más.
+for target in package.targets where ["AppCore", "HealthScores", "WatchFalso"].contains(target.name) {
+    target.swiftSettings = (target.swiftSettings ?? []) + [.unsafeFlags(["-O"], .when(configuration: .debug))]
+}

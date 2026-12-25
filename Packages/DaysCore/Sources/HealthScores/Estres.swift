@@ -26,6 +26,18 @@ public func pulsoTranquilo(
     dia: Date,
     calendario: Calendar
 ) -> PulsoTranquilo {
+    pulsoTranquilo(fuente, dia: dia, calendario: calendario) {
+        muestrasQueCuentan(fuente: fuente, dia: $0, finDia: $1, calendario: calendario)
+    }
+}
+
+/// `muestras`: las que cuentan de cada día `(inicio, fin)`.
+private func pulsoTranquilo(
+    _ fuente: any FuenteDeSalud,
+    dia: Date,
+    calendario: Calendar,
+    muestras: (Date, Date) -> [MuestraSalud]
+) -> PulsoTranquilo {
     let inicioDia = calendario.startOfDay(for: dia)
     let hace14 = calendario.date(byAdding: .day, value: -14, to: inicioDia)!
 
@@ -34,8 +46,7 @@ public func pulsoTranquilo(
     while d < inicioDia {
         guard let sigDia = calendario.date(byAdding: .day, value: 1, to: d)
             .map({ calendario.startOfDay(for: $0) }) else { break }
-        let filtradas = muestrasQueCuentan(fuente: fuente, dia: d, finDia: sigDia, calendario: calendario)
-        valores.append(contentsOf: filtradas.compactMap { extraerCantidad($0) })
+        valores.append(contentsOf: muestras(d, sigDia).compactMap { extraerCantidad($0) })
         d = sigDia
     }
 
@@ -61,14 +72,25 @@ public func estresDia(
     fuente: any FuenteDeSalud,
     calendario: Calendar
 ) -> EstresDia? {
+    estresDia(dia: dia, fuente: fuente, calendario: calendario) {
+        muestrasQueCuentan(fuente: fuente, dia: $0, finDia: $1, calendario: calendario)
+    }
+}
+
+private func estresDia(
+    dia: Date,
+    fuente: any FuenteDeSalud,
+    calendario: Calendar,
+    muestras: (Date, Date) -> [MuestraSalud]
+) -> EstresDia? {
     let inicioDia = calendario.startOfDay(for: dia)
     guard let finDia = calendario.date(byAdding: .day, value: 1, to: inicioDia)
         .map({ calendario.startOfDay(for: $0) }) else { return nil }
 
-    let pulsos = muestrasQueCuentan(fuente: fuente, dia: inicioDia, finDia: finDia, calendario: calendario)
+    let pulsos = muestras(inicioDia, finDia)
     guard !pulsos.isEmpty else { return nil }
 
-    let tranquilo = pulsoTranquilo(fuente, dia: dia, calendario: calendario)
+    let tranquilo = pulsoTranquilo(fuente, dia: dia, calendario: calendario, muestras: muestras)
 
     // Tramos de 15 min según la duración real del día (cambio de hora)
     let duracionDia = finDia.timeIntervalSince(inicioDia)
@@ -138,8 +160,17 @@ public func estresesDia(
     var dia = calendario.startOfDay(for: desde)
     let fin = calendario.startOfDay(for: hasta)
 
+    // Cada día mira los 14 anteriores: se filtran una vez.
+    var filtradas: [Date: [MuestraSalud]] = [:]
+    func muestras(_ inicio: Date, _ fin: Date) -> [MuestraSalud] {
+        if let ya = filtradas[inicio] { return ya }
+        let nuevas = muestrasQueCuentan(fuente: fuente, dia: inicio, finDia: fin, calendario: calendario)
+        filtradas[inicio] = nuevas
+        return nuevas
+    }
+
     while dia < fin {
-        if let e = estresDia(dia: dia, fuente: fuente, calendario: calendario) {
+        if let e = estresDia(dia: dia, fuente: fuente, calendario: calendario, muestras: muestras) {
             resultado.append(e)
         }
         guard let siguiente = calendario.date(byAdding: .day, value: 1, to: dia) else { break }

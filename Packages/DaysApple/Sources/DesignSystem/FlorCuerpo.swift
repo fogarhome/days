@@ -32,6 +32,7 @@ public struct FlorCuerpo: View {
     @Environment(\.cuerpoEnMovimiento) private var enMovimiento
     @Environment(\.accessibilityReduceMotion) private var reducir
     @Environment(\.dynamicTypeSize) private var letra
+    @Environment(\.redactionReasons) private var tapado
 
     public init(petalos: [Petalo], elegido: Binding<DatoCuerpo?>) {
         self.petalos = petalos
@@ -140,7 +141,7 @@ public struct FlorCuerpo: View {
     }
 
     private func cifra(_ petalo: Petalo) -> some View {
-        Text(petalo.cifra)
+        Text(tapado.isEmpty ? petalo.cifra : "00") // al cargar, una barra del ancho de una cifra
             .font(.title.weight(.bold))
             .monospacedDigit()
             .contentTransition(.numericText())
@@ -154,6 +155,7 @@ public struct FlorCuerpo: View {
                 Text(petalo.dato.nombre)
             }
             .font(.footnote.weight(.semibold))
+            .unredacted()
         }
         .fixedSize()
         .foregroundStyle(Color(DaysColor.tinta))
@@ -170,7 +172,7 @@ public struct FlorCuerpo: View {
     }
 
     private func fila(_ petalo: Petalo) -> some View {
-        let nombre = Text(petalo.dato.nombre).fontWeight(.semibold)
+        let nombre = Text(petalo.dato.nombre).fontWeight(.semibold).unredacted()
         let estado = Text(petalo.estado.prefix(1).uppercased() + petalo.estado.dropFirst())
             .font(.footnote)
             .foregroundStyle(Color(DaysColor.tinta2))

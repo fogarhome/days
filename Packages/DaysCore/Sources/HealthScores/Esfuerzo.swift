@@ -165,10 +165,12 @@ func esfuerzoDia(
 }
 
 /// Esfuerzos de cada día en `[desde, hasta)`.
+/// `resumenes`: desde 60 días antes de `desde`, si ya están calculados.
 public func esfuerzosDia(
     _ fuente: any FuenteDeSalud,
     desde: Date,
     hasta: Date,
+    resumenes ya: [ResumenDiario]? = nil,
     calendario: Calendar
 ) -> [EsfuerzoDia] {
     var resultado: [EsfuerzoDia] = []
@@ -176,20 +178,15 @@ public func esfuerzosDia(
     let fin = calendario.startOfDay(for: hasta)
     guard dia < fin else { return [] }
 
-    // Se lee todo una vez: antes cada día releía sus 60-90 días anteriores (O(n²)).
-    let hace90 = calendario.date(byAdding: .day, value: -91, to: dia)!
-    let hastaMemo = fin.addingTimeInterval(2 * 86_400)
-    let fuenteMemo = FuenteEnMemoria(TipoSalud.allCases.flatMap {
-        fuente.muestras($0, desde: hace90, hasta: hastaMemo)
-    })
-    let resumenes = resumenesDiarios(fuenteMemo,
-                                     desde: calendario.date(byAdding: .day, value: -60, to: dia)!,
-                                     hasta: fin, calendario: calendario)
-    let entrenos = maximosEntreno(fuenteMemo, desde: hace90, hasta: fin)
+    // Los resúmenes se calculan una vez: antes cada día releía sus 60-90 días anteriores (O(n²)).
+    let resumenes = ya ?? resumenesDiarios(fuente,
+                                           desde: calendario.date(byAdding: .day, value: -60, to: dia)!,
+                                           hasta: fin, calendario: calendario)
+    let entrenos = maximosEntreno(fuente, desde: calendario.date(byAdding: .day, value: -91, to: dia)!, hasta: fin)
 
     while dia < fin {
         let ref = pulsoReferencia(dia: dia, resumenes: resumenes, entrenos: entrenos, calendario: calendario)
-        if let e = esfuerzoDia(dia: dia, fuente: fuenteMemo, referencia: ref, calendario: calendario) {
+        if let e = esfuerzoDia(dia: dia, fuente: fuente, referencia: ref, calendario: calendario) {
             resultado.append(e)
         }
         guard let siguiente = calendario.date(byAdding: .day, value: 1, to: dia) else { break }

@@ -11,11 +11,12 @@ public func puntuacionesDeRecuperacion(
     calendario: Calendar
 ) -> [Date: Double] {
     var resultado: [Date: Double] = [:]
+    let series = construirSeries(resumenes: resumenes, calendario: calendario)
     var dia = calendario.startOfDay(for: desde)
     let fin = calendario.startOfDay(for: hasta)
 
     while dia <= fin {
-        let r = recuperacion(dia: dia, resumenes: resumenes, calendario: calendario)
+        let r = recuperacion(dia: dia, series: series, calendario: calendario)
         if case .lista(let puntuacion, _, _) = r {
             resultado[dia] = Double(puntuacion)
         }
@@ -50,13 +51,7 @@ public func motivoSinDato(
     let diaInicio = calendario.startOfDay(for: dia)
 
     // Construir series y excluidos
-    var series: [MetricaDiaria: [Date: Double]] = [:]
-    var excluidos: Set<Date> = []
-    for r in resumenes {
-        let d = calendario.startOfDay(for: r.dia)
-        if r.sinReloj { excluidos.insert(d) }
-        for (m, v) in r.valores { series[m, default: [:]][d] = v }
-    }
+    let (series, excluidos) = construirSeries(resumenes: resumenes, calendario: calendario)
 
     // ¿Hay resumen de ese día sin sinReloj?
     let resumen = resumenes.first { calendario.startOfDay(for: $0.dia) == diaInicio }

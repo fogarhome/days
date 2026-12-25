@@ -17,17 +17,21 @@ public struct HealthKitBridge: Sendable {
         try await salud.requestAuthorization(toShare: [], read: Set(tipos))
     }
 
-    /// Todo lo que hay en Salud en `[desde, hasta)`, sin normalizar. Si falla un tipo, los demás siguen.
-    public func leer(desde: Date, hasta: Date) async -> [MuestraSalud] {
+    /// Lo que hay en Salud de `tipos` en `[desde, hasta)`, sin normalizar. Si falla un tipo, los demás siguen.
+    public func leer(_ tipos: Set<TipoSalud>, desde: Date, hasta: Date) async -> [MuestraSalud] {
         await withTaskGroup(of: [MuestraSalud].self) { grupo in
-            for medida in Self.porMuestra {
+            for medida in Self.porMuestra where tipos.contains(medida.tipo) {
                 grupo.addTask { (try? await muestras(medida, desde: desde, hasta: hasta)) ?? [] }
             }
-            for medida in Self.porHoras {
+            for medida in Self.porHoras where tipos.contains(medida.tipo) {
                 grupo.addTask { (try? await sumas(medida, desde: desde, hasta: hasta)) ?? [] }
             }
-            grupo.addTask { (try? await sueno(desde: desde, hasta: hasta)) ?? [] }
-            grupo.addTask { (try? await entrenos(desde: desde, hasta: hasta)) ?? [] }
+            if tipos.contains(.sueno) {
+                grupo.addTask { (try? await sueno(desde: desde, hasta: hasta)) ?? [] }
+            }
+            if tipos.contains(.entreno) {
+                grupo.addTask { (try? await entrenos(desde: desde, hasta: hasta)) ?? [] }
+            }
             return await grupo.reduce(into: []) { $0 += $1 }
         }
     }

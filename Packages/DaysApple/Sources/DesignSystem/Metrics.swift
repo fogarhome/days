@@ -63,6 +63,8 @@ public enum Movimiento {
     public static let escalon = 0.05
     public static let colocar = Animation.spring(duration: 0.45, bounce: 0)
     public static let trazar = Animation.easeOut(duration: 0.6)
+    /// La sombra que cruza Cuerpo mientras carga.
+    public static let sombraDeCarga = Animation.linear(duration: 1.6).repeatForever(autoreverses: false)
     /// Con Reducir movimiento: fundidos de 200 ms.
     public static let reducido = Animation.easeOut(duration: 0.2)
 }
