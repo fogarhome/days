@@ -9,40 +9,23 @@ import SwiftUI
 struct SuenoCuerpo: View {
     let modelo: ModeloCuerpo
     let petalos: [FlorCuerpo.Petalo]
-    @Environment(\.procedenciaCuerpo) private var procedencia
     @Environment(\.dynamicTypeSize) private var letra
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Espacio.seccion) {
-                cabecera
-                TarjetaFogar(parrafos: modelo.nocheSuenoHoy.map {
-                    TextosFogar.sueno($0, zonaMinutos: modelo.sueno.dormido.zona)
-                } ?? TextosFogar.sinSueno(modelo.motivoSinDatoSueno))
-                if let noche = modelo.nocheSuenoHoy {
-                    seccion("Tu noche") { TarjetaTuNoche(noche: noche, datos: modelo.sueno, calendario: modelo.calendario) }
-                    seccion("Cómo ha ido") { fichas }
+        PaginaDetalle(dato: .sueno, modelo: modelo, petalos: petalos) {
+            cabecera
+            TarjetaFogar(parrafos: modelo.nocheSuenoHoy.map {
+                TextosFogar.sueno($0, zonaMinutos: modelo.sueno.dormido.zona)
+            } ?? TextosFogar.sinNoche(modelo.motivoSinDatoSueno, midio: "tu sueño"))
+            if let noche = modelo.nocheSuenoHoy {
+                SeccionDetalle("Tu noche") {
+                    TarjetaTuNoche(noche: noche, datos: modelo.sueno, calendario: modelo.calendario)
                 }
-                if modelo.sueno.minutos14.contains(where: { $0 != nil }) {
-                    seccion("Últimas dos semanas") { TarjetaSemanasSueno(modelo: modelo) }
-                }
+                SeccionDetalle("Cómo ha ido") { fichas }
             }
-            .padding(.horizontal, Espacio.margen)
-            .padding(.vertical, Espacio.grupo)
-            .background(alignment: .top) { HumoCuerpo(petalos: petalos, elegido: nil, solo: .sueno) }
-        }
-        .foregroundStyle(Color(DaysColor.tinta))
-        .background(Color(DaysColor.fondoCuerpo))
-        .scrollEdgeEffectStyle(.hard, for: .top)
-        .navigationTitle("Sueño")
-        .navigationSubtitle(TextosCuerpo.subtitulo(hoy: modelo.hoy, calendario: modelo.calendario, procedencia))
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func seccion(_ titulo: String, @ViewBuilder _ contenido: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: Espacio.pastillaH) {
-            Text(titulo).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
-            contenido()
+            if modelo.sueno.minutos14.contains(where: { $0 != nil }) {
+                SeccionDetalle("Últimas dos semanas") { TarjetaSemanasSueno(modelo: modelo) }
+            }
         }
     }
 
@@ -52,7 +35,7 @@ struct SuenoCuerpo: View {
         VStack(spacing: Espacio.margen) {
             PetaloDeCerca(.sueno, petalos: petalos)
             VStack(spacing: 4) {
-                LeyendaZona(texto: textoZona).font(.subheadline.weight(.medium))
+                LeyendaZona(texto: TextosCuerpo.textoZona(modelo.resumen.sueno)).font(.subheadline.weight(.medium))
                 if modelo.puntuacionSuenoHoy?.referenciaProvisional == true {
                     Text("Provisional: de momento la comparo con 8 h").font(.footnote)
                 }
@@ -61,18 +44,6 @@ struct SuenoCuerpo: View {
             .frame(maxWidth: .infinity)
             if modelo.nocheSuenoHoy != nil { tiempos }
         }
-    }
-
-    private var textoZona: String {
-        let d = modelo.resumen.sueno
-        guard let zona = d.zona else { return "Todavía no conozco tu zona" }
-        let inicio = switch d.posicion {
-        case .dentro:    "En tu zona"
-        case .porDebajo: "Por debajo de tu zona"
-        case .porEncima: "Por encima de tu zona"
-        case nil:        "Tu zona normal"
-        }
-        return "\(inicio), de \(Int(zona.lowerBound.rounded())) a \(Int(zona.upperBound.rounded()))"
     }
 
     @ViewBuilder private var tiempos: some View {
@@ -125,23 +96,6 @@ struct SuenoCuerpo: View {
                 estado: estado, valor: f.dato.valor, zona: f.dato.zona
             )
         }
-    }
-}
-
-/// La muestra gris de tu zona y lo que significa.
-struct LeyendaZona: View {
-    let texto: String
-
-    var body: some View {
-        HStack(spacing: Espacio.elementoEnGrupo) {
-            RoundedRectangle(cornerRadius: Radio.asa)
-                .fill(Color(DaysColor.zona))
-                .frame(width: 20, height: 14)
-                .accessibilityHidden(true)
-            Text(texto)
-        }
-        .foregroundStyle(Color(DaysColor.tinta2))
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -260,62 +214,13 @@ extension NocheSueno {
 private struct TarjetaSemanasSueno: View {
     let modelo: ModeloCuerpo
     @State private var vista = Vista.puntos
-    @Environment(\.dynamicTypeSize) private var letra
 
     private enum Vista: String, CaseIterable {
         case puntos = "Puntos", horas = "Horas", horario = "Horario"
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Espacio.pastillaH) {
-            selector
-            AlVerse { visible in grafica(visible) }
-                .frame(height: Espacio.graficaCorta)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(vista.rawValue), últimas dos semanas")
-                .accessibilityValue(frase)
-            HStack {
-                Text(TextosCuerpo.diaCorto(
-                    modelo.calendario.date(byAdding: .day, value: -13, to: modelo.hoy)!, calendario: modelo.calendario
-                ))
-                Spacer()
-                Text("Hoy")
-            }
-            .font(.footnote)
-            .foregroundStyle(Color(DaysColor.tinta2))
-            .accessibilityHidden(true)
-            Text(frase).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(Espacio.margen)
-        .tarjetaCristal()
-        .sensoryFeedback(.selection, trigger: vista)
-    }
-
-    private var selector: some View {
-        let forma = letra.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
-        return forma {
-            ForEach(Vista.allCases, id: \.self) { v in
-                Button { vista = v } label: {
-                    Text(v.rawValue)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .padding(.horizontal, 4)
-                        .frame(maxWidth: .infinity, minHeight: Espacio.toqueMinimo)
-                        .elegible(v == vista, en: RoundedRectangle(cornerRadius: 18, style: .continuous), libre: .clear)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(EstiloPulsable())
-                .accessibilityAddTraits(v == vista ? .isSelected : [])
-            }
-        }
-        .padding(3)
-        .background(Color(DaysColor.casilla), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
-        .animation(Movimiento.reducido, value: vista)
-    }
-
-    private var puntos: [Double?] {
-        modelo.resumen.dosSemanas.first { $0.dato == .sueno }?.valores ?? []
+        TarjetaSemanas(vistas: Vista.allCases, vista: $vista, frase: frase, modelo: modelo) { grafica($0) }
     }
 
     private var frase: String {
@@ -341,20 +246,10 @@ private struct TarjetaSemanasSueno: View {
 
     @ViewBuilder private func grafica(_ visible: Bool) -> some View {
         switch vista {
-        case .puntos:  curva(puntos, modelo.resumen.sueno.zona, margen: 6, visible)
-        case .horas:   curva(modelo.sueno.minutos14, modelo.sueno.dormido.zona, margen: 20, visible)
+        case .puntos:  CurvaSemanas(.sueno, modelo.resumen.puntos14(.sueno), zona: modelo.resumen.sueno.zona, margen: 6, visible: visible)
+        case .horas:   CurvaSemanas(.sueno, modelo.sueno.minutos14, zona: modelo.sueno.dormido.zona, margen: 20, visible: visible)
         case .horario: horario
         }
-    }
-
-    private func curva(_ valores: [Double?], _ zona: ClosedRange<Double>?, margen: Double, _ visible: Bool) -> some View {
-        let vistos = valores.compactMap(\.self) + [zona?.lowerBound, zona?.upperBound].compactMap(\.self)
-        return CurvaSobreZona(
-            puntos: valores.enumerated().map { .init(x: Double($0), y: $1) },
-            franja: zona.map { z in (0..<14).map { .init(x: Double($0), zona: z) } } ?? [],
-            dato: .sueno, x: -0.4...13.8, y: (vistos.min() ?? 0) - margen...(vistos.max() ?? 100) + margen,
-            grosor: 3.5, liso: true, visible: visible
-        )
     }
 
     /// De arriba abajo, de cuando te acuestas a cuando te levantas.

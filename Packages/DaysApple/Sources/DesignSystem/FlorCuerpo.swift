@@ -346,12 +346,15 @@ private struct TramoZona: Shape {
 public struct PetaloDeCerca: View {
     private let dato: DatoCuerpo
     private let petalos: [FlorCuerpo.Petalo]
+    private let sinCifra: String
     @State private var abierto = false
     @Environment(\.cuerpoEnMovimiento) private var enMovimiento
     @Environment(\.accessibilityReduceMotion) private var reducir
 
-    public init(_ dato: DatoCuerpo, petalos: [FlorCuerpo.Petalo]) {
+    /// `sinCifra`: lo que se lee en el hueco cuando hoy no hay valor.
+    public init(_ dato: DatoCuerpo, petalos: [FlorCuerpo.Petalo], sinCifra: String = "Sin\ndatos") {
         self.dato = dato
+        self.sinCifra = sinCifra
         self.petalos = petalos
     }
 
@@ -417,7 +420,7 @@ public struct PetaloDeCerca: View {
                 if petalo.valor != nil {
                     Text(petalo.cifra).font(.system(size: 68, weight: .bold)).monospacedDigit()
                 } else {
-                    Text("Sin\ndatos").font(.headline).multilineTextAlignment(.center)
+                    Text(sinCifra).font(.headline).multilineTextAlignment(.center)
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // cabe en el hueco del pétalo
                 }
             }

@@ -343,6 +343,7 @@ En la pantalla Cuerpo manda esta sección sobre el resto del documento, incluido
 | Cambia durante el día | Curva sobre tu zona de cada hora, con huecos si faltan horas |
 | Se mide una vez por noche | Hilo vertical con bolita |
 | Se va sumando | Carril horizontal |
+| Suma o resta puntos | Balanza: desde el centro, a la derecha suma y a la izquierda resta |
 | Dos semanas | Tendencia sobre tu zona, con huecos los días sin dato |
 
 **Cristal.** Liquid Glass del sistema, solo en navegación y controles. Las tarjetas son translúcidas con filo de luz, sin desenfoque. Con Reducir transparencia o Aumentar contraste son opacas y no hay humo.
@@ -354,6 +355,8 @@ En la pantalla Cuerpo manda esta sección sobre el resto del documento, incluido
 **Tu estado.** Si dos o más señales de la noche se salen, Fogar pregunta en su tarjeta: nombra las señales y ofrece Enfermo, Resaca, Cansancio y Estoy bien. Resaca y Cansancio cuentan como Descansando hasta mañana; el motivo no se guarda. Después dice qué ha apuntado, con «Cambiar» y «Deshacer». La hoja «¿Cómo estás?» enseña los cuatro estados, hasta cuándo (siempre con fecha, nunca días que faltan) y qué cambia. Volver a abrirla no alarga el plazo. Lo elegido va en tinta invertida, sin color ni tic.
 
 **Sueño.** Su detalle abre con la flor de cerca: el pétalo de Sueño arriba, con su cifra dentro, y los demás de fondo. Debajo: Fogar, Tu noche (fases en carriles y cuánto de cada una; tocar una atenúa las demás), Cómo ha ido (fichas con hilo) y Últimas dos semanas (Puntos, Horas, Horario). Todo el humo es azul. Las fases son tres tonos del azul de Sueño, siempre con su nombre. Sin datos, la flor se queda vacía y Fogar lo explica.
+
+**Recuperación.** Mismo molde: su pétalo de cerca, Fogar, Qué la mueve hoy y Últimas dos semanas (Puntos, Variabilidad, Pulso). Todo el humo es verde. «Qué la mueve hoy» es una cuenta que se puede leer: 70, lo que sale con todo como siempre, más o menos los puntos de cada señal, hasta la cifra del pétalo. Tiene que cuadrar siempre. Las señales van de la que más mueve a la que menos, con su valor y dónde cae, y cada una abre su detalle. Sumar va en verde y restar en gris, con su signo; un 0 es lo normal. 70 no es una meta ni tu zona, y no se pinta como tal. Mientras te conoce se ven las señales, sin cuenta.
 
 **Movimiento.**
 | Qué | Cómo |

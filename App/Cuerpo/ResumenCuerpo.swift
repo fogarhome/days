@@ -130,7 +130,7 @@ struct ResumenCuerpo: View {
         .toolbar { ToolbarItem(placement: .topBarTrailing) { botonEstado } }
         .navigationDestination(for: DetalleCuerpo.self) { destino in
             switch destino {
-            case .recuperacion:   DetalleRecuperacion(modelo: modelo)
+            case .recuperacion:   RecuperacionCuerpo(modelo: modelo, petalos: petalos)
             case .sueno:          SuenoCuerpo(modelo: modelo, petalos: petalos)
             case .energiaEstres:   EstresEnergiaCuerpo(modelo: modelo)
             case .esfuerzo:       DetalleEsfuerzo(modelo: modelo, mostrarRango: estado == .activo)
