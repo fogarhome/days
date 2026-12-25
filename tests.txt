@@ -1,0 +1,200 @@
+Test Case '-[DaysTests.ComponentesTests testAnillo74AX5]' passed (0.069 seconds).
+Test Case '-[DaysTests.ComponentesTests testAnillo74Claro]' started.
+Test Case '-[DaysTests.ComponentesTests testAnillo74Claro]' passed (0.062 seconds).
+Test Case '-[DaysTests.ComponentesTests testAnilloMensaje]' started.
+Test Case '-[DaysTests.ComponentesTests testAnilloMensaje]' passed (0.066 seconds).
+Test Case '-[DaysTests.ComponentesTests testAnilloPequeno74]' started.
+Test Case '-[DaysTests.ComponentesTests testAnilloPequeno74]' passed (0.066 seconds).
+Test Case '-[DaysTests.ComponentesTests testBarraEstres]' started.
+Test Case '-[DaysTests.ComponentesTests testBarraEstres]' passed (0.092 seconds).
+Test Case '-[DaysTests.ComponentesTests testBarraEstresHuecos]' started.
+Test Case '-[DaysTests.ComponentesTests testBarraEstresHuecos]' passed (0.085 seconds).
+Test Case '-[DaysTests.ComponentesTests testBarrasZonas]' started.
+Test Case '-[DaysTests.ComponentesTests testBarrasZonas]' passed (0.067 seconds).
+Test Case '-[DaysTests.ComponentesTests testComponentesC3AX5]' started.
+Test Case '-[DaysTests.ComponentesTests testComponentesC3AX5]' passed (0.403 seconds).
+Test Case '-[DaysTests.ComponentesTests testCurvaEnergia]' started.
+Test Case '-[DaysTests.ComponentesTests testCurvaEnergia]' passed (0.413 seconds).
+Test Case '-[DaysTests.ComponentesTests testFilaAX5]' started.
+Test Case '-[DaysTests.ComponentesTests testFilaAX5]' passed (0.088 seconds).
+Test Case '-[DaysTests.ComponentesTests testFilaEstadoLargo]' started.
+Test Case '-[DaysTests.ComponentesTests testFilaEstadoLargo]' passed (0.083 seconds).
+Test Case '-[DaysTests.ComponentesTests testFilaNormal]' started.
+Test Case '-[DaysTests.ComponentesTests testFilaNormal]' passed (0.086 seconds).
+Test Case '-[DaysTests.ComponentesTests testFlorConUnDatoElegido]' started.
+Test Case '-[DaysTests.ComponentesTests testFlorConUnDatoElegido]' passed (1.327 seconds).
+Test Case '-[DaysTests.ComponentesTests testGrafica30d]' started.
+Test Case '-[DaysTests.ComponentesTests testGrafica30d]' passed (0.101 seconds).
+Test Case '-[DaysTests.ComponentesTests testGraficaConHuecos]' started.
+Test Case '-[DaysTests.ComponentesTests testGraficaConHuecos]' passed (0.078 seconds).
+Test Case '-[DaysTests.ComponentesTests testGraficaSinBanda]' started.
+Test Case '-[DaysTests.ComponentesTests testGraficaSinBanda]' passed (0.066 seconds).
+Test Case '-[DaysTests.ComponentesTests testGraficaUnPunto]' started.
+Test Case '-[DaysTests.ComponentesTests testGraficaUnPunto]' passed (0.079 seconds).
+Test Case '-[DaysTests.ComponentesTests testGraficaVacia]' started.
+Test Case '-[DaysTests.ComponentesTests testGraficaVacia]' passed (0.051 seconds).
+Test Case '-[DaysTests.ComponentesTests testHipnogramaAX5]' started.
+Test Case '-[DaysTests.ComponentesTests testHipnogramaAX5]' passed (0.060 seconds).
+Test Case '-[DaysTests.ComponentesTests testHipnogramaClaro]' started.
+Test Case '-[DaysTests.ComponentesTests testHipnogramaClaro]' passed (0.059 seconds).
+Test Case '-[DaysTests.ComponentesTests testHipnogramaNormal]' started.
+Test Case '-[DaysTests.ComponentesTests testHipnogramaNormal]' passed (0.059 seconds).
+Test Case '-[DaysTests.ComponentesTests testHipnogramaSinFases]' started.
+Test Case '-[DaysTests.ComponentesTests testHipnogramaSinFases]' passed (0.056 seconds).
+Test Case '-[DaysTests.ComponentesTests testMedidoresDeZona]' started.
+Test Case '-[DaysTests.ComponentesTests testMedidoresDeZona]' passed (0.073 seconds).
+Test Case '-[DaysTests.ComponentesTests testPorQue]' started.
+Test Case '-[DaysTests.ComponentesTests testPorQue]' passed (0.055 seconds).
+Test Case '-[DaysTests.ComponentesTests testTecladoAvisos]' started.
+2026-12-25 00:37:40.031736+0000 Days[11849:42871] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-25 00:37:40.543366+0000 Days[11849:42871] fopen failed for data file: errno = 2 (No such file or directory)
+Test Case '-[DaysTests.ComponentesTests testTecladoAvisos]' passed (2.792 seconds).
+Test Case '-[DaysTests.ComponentesTests testTecladoLetras]' started.
+Test Case '-[DaysTests.ComponentesTests testTecladoLetras]' passed (1.128 seconds).
+Test Case '-[DaysTests.ComponentesTests testTecladoNumerosYSimbolos]' started.
+Test Case '-[DaysTests.ComponentesTests testTecladoNumerosYSimbolos]' passed (0.972 seconds).
+Test Case '-[DaysTests.ComponentesTests testTecladoVoz]' started.
+Test Case '-[DaysTests.ComponentesTests testTecladoVoz]' passed (0.345 seconds).
+Test Case '-[DaysTests.ComponentesTests testTendencia]' started.
+Test Case '-[DaysTests.ComponentesTests testTendencia]' passed (0.118 seconds).
+Test Suite 'ComponentesTests' passed at 2026-12-25 00:37:44.327.
+	 Executed 32 tests, with 0 failures (0 unexpected) in 9.278 (9.301) seconds
+Test Suite 'CuerpoTests' started at 2026-12-25 00:37:44.328.
+Test Case '-[DaysTests.CuerpoTests testDetalleCalibrando]' started.
+Test Case '-[DaysTests.CuerpoTests testDetalleCalibrando]' passed (0.590 seconds).
+Test Case '-[DaysTests.CuerpoTests testDetallePulsoAX5]' started.
+Test Case '-[DaysTests.CuerpoTests testDetallePulsoAX5]' passed (2.560 seconds).
+Test Case '-[DaysTests.CuerpoTests testDetallePulsoEnfermo]' started.
+Test Case '-[DaysTests.CuerpoTests testDetallePulsoEnfermo]' passed (2.101 seconds).
+Test Case '-[DaysTests.CuerpoTests testDetallePulsoNormal]' started.
+Test Case '-[DaysTests.CuerpoTests testDetallePulsoNormal]' passed (2.168 seconds).
+Test Case '-[DaysTests.CuerpoTests testDetalleRecuperacion]' started.
+Test Case '-[DaysTests.CuerpoTests testDetalleRecuperacion]' passed (2.250 seconds).
+Test Case '-[DaysTests.CuerpoTests testDetalleRecuperacionAX5]' started.
+Test Case '-[DaysTests.CuerpoTests testDetalleRecuperacionAX5]' passed (2.921 seconds).
+Test Case '-[DaysTests.CuerpoTests testDetalleRecuperacionEnfermo]' started.
+Test Case '-[DaysTests.CuerpoTests testDetalleRecuperacionEnfermo]' passed (2.599 seconds).
+Test Case '-[DaysTests.CuerpoTests testDetalleSinDato]' started.
+Test Case '-[DaysTests.CuerpoTests testDetalleSinDato]' passed (2.064 seconds).
+Test Case '-[DaysTests.CuerpoTests testDuracionEntreno]' started.
+Test Case '-[DaysTests.CuerpoTests testDuracionEntreno]' passed (0.004 seconds).
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoAX5]' started.
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoAX5]' passed (3.355 seconds).
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoEnfermo]' started.
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoEnfermo]' passed (2.373 seconds).
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoEntrenoFuerte]' started.
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoEntrenoFuerte]' passed (3.144 seconds).
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoNormal]' started.
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoNormal]' passed (2.305 seconds).
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoSinDato]' started.
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoSinDato]' passed (1.958 seconds).
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoSinRangoLesionado]' started.
+Test Case '-[DaysTests.CuerpoTests testEsfuerzoSinRangoLesionado]' passed (2.072 seconds).
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaAX5]' started.
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaAX5]' passed (3.606 seconds).
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaEntreno]' started.
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaEntreno]' passed (4.035 seconds).
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaNormal]' started.
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaNormal]' passed (2.746 seconds).
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaPocoSueno]' started.
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaPocoSueno]' passed (2.669 seconds).
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaSinDato]' started.
+Test Case '-[DaysTests.CuerpoTests testEstresEnergiaSinDato]' passed (1.794 seconds).
+Test Case '-[DaysTests.CuerpoTests testFogarCuentaLoQueHay]' started.
+Test Case '-[DaysTests.CuerpoTests testFogarCuentaLoQueHay]' passed (6.166 seconds).
+Test Case '-[DaysTests.CuerpoTests testHoraDelDiaConCambioDeHora]' started.
+Test Case '-[DaysTests.CuerpoTests testHoraDelDiaConCambioDeHora]' passed (0.006 seconds).
+Test Case '-[DaysTests.CuerpoTests testLaPosicionSaleDeTuZona]' started.
+Test Case '-[DaysTests.CuerpoTests testLaPosicionSaleDeTuZona]' passed (0.004 seconds).
+Test Case '-[DaysTests.CuerpoTests testLesionadoNoComparaElEsfuerzo]' started.
+Test Case '-[DaysTests.CuerpoTests testLesionadoNoComparaElEsfuerzo]' passed (2.067 seconds).
+Test Case '-[DaysTests.CuerpoTests testMotivoEsfuerzoSinDatoEsSiempreDelDia]' started.
+Test Case '-[DaysTests.CuerpoTests testMotivoEsfuerzoSinDatoEsSiempreDelDia]' passed (0.003 seconds).
+Test Case '-[DaysTests.CuerpoTests testPalabraEsfuerzoEnLosBordes]' started.
+Test Case '-[DaysTests.CuerpoTests testPalabraEsfuerzoEnLosBordes]' passed (0.004 seconds).
+Test Case '-[DaysTests.CuerpoTests testPalabraEstresEnLosBordes]' started.
+Test Case '-[DaysTests.CuerpoTests testPalabraEstresEnLosBordes]' passed (0.004 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenAX5]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenAX5]' passed (18.894 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenCalibrando]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenCalibrando]' passed (8.654 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenEditarTarjetas]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenEditarTarjetas]' passed (0.747 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenEnfermoAviso]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenEnfermoAviso]' passed (10.782 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenEstadoLesionado]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenEstadoLesionado]' passed (10.031 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenNormal]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenNormal]' passed (10.541 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenNormalClaro]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenNormalClaro]' passed (10.687 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenPocoSueno]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenPocoSueno]' passed (11.340 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenPocoSuenoClaro]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenPocoSuenoClaro]' passed (11.118 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenSinDato]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenSinDato]' passed (7.792 seconds).
+Test Case '-[DaysTests.CuerpoTests testResumenTarjetasOcultas]' started.
+Test Case '-[DaysTests.CuerpoTests testResumenTarjetasOcultas]' passed (4.228 seconds).
+Test Case '-[DaysTests.CuerpoTests testSinRecuperacionNoHayEnergia]' started.
+Test Case '-[DaysTests.CuerpoTests testSinRecuperacionNoHayEnergia]' passed (0.384 seconds).
+Test Case '-[DaysTests.CuerpoTests testSuenoAX5]' started.
+Test Case '-[DaysTests.CuerpoTests testSuenoAX5]' passed (2.520 seconds).
+Test Case '-[DaysTests.CuerpoTests testSuenoNecesario]' started.
+Test Case '-[DaysTests.CuerpoTests testSuenoNecesario]' passed (2.866 seconds).
+Test Case '-[DaysTests.CuerpoTests testSuenoNormal]' started.
+Test Case '-[DaysTests.CuerpoTests testSuenoNormal]' passed (2.353 seconds).
+Test Case '-[DaysTests.CuerpoTests testSuenoPocoSueno]' started.
+Test Case '-[DaysTests.CuerpoTests testSuenoPocoSueno]' passed (2.462 seconds).
+Test Case '-[DaysTests.CuerpoTests testSuenoSinDato]' started.
+Test Case '-[DaysTests.CuerpoTests testSuenoSinDato]' passed (1.971 seconds).
+Test Case '-[DaysTests.CuerpoTests testSuenoSinFases]' started.
+Test Case '-[DaysTests.CuerpoTests testSuenoSinFases]' passed (2.291 seconds).
+Test Case '-[DaysTests.CuerpoTests testTextoEstadoPildora]' started.
+Test Case '-[DaysTests.CuerpoTests testTextoEstadoPildora]' passed (0.002 seconds).
+Test Case '-[DaysTests.CuerpoTests testTiendaSigueSinCuerpo]' started.
+Test Case '-[DaysTests.CuerpoTests testTiendaSigueSinCuerpo]' passed (0.019 seconds).
+Test Suite 'CuerpoTests' passed at 2026-12-25 00:40:39.618.
+	 Executed 47 tests, with 0 failures (0 unexpected) in 175.249 (175.291) seconds
+Test Suite 'DictadoTests' started at 2026-12-25 00:40:39.619.
+Test Case '-[DaysTests.DictadoTests testAbrirConIdQueNoCoincidenNoCambiaEstado]' started.
+Test Case '-[DaysTests.DictadoTests testAbrirConIdQueNoCoincidenNoCambiaEstado]' passed (0.367 seconds).
+Test Case '-[DaysTests.DictadoTests testCancelarCortaLaConexion]' started.
+Test Case '-[DaysTests.DictadoTests testCancelarCortaLaConexion]' passed (0.221 seconds).
+Test Case '-[DaysTests.DictadoTests testCancelarNoDejaResultado]' started.
+Test Case '-[DaysTests.DictadoTests testCancelarNoDejaResultado]' passed (0.006 seconds).
+Test Case '-[DaysTests.DictadoTests testConversorNoRepiteNiPierdeAudio]' started.
+Test Case '-[DaysTests.DictadoTests testConversorNoRepiteNiPierdeAudio]' passed (0.044 seconds).
+Test Case '-[DaysTests.DictadoTests testCredencialDejaSinConfigurar]' started.
+Test Case '-[DaysTests.DictadoTests testCredencialDejaSinConfigurar]' passed (0.028 seconds).
+Test Case '-[DaysTests.DictadoTests testNivel]' started.
+Test Case '-[DaysTests.DictadoTests testNivel]' passed (0.001 seconds).
+Test Case '-[DaysTests.DictadoTests testPantallaAX5]' started.
+Test Case '-[DaysTests.DictadoTests testPantallaAX5]' passed (0.394 seconds).
+Test Case '-[DaysTests.DictadoTests testPantallaConfigurada]' started.
+Test Case '-[DaysTests.DictadoTests testPantallaConfigurada]' passed (0.275 seconds).
+Test Case '-[DaysTests.DictadoTests testPantallaDireccionNoValida]' started.
+Test Case '-[DaysTests.DictadoTests testPantallaDireccionNoValida]' passed (0.183 seconds).
+Test Case '-[DaysTests.DictadoTests testPantallaSinConfigurar]' started.
+Test Case '-[DaysTests.DictadoTests testPantallaSinConfigurar]' passed (0.192 seconds).
+Test Case '-[DaysTests.DictadoTests testSiElServidorCortaSeEntregaLoLlegado]' started.
+Test Case '-[DaysTests.DictadoTests testSiElServidorCortaSeEntregaLoLlegado]' passed (0.025 seconds).
+Test Case '-[DaysTests.DictadoTests testSinConexionLoDiceSinEsperarAParar]' started.
+Test Case '-[DaysTests.DictadoTests testSinConexionLoDiceSinEsperarAParar]' passed (0.021 seconds).
+Test Case '-[DaysTests.DictadoTests testTomaCompletaDejaResultadoConIdDeOrden]' started.
+Test Case '-[DaysTests.DictadoTests testTomaCompletaDejaResultadoConIdDeOrden]' passed (0.018 seconds).
+Test Case '-[DaysTests.DictadoTests testVuelveATuApp]' started.
+Test Case '-[DaysTests.DictadoTests testVuelveATuApp]' passed (0.077 seconds).
+Test Case '-[DaysTests.DictadoTests testVuelveATuAppAX5]' started.
+Test Case '-[DaysTests.DictadoTests testVuelveATuAppAX5]' passed (0.076 seconds).
+Test Case '-[DaysTests.DictadoTests testVuelveATuAppSinConexion]' started.
+Test Case '-[DaysTests.DictadoTests testVuelveATuAppSinConexion]' passed (0.064 seconds).
+Test Suite 'DictadoTests' passed at 2026-12-25 00:40:41.620.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 1.990 (2.001) seconds
+Test Suite 'DaysTests.xctest' passed at 2026-12-25 00:40:41.621.
+	 Executed 106 tests, with 0 failures (0 unexpected) in 205.441 (205.542) seconds
+Test Suite 'All tests' passed at 2026-12-25 00:40:41.622.
+	 Executed 106 tests, with 0 failures (0 unexpected) in 205.441 (205.544) seconds
+2026-12-25 00:42:38.184 xcodebuild[2706:13577] [MT] IDETestOperationsObserverDebug: 624.859 elapsed -- Testing started completed.
+** TEST SUCCEEDED **
+Testing started
