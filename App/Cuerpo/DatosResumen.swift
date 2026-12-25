@@ -41,6 +41,10 @@ struct DatosResumen {
         }
     }
 
+    func puntos14(_ dato: DatoCuerpo) -> [Double?] {
+        dosSemanas.first { $0.dato == dato }?.valores ?? []
+    }
+
     /// Enfermo, lesionado o descansando, el esfuerzo se enseña sin compararlo.
     func sinCompararEsfuerzo() -> DatosResumen {
         var d = self

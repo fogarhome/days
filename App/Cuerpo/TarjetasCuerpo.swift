@@ -183,19 +183,12 @@ struct FichasNoche: View {
     }
 
     private func ficha(_ aporte: AporteRecuperacion) -> some View {
-        // Mientras te conoce hay valor de hoy, pero todavía no hay zona.
-        let hoy = modelo.resumenes.last?.valores[aporte.metrica]
-        let (valor, zona, estado): (Double?, ClosedRange<Double>?, String) = switch aporte.lectura {
-        case .lista(let v, _, let banda, let e, _):
-            (v, banda, e == .normal ? "En tu zona" : e == .porEncima ? "Por encima" : "Por debajo")
-        case .calibrando: (hoy, nil, TextosCuerpo.enZonaCorto(nil))
-        // Con menos de dos noches antes, la lectura es `sinDato` aunque hoy sí haya valor.
-        case .sinDato:    (hoy, nil, hoy == nil ? "Sin dato" : TextosCuerpo.enZonaCorto(nil))
-        }
+        let hoy = modelo.lecturaDeHoy(aporte)
         return FichaHilo(
             nombre: TextosCuerpo.nombreFicha(aporte.senal), icono: TextosCuerpo.iconoSenal(aporte.senal),
-            texto: valor.map { TextosCuerpo.valorConUnidad($0, metrica: aporte.metrica) },
-            unidad: TextosCuerpo.unidadMetrica(aporte.metrica), estado: estado, valor: valor, zona: zona
+            texto: hoy.valor.map { TextosCuerpo.valorConUnidad($0, metrica: aporte.metrica) },
+            unidad: TextosCuerpo.unidadMetrica(aporte.metrica), estado: hoy.valor == nil ? "Sin dato" : TextosCuerpo.enZonaCorto(hoy.posicion),
+            valor: hoy.valor, zona: hoy.zona
         )
     }
 }

@@ -124,36 +124,46 @@ func recuperacion(dia: Date, series datos: SeriesDiarias, calendario: Calendar) 
         return .calibrando(faltan: faltan)
     }
 
-    // Calcular aportes numéricos
-    var sumaPesos = 0.0
-    var sumaD = 0.0
-
-    for ap in aportes {
-        guard let a = ap.aporte else { continue }
-        sumaPesos += ap.senal.peso
-        sumaD += ap.senal.peso * a
-    }
-
-    let d: Double
-    if sumaPesos > 0 {
-        d = sumaD / sumaPesos
-    } else {
-        d = 0
-    }
-
-    let puntuacionCruda: Double
-    if d >= 0 {
-        puntuacionCruda = 70 + 30 * min(d / 1.8, 1)
-    } else {
-        puntuacionCruda = 70 + 69 * max(d / 3, -1)
-    }
-
-    let puntuacion = min(100, max(1, Int(puntuacionCruda.rounded())))
+    let puntuacion = puntuacion(aportes: aportes)
 
     // Confianza: la más baja entre VFC y pulso que estén .lista
     let confianza = confianzaMinima(vfc: aporteVFC.lectura, pulso: aportePulso.lectura)
 
     return .lista(puntuacion: puntuacion, confianza: confianza, aportes: aportes)
+}
+
+/// La puntuación con todas las señales en su valor de siempre.
+public let partidaRecuperacion = 70
+
+/// La puntuación sin redondear y lo que pone o quita cada señal que cuenta: suman la diferencia con la de partida.
+private func desglose(_ aportes: [AporteRecuperacion]) -> (total: Double, partes: [(senal: SenalRecuperacion, puntos: Double)]) {
+    let partida = Double(partidaRecuperacion)
+    let conDato = aportes.compactMap { ap in ap.aporte.map { (senal: ap.senal, peso: ap.senal.peso, valor: $0) } }
+    let pesos = conDato.map(\.peso).reduce(0, +)
+    guard pesos > 0 else { return (partida, []) }
+    let d = conDato.map { $0.peso * $0.valor }.reduce(0, +) / pesos
+    // Subir y bajar tienen pendientes distintas: manda el signo del conjunto, y se topa en 100 y en 1.
+    let tope = d >= 0 ? 1.8 : 3.0
+    let porUnidad = (d >= 0 ? 100 - partida : partida - 1) / tope
+    let recorte = abs(d) > tope ? tope / abs(d) : 1
+    let partes = conDato.map { (senal: $0.senal, puntos: $0.peso * $0.valor / pesos * porUnidad * recorte) }
+    return (partida + d * recorte * porUnidad, partes)
+}
+
+func puntuacion(aportes: [AporteRecuperacion]) -> Int {
+    min(100, max(1, Int(desglose(aportes).total.rounded())))
+}
+
+/// Puntos enteros que pone o quita cada señal. Con `partidaRecuperacion` suman justo la puntuación.
+/// Las señales que no cuentan hoy no salen.
+public func puntosPorSenal(aportes: [AporteRecuperacion]) -> [SenalRecuperacion: Int] {
+    let partes = desglose(aportes).partes
+    var puntos = Dictionary(uniqueKeysWithValues: partes.map { ($0.senal, Int($0.puntos.rounded(.down))) })
+    // Lo que falta por redondear va a las señales que más cerca estaban del punto siguiente.
+    let faltan = puntuacion(aportes: aportes) - partidaRecuperacion - puntos.values.reduce(0, +)
+    let porResto = partes.map { ($0.senal, $0.puntos - $0.puntos.rounded(.down)) }.sorted { $0.1 > $1.1 }
+    for (senal, _) in porResto.prefix(max(0, faltan)) { puntos[senal, default: 0] += 1 }
+    return puntos
 }
 
 // MARK: - Privado

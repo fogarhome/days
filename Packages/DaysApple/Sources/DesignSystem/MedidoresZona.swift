@@ -111,6 +111,40 @@ public struct CarrilZona: View {
     }
 }
 
+/// Lo que suma o resta una señal: a la derecha del centro suma, a la izquierda resta.
+public struct BalanzaPuntos: View {
+    private let puntos: Int
+    private let tope: Int
+    private let visible: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducir
+
+    /// `tope`: los puntos que llenan medio carril.
+    public init(puntos: Int, tope: Int, visible: Bool = true) {
+        self.puntos = puntos
+        self.tope = tope
+        self.visible = visible
+    }
+
+    public var body: some View {
+        GeometryReader { geo in
+            let medio = geo.size.width / 2
+            let parte = CGFloat(min(abs(puntos), tope)) / CGFloat(max(1, tope))
+            let ancho = visible || reducir ? parte * medio : 0
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color(DaysColor.carril)).frame(height: 8)
+                Capsule()
+                    .fill(Color(puntos > 0 ? DaysColor.trazoRecuperacion : DaysColor.apagadoTrazo))
+                    .frame(width: puntos == 0 ? 0 : max(8, ancho), height: 8)
+                    .offset(x: puntos > 0 ? medio : medio - max(8, ancho))
+                Capsule().fill(Color(DaysColor.tinta)).frame(width: 2, height: 16).offset(x: medio - 1)
+            }
+            .animation(reducir ? nil : Movimiento.colocar, value: visible)
+        }
+        .frame(height: 16)
+        .accessibilityHidden(true) // la fila dice los puntos
+    }
+}
+
 #Preview("Medidores") {
     VStack(spacing: 30) {
         HStack(spacing: 30) {
@@ -120,6 +154,8 @@ public struct CarrilZona: View {
         }
         CarrilZona(valor: 5240, zona: 4200...7000)
         CarrilZona(valor: 0, zona: 20...40)
+        BalanzaPuntos(puntos: 6, tope: 15)
+        BalanzaPuntos(puntos: -12, tope: 15)
     }
     .padding()
     .background(Color(DaysColor.fondoCuerpo))

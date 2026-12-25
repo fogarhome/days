@@ -168,23 +168,18 @@ final class ModeloCuerpo: Sendable {
         return motivoSinDato(.duracionSueno, dia: diaHoy, resumenes: resumenes, calendario: calendario)
     }
 
-    /// Noches con dato de la señal que más tenga (para la línea de confianza).
-    var nochesConDato: Int {
+    /// El valor de esta noche y tu zona. Mientras te conoce hay valor, pero todavía no zona.
+    func lecturaDeHoy(_ aporte: AporteRecuperacion) -> DatoConZona {
+        if case .lista(let valor, _, let banda, _, _) = aporte.lectura { return DatoConZona(valor: valor, zona: banda) }
+        // Con menos de dos noches antes, la lectura es `sinDato` aunque hoy sí haya valor.
+        return DatoConZona(valor: resumenes.last?.valores[aporte.metrica], zona: nil)
+    }
+
+    /// Los últimos 14 días, el de hoy al final. `nil` es un día sin dato.
+    func ultimos14(_ metrica: MetricaDiaria) -> [Double?] {
+        let serie = serieDeMetrica(metrica, resumenes: resumenes, calendario: calendario)
         let diaHoy = calendario.startOfDay(for: hoy)
-        let excl = diasExcluidos(resumenes: resumenes, calendario: calendario)
-        var maxDias = 0
-        for metrica in [MetricaDiaria.rmssdSueno, .sdnnSueno, .pulsoReposoSueno] {
-            let serie = serieDeMetrica(metrica, resumenes: resumenes, calendario: calendario)
-            var cuenta = 0
-            for offset in 1...60 {
-                guard let fecha = calendario.date(byAdding: .day, value: -offset, to: diaHoy) else { continue }
-                let inicio = calendario.startOfDay(for: fecha)
-                if excl.contains(inicio) { continue }
-                if serie[inicio] != nil { cuenta += 1 }
-            }
-            maxDias = max(maxDias, cuenta)
-        }
-        return maxDias
+        return (0..<14).reversed().map { serie[calendario.date(byAdding: .day, value: -$0, to: diaHoy)!] }
     }
 }
 

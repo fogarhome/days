@@ -7,7 +7,7 @@ import WatchFalso
 import XCTest
 @testable import Days
 
-/// Capturas de Cuerpo: Resumen, DetalleRecuperación, Sueño y DetalleEsfuerzo.
+/// Capturas de Cuerpo: Resumen, Recuperación, Sueño y DetalleEsfuerzo.
 /// Configuración: .iPhone13Pro, perceptualPrecision 0.98, fecha 2026-03-15, semilla 1, Europe/Madrid.
 @MainActor
 final class CuerpoTests: XCTestCase {
@@ -159,7 +159,7 @@ final class CuerpoTests: XCTestCase {
         capturaResumen(.pocoSueno, nombre: "resumen-poco-sueno-claro", esquema: .light)
     }
 
-    // MARK: - Capturas de DetalleRecuperacion (c4-c0.md, tareas 6 y 8)
+    // MARK: - Capturas de Recuperación
 
     func testDetalleRecuperacion() {
         capturaDetalleRecuperacion(.semanaNormal, nombre: "detalle-recuperacion")
@@ -167,6 +167,18 @@ final class CuerpoTests: XCTestCase {
 
     func testDetalleRecuperacionEnfermo() {
         capturaDetalleRecuperacion(.enfermo, nombre: "detalle-recuperacion-enfermo")
+    }
+
+    func testDetalleRecuperacionPrimerosDias() {
+        capturaDetalleRecuperacion(.primerosDias, nombre: "detalle-recuperacion-primeros-dias")
+    }
+
+    func testDetalleRecuperacionSinDato() {
+        capturaDetalleRecuperacion(.relojOlvidado, nombre: "detalle-recuperacion-sin-dato")
+    }
+
+    func testDetalleRecuperacionClaro() {
+        capturaDetalleRecuperacion(.semanaNormal, nombre: "detalle-recuperacion-claro", esquema: .light)
     }
 
     func testDetalleRecuperacionAX5() {
@@ -352,6 +364,22 @@ final class CuerpoTests: XCTestCase {
         XCTAssert(texto(.relojOlvidado)[0].hasPrefix("No tengo datos"))
         XCTAssert(texto(.primerosDias)[0].contains("conociéndote"))
         XCTAssert(texto(.semanaNormal, .enfermo)[1].contains("no miro tu esfuerzo"))
+    }
+
+    /// La cuenta que se enseña llega a la cifra del pétalo, y Fogar nombra lo que más la mueve.
+    func testLaRecuperacionCuadra() {
+        for escenario in EscenarioDePrueba.allCases {
+            let m = ModeloCuerpo(fuente: escenario.fuente(hoy: tarde, calendario: calendario), hoy: tarde, calendario: calendario)
+            let textos = TextosFogar.recuperacion(m.recuperacionHoy, m.resumen.recuperacion, motivo: m.motivoSinDatoHoy)
+                .map { $0.map(\.texto).joined() }
+            XCTAssertEqual(textos.count, 2, "\(escenario)")
+            XCTAssert(textos.allSatisfy { $0.hasSuffix(".") && !$0.contains("  ") }, "\(textos)")
+            guard case .lista(let puntuacion, _, let aportes) = m.recuperacionHoy else { continue }
+            XCTAssertEqual(partidaRecuperacion + puntosPorSenal(aportes: aportes).values.reduce(0, +), puntuacion, "\(escenario)")
+        }
+        XCTAssertEqual(TextosCuerpo.puntos(-20), "\u{2212}20")
+        XCTAssertEqual(TextosCuerpo.puntosHablados(1), "suma 1 punto")
+        XCTAssertEqual(TextosCuerpo.puntosHablados(nil), "hoy no cuenta")
     }
 
     func testLaPosicionSaleDeTuZona() {
@@ -541,41 +569,10 @@ final class CuerpoTests: XCTestCase {
         esquema: ColorScheme = .dark,
         sizeCategory: ContentSizeCategory = .large
     ) {
-        let cal = calendario
-        let h = hoy
-        let fuente = escenario.fuente(hoy: h, calendario: cal)
-        let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
-        let vista = NavigationStack {
-            DetalleRecuperacion(modelo: modelo)
-        }
-        let host = UIHostingController(
-            rootView: vista
-                .preferredColorScheme(esquema)
-                .environment(\.sizeCategory, sizeCategory)
-        )
-        host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
-        let alto: CGFloat
-        switch sizeCategory {
-        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
-             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge:
-            alto = 3200
-        default:
-            alto = 1600
-        }
-        let config = ViewImageConfig(
-            safeArea: UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0),
-            size: CGSize(width: 390, height: alto),
-            traits: UITraitCollection(traitsFrom: [
-                UITraitCollection(displayScale: 3),
-                UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light),
-            ])
-        )
-        assertSnapshot(
-            of: host,
-            as: .image(on: config, perceptualPrecision: 0.98),
-            named: nombre,
-            testName: "cuerpo"
-        )
+        capturaConPetalos(
+            fuente: escenario.fuente(hoy: hoy, calendario: calendario), nombre: nombre, prueba: "cuerpo",
+            esquema: esquema, sizeCategory: sizeCategory
+        ) { RecuperacionCuerpo(modelo: $0, petalos: $1) }
     }
 
     private func capturaDetalle(
@@ -729,11 +726,25 @@ final class CuerpoTests: XCTestCase {
         esquema: ColorScheme = .dark,
         sizeCategory: ContentSizeCategory = .large
     ) {
+        capturaConPetalos(
+            fuente: fuente, nombre: nombre, prueba: "sueno", esquema: esquema, sizeCategory: sizeCategory
+        ) { SuenoCuerpo(modelo: $0, petalos: $1) }
+    }
+
+    /// El detalle de un dato de la flor, entero.
+    private func capturaConPetalos(
+        fuente: any FuenteDeSalud,
+        nombre: String,
+        prueba: String,
+        esquema: ColorScheme,
+        sizeCategory: ContentSizeCategory,
+        detalle: (ModeloCuerpo, [FlorCuerpo.Petalo]) -> some View
+    ) {
         let cal = calendario
         let h = hoy
         let modelo = ModeloCuerpo(fuente: fuente, hoy: h, calendario: cal)
         let vista = NavigationStack {
-            SuenoCuerpo(modelo: modelo, petalos: DatoCuerpo.allCases.map {
+            detalle(modelo, DatoCuerpo.allCases.map {
                 .init(dato: $0, valor: modelo.resumen[$0].valor, zona: modelo.resumen[$0].zona, estado: "")
             })
         }
@@ -764,7 +775,7 @@ final class CuerpoTests: XCTestCase {
             of: host,
             as: .image(on: config, perceptualPrecision: 0.98),
             named: nombre,
-            testName: "sueno"
+            testName: prueba
         )
     }
 }

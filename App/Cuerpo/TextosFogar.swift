@@ -91,14 +91,73 @@ enum TextosFogar {
         return tramos.map { max(0, min($0.fin, mitad).timeIntervalSince($0.inicio)) }.reduce(0, +) / total
     }
 
-    static func sinSueno(_ motivo: MotivoSinDato?) -> [Parrafo] {
+    /// `midio`: «tu sueño» o «tu pulso».
+    static func sinNoche(_ motivo: MotivoSinDato?, midio: String) -> [Parrafo] {
         let porque = motivo == .sinLecturas
-            ? "Llevabas el reloj, pero no midió tu sueño."
+            ? "Llevabas el reloj, pero no midió \(midio)."
             : "Suele pasar cuando el reloj se queda sin batería o no lo llevas puesto."
         return [
             [.init(texto: "No tengo datos de esta noche. " + porque)],
             [.init(texto: "Tu puntuación aparecerá aquí en cuanto haya una noche nueva.")],
         ]
+    }
+
+    // MARK: - Tu recuperación
+
+    /// Las señales, de la que más mueve la puntuación a la que menos; al final, las que hoy no cuentan.
+    static func porPeso(_ senales: [AporteRecuperacion], _ puntos: [SenalRecuperacion: Int]) -> [AporteRecuperacion] {
+        let orden = senales.enumerated().sorted { a, b in
+            let pa = puntos[a.element.senal].map(abs) ?? -1, pb = puntos[b.element.senal].map(abs) ?? -1
+            return pa == pb ? a.offset < b.offset : pa > pb
+        }
+        return orden.map(\.element)
+    }
+
+    /// Dice qué la mueve hoy, sin recitar la cuenta que va debajo.
+    static func recuperacion(_ hoy: Recuperacion, _ dato: DatoConZona, motivo: MotivoSinDato?) -> [Parrafo] {
+        let tu = Trozo(texto: "recuperación", dato: .recuperacion)
+        switch hoy {
+        case .sinDato:
+            return sinNoche(motivo, midio: "tu pulso")
+        case .calibrando(let faltan):
+            let noches = faltan == 1 ? "una noche" : "\(faltan) noches"
+            return [
+                [.init(texto: "Todavía estoy conociéndote: me faltan \(noches) para calcular tu "), tu, .init(texto: ".")],
+                [.init(texto: "Mientras tanto, esto es lo que ha medido tu reloj.")],
+            ]
+        case .lista(_, _, let aportes):
+            let inicio: Parrafo = switch dato.posicion {
+            case .porEncima: [.init(texto: "Tu "), tu, .init(texto: " está por encima de lo normal en ti.")]
+            case .porDebajo: [.init(texto: "Tu "), tu, .init(texto: " está por debajo de lo normal en ti.")]
+            case .dentro:    [.init(texto: "Tu "), tu, .init(texto: " está en su sitio.")]
+            case nil:        [.init(texto: "Ya puedo calcular tu "), tu, .init(texto: ", pero todavía no sé cuál es la normal en ti.")]
+            }
+            return [inicio, loQueMueve(aportes)]
+        }
+    }
+
+    private static func loQueMueve(_ aportes: [AporteRecuperacion]) -> Parrafo {
+        let puntos = puntosPorSenal(aportes: aportes)
+        // Menos de 3 puntos no es noticia.
+        let orden = porPeso(aportes, puntos).map(\.senal).filter { abs(puntos[$0] ?? 0) >= 3 }
+        let suben = orden.filter { puntos[$0]! > 0 }, bajan = orden.filter { puntos[$0]! < 0 }
+        func tu(_ senal: SenalRecuperacion) -> Parrafo {
+            let nombre = senal == .sueno ? "tiempo en la cama" : TextosCuerpo.nombreFicha(senal).lowercased()
+            return [.init(texto: "tu "), .init(texto: nombre, fuerte: true)]
+        }
+        func seguidas(_ senales: [SenalRecuperacion]) -> Parrafo {
+            tu(senales[0]) + (senales.count > 1 ? [.init(texto: " y después ")] + tu(senales[1]) : [])
+        }
+        return switch (suben.first, bajan.first) {
+        case (nil, nil):
+            [.init(texto: "Ninguna señal la mueve mucho: están casi como siempre.")]
+        case (_?, nil):
+            [.init(texto: "Lo que más la sube es ")] + seguidas(suben) + [.init(texto: ".")]
+        case (nil, _?):
+            [.init(texto: "Lo que más la baja es ")] + seguidas(bajan) + [.init(texto: ".")]
+        case (let sube?, let baja?):
+            [.init(texto: "La sube ")] + tu(sube) + [.init(texto: " y la baja ")] + tu(baja) + [.init(texto: ".")]
+        }
     }
 
     // MARK: - Tu resumen

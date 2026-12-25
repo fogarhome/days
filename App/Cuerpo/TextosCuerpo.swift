@@ -23,29 +23,7 @@ enum TextosCuerpo {
         }
     }
 
-    // MARK: - Nivel de Recuperación
-
-    static func palabraNivel(_ nivel: NivelRecuperacion) -> String {
-        switch nivel {
-        case .muyBien: "Muy bien"
-        case .bien:    "Bien"
-        case .justo:   "Justo"
-        case .suave:   "Hoy, suave"
-        }
-    }
-
     // MARK: - Señales
-
-    static func nombreSenal(_ senal: SenalRecuperacion) -> String {
-        switch senal {
-        case .vfc:          "VFC"
-        case .pulsoReposo:  "Pulso en reposo"
-        case .sueno:        "Sueño"
-        case .respiracion:  "Respiración"
-        case .temperatura:  "Temperatura"
-        case .saturacion:   "Saturación"
-        }
-    }
 
     static func iconoSenal(_ senal: SenalRecuperacion) -> String {
         switch senal {
@@ -96,16 +74,16 @@ enum TextosCuerpo {
     }
 
     /// Formatea el rango de calibración: «52 a 58 lpm».
-    static func rangoConUnidad(_ rango: ClosedRange<Double>, metrica: MetricaDiaria) -> String {
+    static func rangoConUnidad(_ rango: ClosedRange<Double>, metrica: MetricaDiaria, union: String = "a") -> String {
         let inf = valorConUnidad(rango.lowerBound, metrica: metrica)
         let sup = valorConUnidad(rango.upperBound, metrica: metrica)
         // Para unidades que se repiten (lpm, ms, rpm) solo la del segundo
         let unidad = unidadMetrica(metrica)
         if !unidad.isEmpty, inf.hasSuffix(unidad), sup.hasSuffix(unidad) {
             let infSinUnidad = String(inf.dropLast(unidad.count)).trimmingCharacters(in: .whitespaces)
-            return "\(infSinUnidad) a \(sup)"
+            return "\(infSinUnidad) \(union) \(sup)"
         }
-        return "\(inf) a \(sup)"
+        return "\(inf) \(union) \(sup)"
     }
 
     // MARK: - Estado
@@ -129,18 +107,6 @@ enum TextosCuerpo {
             case .neutro:       return "por debajo"
             }
         }
-    }
-
-    // MARK: - Confianza
-
-    static func textoConfianza(_ confianza: Confianza, noches: Int) -> String {
-        let nombre: String
-        switch confianza {
-        case .baja:  nombre = "baja"
-        case .media: nombre = "media"
-        case .alta:  nombre = "alta"
-        }
-        return "Confianza \(nombre) \u{00B7} \(noches) noches"
     }
 
     // MARK: - Tendencia
@@ -287,6 +253,18 @@ enum TextosCuerpo {
         }
     }
 
+    /// «Por debajo de tu zona, de 63 a 82», debajo del pétalo de un detalle.
+    static func textoZona(_ d: DatoConZona) -> String {
+        guard let zona = d.zona else { return "Todavía no conozco tu zona" }
+        let inicio = switch d.posicion {
+        case .dentro:    "En tu zona"
+        case .porDebajo: "Por debajo de tu zona"
+        case .porEncima: "Por encima de tu zona"
+        case nil:        "Tu zona normal"
+        }
+        return "\(inicio), de \(Int(zona.lowerBound.rounded())) a \(Int(zona.upperBound.rounded()))"
+    }
+
     /// Nombre corto de cada señal en su ficha.
     static func nombreFicha(_ senal: SenalRecuperacion) -> String {
         switch senal {
@@ -351,17 +329,6 @@ enum TextosCuerpo {
         }
     }
 
-    // MARK: - Accesibilidad
-
-    /// «Recuperación, 74 de 100, bien. En 7 días, sin cambio claro»
-    static func etiquetaAccesibleAnillo(puntuacion: Int, nivel: NivelRecuperacion, tendencia7: Direccion?) -> String {
-        var texto = "Recuperación, \(puntuacion) de 100, \(palabraNivel(nivel))"
-        if let t = tendencia7 {
-            texto += ". En 7 días, \(textoDireccion(t))"
-        }
-        return texto
-    }
-
     // MARK: - Estrés y energía (c3.md, tarea 4)
 
     static let tituloEnergia = "Energía"
@@ -398,23 +365,18 @@ enum TextosCuerpo {
         return partes.joined(separator: ", ")
     }
 
-    // MARK: - Explicación de Recuperación (c4-c0.md, tarea 8)
+    // MARK: - Recuperación (DESIGN.md §9)
 
-    /// «sube la nota», «baja la nota» o «apenas cuenta».
-    static func palabraEfecto(_ efecto: EfectoNota) -> String {
-        switch efecto {
-        case .sube:   "sube la nota"
-        case .baja:   "baja la nota"
-        case .neutro: "apenas cuenta"
-        }
+    /// «+4», «−20» o «0».
+    static func puntos(_ puntos: Int) -> String {
+        puntos > 0 ? "+\(puntos)" : puntos < 0 ? "\u{2212}\(-puntos)" : "0"
     }
 
-    /// «Hoy ninguna señal mueve la nota»
-    static let todasNeutras = "Hoy ninguna señal mueve la nota"
-
-    /// «No cuentan hoy: Saturación, Temperatura»
-    static func noContribuyenHoy(_ senales: [SenalRecuperacion]) -> String {
-        "No cuentan hoy: " + senales.map { nombreSenal($0) }.joined(separator: ", ")
+    /// Lo mismo para VoiceOver; `nil` si la señal no entra en la cuenta.
+    static func puntosHablados(_ puntos: Int?) -> String {
+        guard let puntos else { return "hoy no cuenta" }
+        let cuantos = abs(puntos) == 1 ? "1 punto" : "\(abs(puntos)) puntos"
+        return puntos > 0 ? "suma \(cuantos)" : puntos < 0 ? "resta \(cuantos)" : "ni suma ni resta"
     }
 
     // MARK: - Privado
